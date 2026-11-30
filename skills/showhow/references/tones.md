@@ -133,7 +133,7 @@ See `audio.md`.
 Fast and loud in the frame, calm on the screen that teaches.
 
 **Pacing:** 2-4s per cut, with a practical floor of about 0.5s (a hard cap of 3 changes per second).
-Cut on the beat; use fast cuts for lists and one long hold for the line that matters.
+Cut on the beat (beat-lock rule: `audio.md`, "Beat and cue sources"); use fast cuts for lists and one long hold for the line that matters.
 
 **Frame:** Kinetic type, beat-locked reveals and bigger SFX.
 At most one tilted or device-framed hero scene.

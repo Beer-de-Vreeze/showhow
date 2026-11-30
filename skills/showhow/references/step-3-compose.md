@@ -277,10 +277,10 @@ Hyperframes copies any SFX it selects into the same `assets/` tree after choosin
 
 For how-tos, don't sync to the music: the voice sets the timing.
 
-For update videos (`release` style), sync the non-demo moments to the music.
+For update videos (`release` style), promo and `hype`, sync the non-demo moments to the music.
 Get a cue source (see `audio.md` -> "Beat and cue sources": bundled preset, `analyze_music_cues.py`, or `npx hyperframes beats`), then:
 
-- **Strong cues** (`strongCues`, or the highest-`strength` beats): lock the hook reveal, each change-card entrance and the outro within ±0.15s. Mark them `// beat-locked: 12.40s`.
+- **Strong cues** (`strongCues`, or the highest-`strength` beats): lock the hook reveal, each change-card entrance and the outro within the strong-cue tolerance in `audio.md`; in promo, `release` and `hype` that is 1-3 strong cues, with text reveals on every other beat when beats are under 0.6s apart; the teaser reuses the master's beat grid. Mark them `// beat-locked: 12.40s`.
 - **Beat grid**: snap sequential tags, counters and the preview list on the title card within ±0.10s. For readable text, every other beat or reveal-then-hold. Mark them `// beat-grid: ...`.
 - **Narrated demos** follow the voice, not the beat. Shift a demo's start by up to 0.15s to land its card on a cue, but never stretch or cut narration to fit.
 

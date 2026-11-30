@@ -5,7 +5,7 @@ It must work with the sound off, and with the sound on for a warm lead in a meet
 It is the closest cousin of `explainer`: it reuses `references/general.md` (sources, licensing, honest charts) and the explainer's two approval stops.
 Research behind the rules: `docs/research/commercial-video.md` and `docs/research/promo-motion-toolkits.md`.
 
-Out of scope here: the teaser cut, beat-lock and the frame-0 poster, and partner-product rules (later tickets).
+Out of scope here: the teaser cut and partner-product rules (later tickets).
 
 ## Inspect rubric
 
@@ -72,6 +72,8 @@ The "Show the real product" law in `SKILL.md` applies otherwise.
 
 ## Style, formats and sound
 
+- Beat-lock: see `audio.md`, "Beat and cue sources"; the teaser shares the master's grid.
+- Poster: frame 0 (`render.py` bakes it for a promo plan), so feeds and the website show the product; other modes keep the settled-scene rule in `step-4-deliver.md`.
 - Style `release`, music on, unless the user names another; `hype` is opt-in.
 - Formats: landscape, feed and vertical by default, from the plan's `## Formats`; square on request.
 - The plan states how many videos will render (`## Render count`).
