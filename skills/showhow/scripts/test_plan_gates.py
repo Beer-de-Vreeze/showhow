@@ -50,13 +50,30 @@ def main() -> None:
                + scene(3, "Export", 6, "2 of 2", "click **Export**") + scene(4, "Get it", 4), preset="release")
     assert verdicts(upd) == {"P-steps": True, "P-action": True, "P-time": False}, verdicts(upd)
 
-    # A credits outro after "Now try it" is fine; a general topic video (no actions) ends on its recap.
+    # A credits outro after "Now try it" is fine.
     outro = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**")
                  + scene(3, "Now try it", 4) + scene(4, "Outro", 3))
     assert verdicts(outro)["P-end"], check_plan(parse_plan(outro))
-    topic = plan("general", scene(1, "Outcome", 4) + scene(2, "Wire", 9, "Point 1 of 2") + scene(3, "Motor", 9, "2 of 2")
-                 + scene(4, "Recap", 5))
-    assert all(verdicts(topic).values()), check_plan(parse_plan(topic))
+    # general is no longer a mode (#42): the failure names the replacement.
+    gone = plan("general", scene(1, "Outcome", 4) + scene(2, "Open", 8, "Step 1 of 1", "click **Open**") + scene(3, "Now try it", 4))
+    name, ok, msg = check_plan(parse_plan(gone))[0]
+    assert name == "P-parse" and not ok and "--mode howto --source general" in msg, msg
+    # A former general task, rewritten as howto + Source general, passes the step gates.
+    former = plan("howto", scene(1, "Outcome", 4) + scene(2, "Wire", 8, "Step 1 of 2", "press **Start**")
+                  + scene(3, "Motor", 8, "Step 2 of 2", "press **Stop**") + scene(4, "Now try it", 4), source="general")
+    assert all(verdicts(former).values()), check_plan(parse_plan(former))
+    # No topic branch: a howto with no action scenes fails P-steps, whatever its source.
+    topic = plan("howto", scene(1, "Outcome", 4) + scene(2, "Wire", 9) + scene(3, "Motor", 9) + scene(4, "Recap", 5), source="general")
+    assert not verdicts(topic)["P-steps"], check_plan(parse_plan(topic))
+    # "Point 2 of 5" is no longer a readable counter.
+    pt = plan("howto", scene(1, "Outcome", 4) + scene(2, "Wire", 9, "Point 2 of 5", "press **Go**"), source="general")
+    name, ok, msg = check_plan(parse_plan(pt))[0]
+    assert name == "P-parse" and not ok and "Counter" in msg, msg
+    # quick-tip howto with Source general keeps the quick-tip limits (5s steps, 60s limit).
+    gtip = plan("howto", scene(1, "Tip", 5, "none", "press **Ctrl+K**") + scene(2, "Result", 3), preset="quick-tip", source="general")
+    assert all(verdicts(gtip).values()), check_plan(parse_plan(gtip))
+    long_tip = plan("howto", scene(1, "Tip", 70, "none", "press **Ctrl+K**") + scene(2, "Result", 3), preset="quick-tip", source="general")
+    assert not verdicts(long_tip)["P-time"], check_plan(parse_plan(long_tip))
 
     # Rendered chapters: the real connect-confluence chapters.txt (84.5s video).
     chapters = parse_chapters(

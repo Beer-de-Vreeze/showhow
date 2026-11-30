@@ -25,7 +25,7 @@ Trace the task end to end through the code, the way a user would do it.
 
 If a demo, fixture or seed folder exists, use its sample data as the model for on-screen content.
 
-When a step happens outside this product (creating an API token in a vendor's portal before connecting it, an admin consent in another app), the code won't show it: trace it with [general.md](general.md) and tag it `outside` in the plan.
+When a step happens outside this product (creating an API token in a vendor's portal before connecting it, an admin consent in another app), the code won't show it: trace it with the source rule in [general.md](general.md) and tag it `outside` in the plan.
 Connectors and integrations almost always have one: look for help text, placeholders or docs links next to the token or URL fields.
 
 ### Howto rubric
