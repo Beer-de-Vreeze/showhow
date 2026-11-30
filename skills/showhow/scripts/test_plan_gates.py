@@ -224,6 +224,15 @@ def main() -> None:
     p = howto_with("", "## Format: landscape, vertical - 1920x1080")
     assert len(p["errors"]) == 1 and "one format" in p["errors"][0], p["errors"]
 
+    # hype: an opt-in style that parses in every mode; P-words fails a banned hype word and names it.
+    hype = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**", narration="Click Save to supercharge your inbox.")
+                + scene(3, "Now try it", 4), preset="hype")
+    assert parse_plan(hype)["style"] == "hype" and parse_plan(hype)["errors"] == []
+    assert parse_plan(plan("explainer", scene(1, "Hook", 4), preset="hype"))["style"] == "hype"
+    words = [(n, ok, m) for n, ok, m in check_plan(parse_plan(hype)) if n == "P-words"]
+    assert len(words) == 1 and not words[0][1] and "supercharge" in words[0][2], words
+    assert "P-words" not in verdicts(hype.replace("Preset: hype", "Preset: clean"))
+
     # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
     # exactly the fields the parser knows.
     doc = (SKILL / "references" / "step-2-plan.md").read_text(encoding="utf-8")
