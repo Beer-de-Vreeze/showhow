@@ -236,7 +236,7 @@ def main() -> None:
     assert "P-words" not in verdicts(hype.replace("Preset: hype", "Preset: clean"))
 
     # promo: hook, promise, 2-3 benefits, at most one proof, exactly one CTA; product named by 5s; <= 90s.
-    TEASER = "- Hook - 3s: Still copying data by hand?\n- Benefit 1 - 8s: You get answers from your files.\n- CTA - 3s: Book a demo.\n"
+    TEASER = "- Hook - 3s: Still copying data by hand?\n- Benefit 1 - 8s: AI Workbench answers from your files.\n- CTA - 3s: Book a demo.\n"
 
     def promo(roles=None, extra: str = "", product: str = "AI Workbench", teaser: str = TEASER, **over) -> str:
         roles = roles or [("Hook", 3), ("Promise", 6), ("Benefit 1", 13), ("Benefit 2", 13), ("CTA", 10)]
@@ -289,6 +289,9 @@ def main() -> None:
     assert not pv(promo(teaser=TEASER.split("\n", 1)[1]))["P-teaser"][0]  # no hook
     assert not pv(promo(teaser=""))["P-teaser"][0]
     assert pv(promo(teaser="none"))["P-teaser"][0]
+    # The teaser has no Promise scene, so its hook or benefit line names the product (docs/research/promo-craft.md).
+    ok, msg = pv(promo(teaser=TEASER.replace("AI Workbench answers", "You get answers")))["P-teaser"]
+    assert not ok and "AI Workbench" in msg, msg
 
     # P-described runs for promo too.
     assert not pv(promo(Hook_on="Save **40** hours"))["P-described"][0]

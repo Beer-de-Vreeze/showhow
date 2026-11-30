@@ -109,6 +109,7 @@ Every promo also renders a short teaser: the master's hook, its strongest benefi
 The plan's `## Teaser` section names those three master scenes, each with its teaser length and line: `- Hook - 3s: <line>`.
 Write `none` there only when the user opts out of the teaser.
 P-teaser checks the roles (one hook, one benefit, the CTA, in that order) and the length; its limit is `TEASER_MAX` in `plan_gates.py`.
+The teaser has no Promise scene, so its hook or benefit line names the product; P-teaser checks that too.
 The teaser is a second composition folder, `<output-dir>/composition-teaser`, built from the master's scene files.
 The render wrapper renders it in every format the master renders, as `<video-name>-teaser-<format>.mp4`; `--no-teaser` skips it.
 

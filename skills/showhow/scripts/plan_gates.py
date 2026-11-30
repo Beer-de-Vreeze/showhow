@@ -56,7 +56,7 @@ P-shape:  hook, promise, 2-3 benefits, at most one proof, exactly one CTA, in th
 P-hook:   the first scene is the hook and has an "On screen:" text (up from 0s); the "## Product" name is in the
           narration or on-screen text of a scene that starts by PROMO_NAME_BY seconds.
 P-teaser: the "## Teaser" lines ("- <master scene> - <N>s: <line>") are one hook, one benefit and the cta of the master, in
-          that order, totalling at most TEASER_MAX; "none" opts out.
+          that order, totalling at most TEASER_MAX, and the hook or benefit line names the ## Product; "none" opts out.
 P-time:   total within HARD_LIMIT["promo"]; a total outside PROMO_TARGET passes with a warning.
 P-proof:  every entry in the "## Proof" section has "source:", and "permission: yes" unless it is a number; a proof
           scene needs an entry. Skipped when there is no proof beat and no entry.
@@ -375,6 +375,10 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
         if not bad and shape != "hook benefit cta":
             bad.append(f"teaser runs {shape}; want one hook, one benefit, the cta, in that order")
         bad += [f"{n!r} is not a scene of the master" for n, _ in picks if n.lower() not in names]
+        # The teaser skips the Promise scene, so its hook or benefit line names the product.
+        said = " ".join(m.group(3) for m in lines if m and role({"name": m.group(1)}) in ("hook", "benefit")).lower()
+        if product and product.lower() not in said:
+            bad.append(f"no hook or benefit line of the teaser names {product!r}")
         total = sum(t for _, t in picks)
         if total > TEASER_MAX:
             bad.append(f"teaser totals {total:.0f}s (limit {TEASER_MAX:.0f}s)")
