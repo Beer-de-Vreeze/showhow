@@ -21,6 +21,7 @@ THRESHOLDS = {
     "duration target": (r"\b(45|30|60)-(90|120) ?s\b", "plan_gates.py", "60 <= total <= 120"),
     "promo hard limit": (r"(?<![\d-])90 ?s\b|\b90 seconds", "plan_gates.py", '"promo": 90.0'),
     "promo target": (r"(?<![\d-])30-60 ?s\b", "plan_gates.py", "PROMO_TARGET = (30, 60)"),
+    "promo teaser limit": (r"teaser[^.\n]{0,40}(?<![\d-])15 ?(s\b|seconds)|(?<![\d-])15 ?(s\b|seconds)[^.\n]{0,20}teaser", "plan_gates.py", "TEASER_MAX = 15.0"),
     "music level": (r"0\.035", None, None),
 }
 

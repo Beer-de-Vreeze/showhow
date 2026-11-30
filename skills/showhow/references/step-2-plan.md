@@ -78,8 +78,11 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## CTA (promo only)
 [the one action and URL, from the user's input or the brand kit; never invented: write `[NEED: CTA]` when missing]
 
+## Teaser (promo only)
+[one line per master scene, in order hook, one benefit, CTA: "- Hook - 3s: <short narration line>"; scene names as in the storyboard; `none` only when the user opts out]
+
 ## Render count (promo only)
-[videos to render: formats x 1 master; shown at stop 1]
+[videos to render: formats x (1 master + 1 teaser); shown at stop 1]
 
 ## Fictional data substitutions
 - [real kind of data] -> [stand-in used on screen]
@@ -145,7 +148,7 @@ One voiced sentence per scene, each with a `Visual:`, no counters, a recap befor
 ### promo
 
 Scenes are named by their role (`Hook`, `Promise`, `Benefit 1`, `Proof`, `CTA`, optional `Outro`), with no counter.
-The shape, copy and proof rules are in `references/promo.md`; P-shape, P-hook, P-time, P-proof, P-need and P-words check them.
+The shape, copy and proof rules are in `references/promo.md`; P-shape, P-hook, P-time, P-teaser, P-proof, P-need and P-words check them.
 
 ### update
 

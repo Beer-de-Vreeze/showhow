@@ -5,7 +5,7 @@ It must work with the sound off, and with the sound on for a warm lead in a meet
 It is the closest cousin of `explainer`: it reuses `references/general.md` (sources, licensing, honest charts) and the explainer's two approval stops.
 Research behind the rules: `docs/research/commercial-video.md` and `docs/research/promo-motion-toolkits.md`.
 
-Out of scope here: the teaser cut, beat-lock and the frame-0 poster, and partner-product rules (later tickets).
+Out of scope here: beat-lock and the frame-0 poster, and partner-product rules (later tickets).
 
 ## Inspect rubric
 
@@ -77,6 +77,15 @@ The "Show the real product" law in `SKILL.md` applies otherwise.
 - The plan states how many videos will render (`## Render count`).
 - Vertical safe zone: keep text and logos clear of the top 14%, the bottom 35% and 6% on each side.
 - Brand: the chrome (title, cards, CTA, mark) uses the brand kit; a separate product kit only when the product has its own logo and colours.
+
+## Teaser
+
+Every promo also renders a short teaser: the master's hook, its strongest benefit and the CTA, with short narration lines of its own.
+The plan's `## Teaser` section names those three master scenes, each with its teaser length and line: `- Hook - 3s: <line>`.
+Write `none` there only when the user opts out of the teaser.
+P-teaser checks the roles (one hook, one benefit, the CTA, in that order) and the length; its limit is `TEASER_MAX` in `plan_gates.py`.
+The teaser is a second composition folder, `<output-dir>/composition-teaser`, built from the master's scene files.
+The render wrapper renders it in every format the master renders, as `<video-name>-teaser-<format>.mp4`; `--no-teaser` skips it.
 
 ## Approval stops
 

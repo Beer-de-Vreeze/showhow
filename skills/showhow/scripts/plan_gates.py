@@ -55,6 +55,8 @@ P-need:   as explainer, also over the on-screen text and the CTA and Proof secti
 P-shape:  hook, promise, 2-3 benefits, at most one proof, exactly one CTA, in that order, then an optional outro.
 P-hook:   the first scene is the hook and has an "On screen:" text (up from 0s); the "## Product" name is in the
           narration or on-screen text of a scene that starts by PROMO_NAME_BY seconds.
+P-teaser: the "## Teaser" lines ("- <master scene> - <N>s: <line>") are one hook, one benefit and the cta of the master, in
+          that order, totalling at most TEASER_MAX; "none" opts out.
 P-time:   total within HARD_LIMIT["promo"]; a total outside PROMO_TARGET passes with a warning.
 P-proof:  every entry in the "## Proof" section has "source:", and "permission: yes" unless it is a number; a proof
           scene needs an entry. Skipped when there is no proof beat and no entry.
@@ -86,6 +88,7 @@ FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narra
 MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0, "general": 6.0}  # explainer has no steps
 HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "general": 180.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
+TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
 PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 # The visual menu for explainer scenes; a new type is one entry here and one row in references/explainer.md.
 VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d")
@@ -186,7 +189,7 @@ def parse_plan(text: str) -> dict:
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return {"mode": mode, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
-            "proof": section(text, "Proof"), "cta": section(text, "CTA")}
+            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "teaser": section(text, "Teaser")}
 
 
 def section(text: str, name: str) -> str:
@@ -330,7 +333,7 @@ def role(scene: dict) -> str:
 def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
     scenes = plan["scenes"]
     texts = [s["narration"] + " " + s["on_screen"] for s in scenes]
-    needs = re.findall(r"\[NEED[^\]]*\]?", " ".join([plan["script"], plan["cta"], plan["proof"], *texts]))
+    needs = re.findall(r"\[NEED[^\]]*\]?", " ".join([plan["script"], plan["cta"], plan["proof"], plan["teaser"], *texts]))
     results = [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
 
     roles = [role(s) for s in scenes]
@@ -354,6 +357,23 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
     if not PROMO_TARGET[0] <= total <= PROMO_TARGET[1]:
         msg += f"; warning: outside {PROMO_TARGET[0]}-{PROMO_TARGET[1]}s"
     results.append(("P-time", total <= HARD_LIMIT["promo"], msg))
+
+    teaser = plan["teaser"].strip("[]*` \n").lower()
+    if teaser != "none":  # "none" is the opt-out
+        lines = [re.fullmatch(r"[-*]\s*(.+?)\s+-\s+(\d+(?:\.\d+)?)\s*s\s*:\s*(.*)", l.strip()) for l in plan["teaser"].splitlines() if l.strip()]
+        picks = [(m.group(1), float(m.group(2))) for m in lines if m]
+        names = {s["name"].lower() for s in scenes}
+        bad = ["can't read teaser line (write '- Hook - 3s: <line>')"] if not lines or not all(lines) else []
+        shape = " ".join(role({"name": n}) for n, _ in picks)
+        if not bad and shape != "hook benefit cta":
+            bad.append(f"teaser runs {shape}; want one hook, one benefit, the cta, in that order")
+        bad += [f"{n!r} is not a scene of the master" for n, _ in picks if n.lower() not in names]
+        total = sum(t for _, t in picks)
+        if total > TEASER_MAX:
+            bad.append(f"teaser totals {total:.0f}s (limit {TEASER_MAX:.0f}s)")
+        results.append(("P-teaser", not bad, "; ".join(bad) or f"teaser {shape}, {total:.0f}s"))
+    else:
+        results.append(("P-teaser", True, "no teaser (none)"))
 
     entries = [l.lstrip().lstrip("-*").strip() for l in plan["proof"].splitlines() if l.lstrip().startswith(("-", "*"))]
     if "proof" in roles or entries:
