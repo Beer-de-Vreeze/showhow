@@ -2,15 +2,16 @@
 """The music path for `music: suno` (references/audio.md, "Suno (`--music suno`, opt-in)"). showhow never calls Suno.
 
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/suno_music.py <output-dir> [--voice clip.wav ...]
-      [--suno-plan Pro] [--video-seconds N]
+      [--suno-plan Pro] [--video-seconds N] [--start S]
 
 Reads <output-dir>/showhow-plan.md (style, direction, title, total length) and looks for the dropped track in
 <output-dir>/work/music/ (the plan's "- track:" file first, which must lie inside that folder, else the newest audio
 file). Exit code says where the run stands:
   2  no track yet: prints the copy-ready Suno block (video length + audio_common.BED_EXTRA); the run waits for the file
-  3  the track is shorter than the video: prints one request for a longer take; never loops
+  3  the track is shorter than the video (from --start, else from 0): prints one request for a longer take; never loops
   0  track ready: composition/assets/music/suno-bed.mp3 (audio only, trimmed to the video length plus TRIM_TAIL with a
-     fade-out, starting where the beat grid begins), its cue files in composition/assets/music/cues/, and
+     fade-out, starting at the first strong beat; when that leaves too little, at the latest start that still fits, keeping
+     part of the intro; --start S overrides; the output says which start and why), its cue files in composition/assets/music/cues/, and
      work/music/music.json with start_offset, tempo and duck_volume (the bed's data-volume under narration).
      The plan's ## Audio gets "- track: work/music/<file>", so P-audio stops waiting.
 Also appends the Suno line to work/sources.md and removes any "Music:" line from credits.txt (Suno needs no credit).
@@ -83,7 +84,8 @@ def write_track(plan_path: Path, rel: str) -> None:
     plan_path.write_text(text[:sec.start(1)] + body + text[sec.end(1):], encoding="utf-8")
 
 
-def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None, video_seconds: float | None = None) -> tuple[int, str]:
+def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None, video_seconds: float | None = None,
+        start: float | None = None) -> tuple[int, str]:
     text = (out / "showhow-plan.md").read_text(encoding="utf-8")
     plan = parse_plan(text)
     if plan["errors"]:
@@ -119,11 +121,19 @@ def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None
         notes = []
         whole = analyze(clean, Path(tmp) / "whole", 1e6)
     first = next((c["time"] for c in (whole or {}).get("strongCues", []) if c["kind"] == "strong_beat"), 0.0)
-    offset = round(first, 2) if first >= MIN_OFFSET else 0.0
     if whole is None:
         notes.append("cue analysis unavailable: wire the bed into the composition, run `npx hyperframes beats <output-dir>/composition` and pick the strong beats from it")
+    if start is not None:
+        offset, why = round(start, 2), "set with --start"
+    elif first < MIN_OFFSET:
+        offset, why = 0.0, "the beat grid starts at the top"
+    elif secs - first >= video + TRIM_TAIL:
+        offset, why = round(first, 2), "the first strong beat, past a beatless intro"
+    else:  # the grid starts too late: the latest start that still fits keeps part of the intro (English promo run, 2026-11-30)
+        offset = round(max(0.0, secs - video - TRIM_TAIL), 2)
+        why = f"the beat grid starts at {first:.2f}s, too late to fit the video, so part of the intro stays"
     if secs - offset < video:
-        why = f", and its beat grid only starts at {offset}s" if offset else ""
+        why = f", and the bed starts at {offset}s ({why})" if offset else ""
         return 3, (f"The track is {secs:.0f}s{why}; the video needs {video:.0f}s. Ask for a longer take "
                    f"({'compose a longer bed again' if engine == 'elevenlabs' else 'Suno: a longer length, or Extend, saved in ' + str(folder) + ' and tell me done'}). showhow never loops a short track.")
 
@@ -157,7 +167,7 @@ def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None
                                      f"(Suno plan: {suno_plan or 'not recorded, Pro or above needed'}), {date.today().isoformat()}; trimmed from {offset}s. "
                                      "showhow never called Suno; no credit line is needed.")
     drop_music_credit(out / "credits.txt")
-    return 0, "\n".join([f"Bed ready: {bed} ({seg:.1f}s from {offset}s, tempo {info['tempo']}, volume under voice {info['duck_volume']})", *notes])
+    return 0, "\n".join([f"Bed ready: {bed} ({seg:.1f}s from {offset}s: {why}; tempo {info['tempo']}, volume under voice {info['duck_volume']})", *notes])
 
 
 def main() -> None:
@@ -166,8 +176,11 @@ def main() -> None:
     ap.add_argument("--voice", type=Path, nargs="*", help="narration clips to measure (default composition/assets/voice/*.wav)")
     ap.add_argument("--suno-plan", help="the Suno subscription plan, for work/sources.md")
     ap.add_argument("--video-seconds", type=float, help="the real video length when the plan's total has moved")
+    ap.add_argument("--start", type=float, help="where the bed starts in the track, in seconds (overrides the automatic choice)")
     a = ap.parse_args()
-    code, text = run(a.output_dir, a.voice, a.suno_plan, a.video_seconds)
+    if a.start is not None and a.start < 0:
+        ap.error("--start must be 0 or more")
+    code, text = run(a.output_dir, a.voice, a.suno_plan, a.video_seconds, a.start)
     print(text, file=sys.stderr if code == 1 else sys.stdout)
     sys.exit(code)
 

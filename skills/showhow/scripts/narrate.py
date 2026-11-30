@@ -2,7 +2,7 @@
 """Turn a plan's scenes into one narration clip per voiced scene, for the plan's tts engine.
 
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/narrate.py showhow-plan.md \
-      --out <output-dir>/composition/assets/voice --work <output-dir>/work [--take <file>] [--script] [--elevenlabs-plan <tier>]
+      --out <output-dir>/composition/assets/voice --work <output-dir>/work [--take <file>] [--script] [--teaser] [--elevenlabs-plan <tier>]
 
 With the ElevenLabs SDK: uv run --project <skill-dir>/scripts --group elevenlabs ... (key from ELEVENLABS_API_KEY).
 
@@ -28,6 +28,11 @@ Writes <out>/scene-NN.wav, <work>/tx/words-NN.json (word times per clip, for cap
 check) and <work>/narration.json ([{scene, clip, length, secs, caption, spoken}]). A scene whose clip plus HOLD is
 longer than the scene is lengthened in the plan's heading, never shortened; the plan gates then re-run, and the run
 exits non-zero naming any gate the lengthening broke.
+
+--teaser voices a promo's or update's "## Teaser" lines ("- <scene> - Ns: <line>") instead of the scenes, as their own
+take (<work>/teaser-take.*): `--script --teaser` prints its text, and a run writes <out>/teaser-NN.wav (out is
+composition-teaser/assets/voice), <work>/tx/teaser-words-NN.json and <work>/narration-teaser.json, with the same cut
+logic. It never edits the plan: a clip plus HOLD longer than its line's seconds is printed, to shorten the line.
 """
 
 from __future__ import annotations
@@ -45,7 +50,7 @@ from typing import Callable
 
 from audio_common import add_source, elevenlabs_plan
 from elevenlabs_client import ConnectorTake, Voice, fresh, remember, voice_for
-from plan_gates import check_plan, filled, parse_plan, section
+from plan_gates import check_plan, filled, has_teaser, parse_plan, section, teaser_lines
 from render import HYPERFRAMES, run_cli
 
 KOKORO_VOICE = "af_heart"
@@ -145,11 +150,16 @@ def cuts(gaps: list[tuple[float, float]], words: list[dict], total: float, n: in
     return clips
 
 
-def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, client: Voice, tier: str | None = None) -> None:
+def words_file(stem: str) -> str:
+    """The word-times file stem for a clip stem: words-NN for scenes, teaser-words-NN for the teaser."""
+    return "words" if stem == "scene" else f"{stem}-words"
+
+
+def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, client: Voice, tier: str | None = None, stem: str = "scene") -> None:
     if not audio["voice"] or not audio["model"]:
         raise SystemExit("--tts elevenlabs needs '- voice: <voice id>' and '- model: <model id>' in the plan's ## Audio section")
     # hyperframes transcribe goes by the extension: keep the connector file's, else the SDK's mp3 (never ".audio").
-    take = work / ("take" + (client.path.suffix.lower() if isinstance(client, ConnectorTake) else ".mp3"))
+    take = work / (("take" if stem == "scene" else f"{stem}-take") + (client.path.suffix.lower() if isinstance(client, ConnectorTake) else ".mp3"))
     key = {"text": script(scenes, audio["model"]), "voice": audio["voice"], "model": audio["model"]}
     if fresh(client, take, key):  # a re-run with the same text, voice and model reuses the paid take
         client.take(key["text"], key["voice"], key["model"], take)
@@ -161,9 +171,9 @@ def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, cli
     words = transcribe(run, take, work / "tx", audio["languages"][0])
     for sc, (s, e) in zip(scenes, cuts(silences(run, take, total), words, total, len(scenes))):
         n = sc["n"]
-        checked(run, [shutil.which("ffmpeg") or "ffmpeg", "-y", "-v", "error", "-i", str(take), "-ss", f"{s:.3f}", "-to", f"{e:.3f}", str(out / f"scene-{n:02d}.wav")], f"cut scene {n}")
+        checked(run, [shutil.which("ffmpeg") or "ffmpeg", "-y", "-v", "error", "-i", str(take), "-ss", f"{s:.3f}", "-to", f"{e:.3f}", str(out / f"{stem}-{n:02d}.wav")], f"cut {stem} {n}")
         mine = [{**w, "start": round(w["start"] - s, 3), "end": round(w["end"] - s, 3)} for w in words if s <= w["start"] < e]
-        (work / "tx" / f"words-{n:02d}.json").write_text(json.dumps(mine, indent=1), encoding="utf-8")
+        (work / "tx" / f"{words_file(stem)}-{n:02d}.json").write_text(json.dumps(mine, indent=1), encoding="utf-8")
 
 
 def kokoro_voice(text: str, audio: dict) -> str:
@@ -172,12 +182,12 @@ def kokoro_voice(text: str, audio: dict) -> str:
     return audio["voice"] or (style and style[1]) or KOKORO_VOICE
 
 
-def kokoro(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, voice: str = KOKORO_VOICE) -> None:
+def kokoro(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, voice: str = KOKORO_VOICE, stem: str = "scene") -> None:
     for sc in scenes:
-        clip = out / f"scene-{sc['n']:02d}.wav"
+        clip = out / f"{stem}-{sc['n']:02d}.wav"
         checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "tts", spoken(sc), "--voice", voice, "--output", str(clip)], f"tts scene {sc['n']}")
         words = transcribe(run, clip, work / "tx")
-        (work / "tx" / f"words-{sc['n']:02d}.json").write_text(json.dumps(words, indent=1), encoding="utf-8")
+        (work / "tx" / f"{words_file(stem)}-{sc['n']:02d}.json").write_text(json.dumps(words, indent=1), encoding="utf-8")
 
 
 def parse(argv: list[str]) -> argparse.Namespace:
@@ -187,6 +197,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--work", type=Path, help="the work folder (take, transcripts, narration.json)")
     p.add_argument("--take", type=Path, help="elevenlabs: a take generated with the ElevenLabs connector from --script's text")
     p.add_argument("--script", action="store_true", help="elevenlabs: print the take's text with pause markers and stop")
+    p.add_argument("--teaser", action="store_true", help="voice the plan's ## Teaser lines (promo, update) instead of its scenes")
     p.add_argument("--elevenlabs-plan", help="elevenlabs: the ElevenLabs subscription tier, for work/sources.md")
     args = p.parse_args(argv)
     if not args.script and not (args.out and args.work):
@@ -201,6 +212,10 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
     if plan["errors"]:
         raise SystemExit("the plan doesn't parse; run plan_gates.py first:\n" + "\n".join(plan["errors"]))
     audio, scenes = plan["audio"], [sc for sc in plan["scenes"] if filled(spoken(sc))]
+    if args.teaser:
+        if not has_teaser(plan):
+            raise SystemExit("--teaser needs a promo or update plan with '## Teaser' lines ('- <scene> - Ns: <line>')")
+        scenes = [{"n": k, "narration": m[3], "secs": float(m[2])} for k, m in enumerate(teaser_lines(plan["teaser"]), 1) if m and filled(m[3])]
     if args.script:
         if audio["tts"] != "elevenlabs":
             raise SystemExit(f"--script prints the take text for --tts elevenlabs; this plan uses {audio['tts']}, which narrate.py voices scene by scene")
@@ -208,10 +223,19 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
         return
     args.out.mkdir(parents=True, exist_ok=True)
     args.work.mkdir(parents=True, exist_ok=True)
+    stem = "teaser" if args.teaser else "scene"
     if audio["tts"] == "elevenlabs":
-        eleven(scenes, audio, args.out, args.work, run, client or voice_for(args.take, os.environ if env is None else env), args.elevenlabs_plan)
+        eleven(scenes, audio, args.out, args.work, run, client or voice_for(args.take, os.environ if env is None else env), args.elevenlabs_plan, stem)
     else:
-        kokoro(scenes, audio, args.out, args.work, run, kokoro_voice(text, audio))
+        kokoro(scenes, audio, args.out, args.work, run, kokoro_voice(text, audio), stem)
+    if args.teaser:  # teaser lines have no heading to lengthen: report each clip against its line's length
+        report = [{"line": sc["n"], "clip": f"teaser-{sc['n']:02d}.wav", "length": round(length(run, args.out / f"teaser-{sc['n']:02d}.wav"), 2),
+                   "secs": sc["secs"], "caption": plain(sc["narration"])} for sc in scenes]
+        (args.work / "narration-teaser.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+        for r in report:
+            over = r["length"] + HOLD > r["secs"]
+            print(f"teaser line {r['line']}: clip {r['length']:.2f}s, line {r['secs']:g}s" + (" -> too long: shorten the line or raise its length" if over else ""))
+        return
     lines, report = text.splitlines(keepends=True), []
     for sc in scenes:
         clip = args.out / f"scene-{sc['n']:02d}.wav"

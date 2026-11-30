@@ -35,6 +35,11 @@ Each clip is an `<audio id="voice-NN" data-start data-duration data-track-index 
 Fix by respelling in the scene's `Spoken:` line (e.g. "Azure" -> "Azhure") and run `narrate.py` again; captions keep the correct spelling.
 Kokoro inline IPA markup (`[word](/ipa/)`) does not work here: `npx hyperframes tts` feeds the text to kokoro-onnx, which reads the markup aloud as symbols (checked 2026-11-27 on the kokoro-onnx phonemizer, not through the CLI itself), so respelling is the only fix; revisit if Hyperframes moves to misaki.
 
+**Teaser (`--teaser`).** A promo's teaser, or an update's with a `## Teaser`, has its own short lines (`- <scene> - Ns: <line>`) and its own take, never cuts of the master's clips.
+Run `narrate.py <plan> --teaser --out <output-dir>/composition-teaser/assets/voice --work <output-dir>/work`; with the connector, `narrate.py <plan> --script --teaser` prints the teaser take's text, and `--take <file>` passes it back.
+It writes `assets/voice/teaser-NN.wav` (one per teaser line, in order), `work/tx/teaser-words-NN.json` and `work/narration-teaser.json`, splitting the take with the same cut logic as the master, and keeps the take as `work/teaser-take.*`, apart from the master's.
+It never edits the plan: a clip plus 0.8s longer than its line's seconds is printed, so shorten that line and narrate the teaser again.
+
 Kokoro narration is English only; any other language needs `--tts elevenlabs` (P-audio fails it otherwise).
 
 **Per language (`--lang`).** Run `narrate.py` once per language plan, with that plan and its own folders: `narrate.py <output-dir>/showhow-plan.nl.md --out <output-dir>/composition-nl/assets/voice --work <output-dir>/work/nl`.

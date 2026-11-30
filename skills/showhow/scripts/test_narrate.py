@@ -266,6 +266,40 @@ def main() -> None:
         else:
             raise AssertionError("expected --script to stop on a kokoro plan")
 
+        # teaser: a promo's "## Teaser" lines get their own take. --script --teaser prints those lines (not the master's) with
+        # pause markers; --teaser --take splits the take into teaser-NN.wav and teaser word files, the master's files untouched.
+        text = plan_text([(4, "Master hook line.", None), (9, "Master benefit line.", None), (5, "Master CTA line.", None)], "elevenlabs")
+        text = text.replace("## Mode\nexplainer", "## Mode\npromo") + \
+            "## Teaser\n- s1 - 3s: Teaser **hook**.\n- s2 - 4s: Teaser benefit.\n- s3 - 3s: Teaser CTA.\n"
+        plan, out, work = setup(root, "teaser", text)
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            narrate.main([str(plan), "--script", "--teaser"])
+        assert printed.getvalue().strip() == 'Teaser hook. <break time="1.5s" /> Teaser benefit. <break time="1.5s" /> Teaser CTA.', printed.getvalue()
+        take = work / "teaser-download.wav"
+        work.mkdir()
+        voice = FakeVoice([1.5, 2.0, 1.2])
+        voice.take("", "", "", take)
+        out.mkdir()
+        (out / "scene-01.wav").write_bytes(b"master")
+        before = plan.read_text(encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--teaser", "--take", str(take), "--out", str(out), "--work", str(work)], run=TakeRunner(voice))
+        clips = sorted(out.glob("teaser-*.wav"))
+        assert [c.name for c in clips] == ["teaser-01.wav", "teaser-02.wav", "teaser-03.wav"], list(out.glob("*"))
+        assert all(abs(duration(c) - want) < 0.15 for c, want in zip(clips, [1.5, 2.0, 1.2])), [duration(c) for c in clips]
+        assert [json.loads((work / "tx" / f"teaser-words-{i:02d}.json").read_text(encoding="utf-8"))[0]["text"] for i in (1, 2, 3)] == ["w0a", "w1a", "w2a"]
+        assert (out / "scene-01.wav").read_bytes() == b"master" and not (work / "tx" / "words-01.json").exists()
+        assert plan.read_text(encoding="utf-8") == before, "the teaser never edits the plan"
+        # A plan without teaser lines stops clearly.
+        plan, _, _ = setup(root, "noteaser", plan_text([(5, "A line.", None)], "elevenlabs"))
+        try:
+            narrate.main([str(plan), "--script", "--teaser"])
+        except SystemExit as e:
+            assert "## Teaser" in str(e), e
+        else:
+            raise AssertionError("expected --teaser to stop on a plan with no teaser")
+
         # setup_stop: elevenlabs with no ELEVENLABS_API_KEY and no connector take stops naming the env var, before any call.
         plan, out, work = setup(root, "nokey", plan_text([(5, "A line.", None)], "elevenlabs"))
         tools = FakeKokoro({})

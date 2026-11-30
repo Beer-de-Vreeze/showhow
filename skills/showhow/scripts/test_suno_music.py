@@ -129,6 +129,24 @@ def main() -> None:
         cues = json.loads((out / "composition" / "assets" / "music" / "cues" / "suno-bed.music-cues.json").read_text(encoding="utf-8"))
         assert cues["beats"][0]["time"] < 1.0, cues["beats"][:3]
 
+        # A 72s take whose beat grid starts at 20s for a 56s video (the English promo run, 2026-11-30): starting at the first
+        # strong beat leaves 52s, so the bed starts at the latest point that still fits video + tail, 72 - 57 = 15s, keeping
+        # some intro; the output says why. No request for a longer take.
+        late = project(root / "f", 56)
+        tone(late / "work" / "music" / "take.mp3", 72, intro=20)
+        code, text = run(late)
+        info = json.loads((late / "work" / "music" / "music.json").read_text(encoding="utf-8"))
+        assert code == 0 and 14.9 <= info["start_offset"] <= 15.1, (code, text, info)
+        assert "intro" in text and "longer take" not in text, text
+        assert 56.9 <= duration(late / "composition" / "assets" / "music" / "suno-bed.mp3") <= 57.3
+
+        # --start overrides the choice (a human picked 15.4s); a start that leaves less than the video asks for a longer take.
+        code, text = run(late, start=10.0)
+        info = json.loads((late / "work" / "music" / "music.json").read_text(encoding="utf-8"))
+        assert code == 0 and info["start_offset"] == 10.0 and "--start" in text, (code, text, info)
+        code, text = run(late, start=30.0)
+        assert code == 3 and "30" in text and "longer take" in text, (code, text)
+
         # Ducking: the bed sits at least 20 dB under the measured voice (source: audio.md rule).
         voice = root / "d" / "out" / "composition" / "assets" / "voice"
         voice.mkdir(parents=True)
