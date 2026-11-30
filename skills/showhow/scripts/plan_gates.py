@@ -54,6 +54,8 @@ P-described: every number and **bold label** in a scene's optional "On screen:" 
           scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
           and on outro, credit or end-card scenes (their credit line is not narrated).
+P-need:   (howto and update) only in a plan whose languages are not just en: no "[NEED" marker left in the scenes' action,
+          on-screen, narration and spoken text; a UI label with no localized string or doc stays "[NEED: ...]" until supplied.
 Explainer mode (no counters, so no P-steps or P-action; P-time has no step minimum):
 P-need:   no "[NEED" marker left in the narration (scenes or the "## Narration script" section).
 P-visual: every voiced scene has exactly one "Visual:" from VISUALS; parallax only on the first scene.
@@ -401,6 +403,9 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     if has_teaser(plan):
         product = plan["product"].splitlines()[0].strip("[]*` ") if plan["product"] else ""
         results.append(check_teaser(plan, product, "hook change get", update_role(scenes), ("hook", "change")))
+    if plan["audio"]["languages"] != ["en"]:  # a translated plan has no label left to look up ([NEED: ...])
+        needs = re.findall(r"\[NEED[^\]]*\]?", " ".join(f"{s['action']} {s['on_screen']} {s['narration']} {s['spoken']}" for s in scenes))
+        results.append(("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs)))
     return results + check_described(scenes)
 
 
