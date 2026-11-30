@@ -32,6 +32,12 @@ Kokoro inline IPA markup (`[word](/ipa/)`) does not work here: `npx hyperframes 
 
 Kokoro narration is English only; any other language needs `--tts elevenlabs` (P-audio fails it otherwise).
 
+**Per language (`--lang`).** Run `narrate.py` once per language plan, with that plan and its own folders: `narrate.py <output-dir>/showhow-plan.nl.md --out <output-dir>/composition-nl/assets/voice --work <output-dir>/work/nl`.
+For a language other than `en` it passes `-e whisper -m small -l <code>` to `hyperframes transcribe` (a multilingual model; the CLI's default `small.en` is English only), taking the code from the plan's `- languages:` line.
+Build one composition per language: `composition/` is the source language, `composition-<lang>/` copies it with the translated text and that language's clips, and a teaser's is `composition-<lang>-teaser`.
+Caption timing, the brief and the checks run per composition.
+Check that the longer text fits its scene and the caption plate before rendering; re-time the plan, not the audio.
+
 ## Caption timing
 
 Captions show the script text, not the transcription.
