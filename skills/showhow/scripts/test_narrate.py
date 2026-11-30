@@ -64,6 +64,8 @@ class TakeRunner:
     def __call__(self, cmd: list[str]) -> tuple[int, str]:
         self.calls.append(cmd)
         if "transcribe" in cmd:
+            if Path(cmd[cmd.index("transcribe") + 1]).suffix.lower() not in (".mp3", ".wav", ".m4a", ".ogg", ".flac"):
+                return 1, "Unsupported file type"  # as hyperframes transcribe answers take.audio (Dutch howto run, 2026-11-30)
             out = Path(cmd[cmd.index("-d") + 1])
             out.mkdir(parents=True, exist_ok=True)
             (out / "transcript.json").write_text(json.dumps(self.voice.words), encoding="utf-8")
@@ -140,6 +142,22 @@ def main() -> None:
         with contextlib.redirect_stdout(io.StringIO()):
             narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=TakeRunner(voice), client=voice)
         assert len(voice.texts) == 2 and "changed" in voice.texts[1], voice.texts
+
+        # smeared: whisper puts the next scene's first words inside the 1.2s pause (2.0-3.2s); the silence wins, the words
+        # move to just after it, into clip 2. A word running right through the pause is still an error.
+        words = [{"text": "a", "start": 0.5, "end": 1.0}, {"text": "b", "start": 1.2, "end": 1.9},
+                 {"text": "klik", "start": 2.1, "end": 2.5}, {"text": "in", "start": 2.6, "end": 3.0},
+                 {"text": "d", "start": 3.4, "end": 3.8}, {"text": "e", "start": 3.9, "end": 4.5}]
+        clips = narrate.cuts([(2.0, 3.2)], words, 5.0, 2)
+        assert [w["text"] for w in words if clips[1][0] <= w["start"] < clips[1][1]] == ["klik", "in", "d", "e"], (clips, words)
+        assert all(w["start"] >= 3.2 for w in words[2:]) and all(w["end"] > w["start"] for w in words), words
+        assert all(a["end"] <= b["start"] for a, b in zip(words, words[1:])), words
+        try:
+            narrate.cuts([(2.0, 3.2)], [{"text": "a", "start": 0.5, "end": 1.0}, {"text": "long", "start": 1.5, "end": 3.6}, {"text": "e", "start": 3.9, "end": 4.5}], 5.0, 2)
+        except SystemExit as e:
+            assert "runs through the pause" in str(e), e
+        else:
+            raise AssertionError("expected a word spanning the whole pause to stop the split")
 
         # unreadable: ffprobe failing or printing no number stops with "cannot read audio", never a ValueError.
         for answer in ((1, "No such file"), (0, "N/A\n")):

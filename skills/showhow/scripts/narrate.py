@@ -13,8 +13,9 @@ seven" spoken), also without the emphasis marks.
 kokoro      one `hyperframes tts` call per scene with the ## Audio voice, else the ## Style "- Voice:", else
             KOKORO_VOICE, then `hyperframes transcribe` per clip.
 elevenlabs  one take for the whole narration with a pause marker between scenes, transcribed once, split at the
-            pauses (the longest silences ffmpeg's silencedetect finds, confirmed by the transcript: no word may
-            straddle a cut and every clip has words). The take comes from the SDK when ELEVENLABS_API_KEY is set, or
+            pauses (the longest silences ffmpeg's silencedetect finds, confirmed by the transcript: no word may run
+            through a whole pause and every clip has words; words whisper times inside a pause move to just after it,
+            since the silence is measured). The take keeps its extension (take.mp3, or the --take file's). The take comes from the SDK when ELEVENLABS_API_KEY is set, or
             from --take <file> when the agent generated it with its ElevenLabs connector (print the text to send with
             --script; a Kokoro plan is refused). With neither, the run stops; it never falls back to Kokoro.
             A take made from the same text, voice and model is reused (no call); a new take adds one line to
@@ -53,6 +54,7 @@ PAUSE = 1.5  # seconds between scenes in a take; a cut needs a silence well over
 MIN_GAP = 0.5  # silencedetect's shortest silence
 WHISPER_MULTI = "small"  # multilingual whisper model (hyperframes transcribe --help, 0.9.85)
 PAD = 0.05  # kept on each side of a clip so a cut never clips a consonant
+WORD = 0.18  # seconds given to each word moved out of a pause, at least (a short word)
 
 Run = Callable[[list[str]], tuple[int, str]]
 
@@ -122,8 +124,21 @@ def cuts(gaps: list[tuple[float, float]], words: list[dict], total: float, n: in
     bounds = [start] + [x for g in chosen for x in g] + [end]
     clips = [(max(bounds[2 * i] - PAD, 0.0), min(bounds[2 * i + 1] + PAD, total)) for i in range(n)]
     for s, e in chosen:
-        if any(w["start"] < e - PAD and w["end"] > s + PAD for w in words):
+        if any(w["start"] < s - PAD and w["end"] > e + PAD for w in words):
             raise SystemExit(f"a word runs through the pause at {s:.2f}-{e:.2f}s; the pauses don't line up with the scenes, regenerate the take")
+        # The pause is measured silence; whisper (small, nl) smears it into the words around it, so the silence wins:
+        # a word ending inside it ends at its start, words starting inside it move to just after it, in order.
+        for w in words:
+            if w["start"] < s < w["end"]:
+                w["end"] = s
+        moved = [w for w in words if s <= w["start"] < e]
+        if moved:
+            last = max(moved[-1]["end"], e + WORD * len(moved))
+            for k, w in enumerate(moved):
+                w["start"], w["end"] = round(e + k * (last - e) / len(moved), 3), round(e + (k + 1) * (last - e) / len(moved), 3)
+            after = words.index(moved[-1]) + 1
+            if after < len(words) and words[after]["start"] < last:
+                words[after]["start"] = last
     for i, (s, e) in enumerate(clips, 1):
         if not any(s <= w["start"] < e for w in words):
             raise SystemExit(f"clip {i} ({s:.2f}-{e:.2f}s) has no words in the transcript; regenerate the take")
@@ -133,7 +148,8 @@ def cuts(gaps: list[tuple[float, float]], words: list[dict], total: float, n: in
 def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, client: Voice, tier: str | None = None) -> None:
     if not audio["voice"] or not audio["model"]:
         raise SystemExit("--tts elevenlabs needs '- voice: <voice id>' and '- model: <model id>' in the plan's ## Audio section")
-    take = work / "take.audio"
+    # hyperframes transcribe goes by the extension: keep the connector file's, else the SDK's mp3 (never ".audio").
+    take = work / ("take" + (client.path.suffix.lower() if isinstance(client, ConnectorTake) else ".mp3"))
     key = {"text": script(scenes, audio["model"]), "voice": audio["voice"], "model": audio["model"]}
     if fresh(client, take, key):  # a re-run with the same text, voice and model reuses the paid take
         client.take(key["text"], key["voice"], key["model"], take)

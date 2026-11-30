@@ -151,6 +151,8 @@ Each language has its own plan, gated as today (`plan_gates.py`):
 
 - The source language keeps `showhow-plan.md`; every other language gets `showhow-plan.<lang>.md` next to it (`showhow-plan.nl.md`), with its own `## Audio` and `- languages: <lang>` (its one code).
   The source plan's `- languages:` may list the whole set, its own language first (`en,nl`): the scripts read the first code as the plan's language.
+  With one language only (`--lang nl`), that language is the source: `showhow-plan.md` with `- languages: nl`.
+- Counters, chapter titles and the "Now try it" scene name are written in the plan's language ("Stap 1 van 4", "Stap 1: Instellingen openen", "Probeer het nu"); the gates read them in en, nl, de, fr, es, it and pt (`STEP_WORD`, `CHANGE_WORD` and `TRY` in `plan_gates.py`).
 - Write the source plan first and get it through its gates, then translate it scene by scene: narration, `Spoken:`, captions, on-screen text, chapters, CTA, the written companion and the share copy.
   Keep the structure, counters and timing; only the words change.
 - **UI labels** in a codebase source come from the product's localized strings (the project's i18n files or resource bundles); in a general source from the vendor's localized docs, cited in `## Sources`.

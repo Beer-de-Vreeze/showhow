@@ -17,11 +17,11 @@ A scene whose narration is `none`, `-` or `n/a` (an outro or credit scene) is un
 Write a `Spoken:` line for any figure, symbol or abbreviation a voice could misread: Kokoro read "6.7" as "six, seven".
 
 - **kokoro**: one `hyperframes tts` call per scene with the plan's voice (the `## Audio` `- voice:`, else the `## Style` `- Voice:`, else `af_heart`; `npx hyperframes tts --list` shows them all), then `hyperframes transcribe` per clip.
-- **elevenlabs**: one take for the whole narration with a pause marker between scenes (a 1.5s `<break>`, or `[long pause]` for the v3 and v4 models, which ignore breaks), so the voice keeps one tone; the take is transcribed once and split at the pauses (the longest silences, confirmed by the word times: no word may run through a cut).
+- **elevenlabs**: one take for the whole narration with a pause marker between scenes (a 1.5s `<break>`, or `[long pause]` for the v3 and v4 models, which ignore breaks), so the voice keeps one tone; the take is transcribed once and split at the pauses (the longest silences, confirmed by the word times: no word may run through a whole pause; words whisper smears into a pause move to just after it, because the silence is measured).
   With `ELEVENLABS_API_KEY` set, the SDK generates the take: add `--group elevenlabs` after `uv run`.
   Without a key, generate the take with the session's ElevenLabs connector from the text `narrate.py <plan> --script` prints (the plan's voice and model id), save it in the work folder and pass it as `--take <file>`; `--script` refuses a Kokoro plan.
   Pass `--elevenlabs-plan <tier>` so the take's `work/sources.md` line (model, voice id, tier, date) names the plan.
-  A re-run with the same text, voice and model reuses `work/take.audio` and makes no call; change a line and it makes a new take.
+  A re-run with the same text, voice and model reuses `work/take.mp3` (or the `--take` file's extension) and makes no call; change a line and it makes a new take.
   With neither, `narrate.py` stops naming `ELEVENLABS_API_KEY`; never fall back to Kokoro, and never ask for the key in chat.
   ElevenLabs reads about 10% slower than Kokoro (43.0s against 38.9s in the Copilot Insights run), so expect scenes to grow.
 

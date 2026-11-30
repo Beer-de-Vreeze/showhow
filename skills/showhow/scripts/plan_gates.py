@@ -37,7 +37,7 @@ P-parse:  the modes removed in 3.0.0 are refused with their replacement: "## Mod
           general) and "## Mode promo-general" (--mode promo --source general); a written "## Teaser" in a howto or
           explainer is refused (teasers are for TEASER_MODES); the "## Source" line is codebase or general; every scene
           heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
-          line (no markup, each once per scene), a Counter reads as "Step 1 of 4" or none, a Preset is a known
+          line (no markup, each once per scene), a Counter reads as "Step 1 of 4" (or in the plan's language, "Stap 1 van 4") or none, a Preset is a known
           style and a format line names a known format.
 P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
           (howto 1-8 steps, update 2-5 changes).
@@ -82,7 +82,8 @@ P-partner: only with a "## Partner" section (partner:, products:, status: only w
           has the trademark line and "Used with permission from <partner>" (Microsoft: "trademarks of the Microsoft group of
           companies") and no "Not affiliated."; a "<partner> partner" or "Solutions Partner" claim needs a "status:" line.
 P-words:  runs for every promo, whatever its style. P-described runs as in every mode.
-P-render: with --chapters, the rendered steps match the plan's count and each lasts the minimum; in explainer
+P-render: with --chapters, the rendered steps (chapters titled "Step N", "Change N" or the language's word: STEP_WORD,
+          CHANGE_WORD) match the plan's count and each lasts the minimum; in explainer
           mode there is one chapter per "### " section of the narration script (2-4 when it has none).
 P-audio:  the "## Audio" section ("- key: value" lines: tts, voice, model, music-model, music, track, sfx, languages, sent-to; a plan
           without it passes on the free defaults): tts is kokoro or elevenlabs, music bundled, elevenlabs or suno, sfx
@@ -121,6 +122,11 @@ MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no 
 HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
+# Counters ("Step 1 of 4", "Stap 1 van 4") and P-render's chapter titles ("Step 2: ...", "Wijziging 1: ...") in a
+# translated plan's words (en, nl, de, fr, es, it, pt); a new language is one word in each.
+STEP_WORD = r"step|stap|schritt|[ée]tape|paso|passo"
+CHANGE_WORD = r"change|wijziging|änderung|modification|cambio|modifica"
+OF_WORD = r"of|van|von|sur|de|di"
 # P-end: "Now try it" as a translated plan names it (en try, nl probeer, de probier, fr essayez/essaie, es prueba,
 # it/sv prova, pt experimente/tente); a new language is one word here.
 TRY = re.compile(r"\b(try|probeer|probier|essa[iy]|pru[eé]b|prova|experimente|tente)", re.I)
@@ -189,7 +195,7 @@ def parse_plan(text: str) -> dict:
     for sc in scenes:
         f = sc.pop("fields")
         counter = f.get("Counter", "")
-        c = re.match(r"(?:(?:Step|Change)\s+)?(\d+)\s+of\s+(\d+)", counter.lstrip("[*`\" "), re.I)
+        c = re.match(rf"(?:(?:{STEP_WORD}|{CHANGE_WORD})\s+)?(\d+)\s+(?:{OF_WORD})\s+(\d+)", counter.lstrip("[*`\" "), re.I)
         if counter and not c and counter.strip("[]*`\" ").lower() not in ("none", "-", "n/a"):
             errors.append(f"line {sc['line']}: can't read the Counter of scene {sc['n']} ({counter!r}); write 'Step 1 of 4' or none")
         sc.update({
@@ -663,7 +669,7 @@ def check_render(plan: dict, chapters: list[tuple[str, float]]) -> tuple[str, bo
         sections = len(re.findall(r"^### ", plan["script"], re.M))
         ok = len(chapters) == sections if sections else 2 <= len(chapters) <= 4
         return ("P-render", ok, f"{len(chapters)} chapters vs " + (f"{sections} sections in the narration script" if sections else "2-4 sections expected"))
-    word = r"^change\s*\d+" if mode == "update" else r"^step\s*\d+"
+    word = rf"^(?:{CHANGE_WORD if mode == 'update' else STEP_WORD})\s*\d+"
     steps = [(t, d) for t, d in chapters if re.match(word, t, re.I)]
     planned = max((s["counter"][1] for s in step_scenes(plan)), default=0)
     short = [f"{t!r} {d:.0f}s" for t, d in steps if d < MIN_STEP[mode]]

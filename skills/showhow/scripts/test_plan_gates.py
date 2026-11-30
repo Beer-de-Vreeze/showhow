@@ -86,6 +86,14 @@ def main() -> None:
     name, ok, msg = check_render(parse_plan(good), chapters)
     assert name == "P-render" and not ok and "10 rendered steps vs 2 planned" in msg and "'Step 4: Create API token' 2s" in msg, msg
 
+    # A Dutch howto: Counter "Stap 1 van 2" reads, and P-render counts "Stap N" chapters (Dutch howto run, 2026-11-30).
+    nl = good.replace("Step 1 of 2", "Stap 1 van 2").replace("Step 2 of 2", "Stap 2 van 2")
+    assert [s["counter"] for s in parse_plan(nl)["scenes"]] == [None, (1, 2), (2, 2), None], parse_plan(nl)["errors"]
+    name, ok, msg = check_render(parse_plan(nl), parse_chapters("00:00 Licenties vinden\n00:04 Stap 1: Instellingen\n00:12 Stap 2: Opslaan\n00:19 Probeer het nu\n", 23))
+    assert ok and "2 rendered steps vs 2 planned" in msg, msg
+    upd = plan("update", scene(1, "Hook", 4) + scene(2, "Export", 12, "Wijziging 1 van 2") + scene(3, "Import", 12, "Wijziging 2 van 2") + scene(4, "Ophalen", 4))
+    assert check_render(parse_plan(upd), parse_chapters("00:00 Nieuw\n00:04 Wijziging 1: Export\n00:16 Wijziging 2: Import\n00:28 Ophalen\n", 32))[1]
+
     # P-described: on-screen numbers and bold labels must be spoken in the same scene (WCAG 1.2.5).
     spoken = plan("howto", scene(1, "Outcome", 4, on_screen="**Export**, 40×", narration="click **Export** to speed it up 40 times"))
     assert verdicts(spoken)["P-described"], check_plan(parse_plan(spoken))
