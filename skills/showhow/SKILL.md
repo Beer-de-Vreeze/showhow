@@ -13,9 +13,9 @@ Options (flags or plain language):
 
 | Option | Default |
 |---|---|
-| `--mode howto\|update\|general\|explainer` | inferred: a task -> `howto`; a version, tag, PR, range or "what's new" -> `update`; a task this project's code can't show (a process, a third-party app, a physical task) -> `general`; a topic or concept ("how X works", "why Y") or a pasted script -> `explainer` |
-| `--style <name>` (alias `--tone`; see Styles) or freeform | `clean` for howto and general, `release` for update, `friendly` for explainer |
-| `--format landscape\|vertical\|square` | landscape (1920x1080; vertical 1080x1920, square 1080x1080), 30fps; `--format all` or a comma list (`landscape,vertical`) renders several; explainer defaults to all three |
+| `--mode howto\|update\|general\|explainer\|promo\|promo-general` | inferred: a task -> `howto`; a version, tag, PR, range or "what's new" -> `update`; a task this project's code can't show (a process, a third-party app, a physical task) -> `general`; a topic or concept ("how X works", "why Y") or a pasted script -> `explainer`; "promo", "ad", "sell", "pitch" or "commercial video for X" -> `promo` when X is this project, `promo-general` when its code is not here (a partner product, a product in another repo or with no code) |
+| `--style <name>` (alias `--tone`; see Styles) or freeform | `clean` for howto and general, `release` for update and promo, `friendly` for explainer |
+| `--format landscape\|vertical\|square\|feed` | landscape (1920x1080; vertical 1080x1920, square 1080x1080, feed 1080x1350), 30fps; `--format all` or a comma list (`landscape,vertical`) renders several; explainer defaults to landscape, vertical and square, promo to landscape, feed and vertical |
 | `--audience <who>` | inferred |
 | `--theme <frame preset>` (`assets/frame-presets/` here, then `../hyperframes/assets/frame-presets/`) | product theme; general: the preset that fits the topic; explainer: `showhow` |
 | `--brand <name>` (a local brand kit in `~/.showhow/brands/<name>/`; `references/brand-kits.md`) | none |
@@ -23,7 +23,7 @@ Options (flags or plain language):
 | `--title <text>` | inferred |
 | `--duration <seconds>` | none: the narration sets the length; a typed value is the target the script is written to, within the limits below |
 | `--no-voice`, `--no-captions`, `--no-sfx` | all on |
-| `--music` / `--no-music` | music bed off for `clean`, `friendly`, `quick-tip`, on for `release` and `explainer`; `--no-music` wins |
+| `--music` / `--no-music` | music bed off for `clean`, `friendly`, `quick-tip`, on for `release`, `explainer` and `promo`; `--no-music` wins |
 
 **Theme lookup order.**
 This is the one place the video's theme is resolved; the other files point here.
@@ -38,7 +38,7 @@ The first line that applies wins.
 **Other inputs.**
 `brand <name> <repo path or URL>`: make no video; create a brand kit (`references/brand-kits.md`) and stop.
 `install`: on Windows run `powershell -NoProfile -ExecutionPolicy Bypass -File <skill-dir>/scripts/install.ps1`, report the result, tell the user to restart their agent app (a running session keeps its old PATH), and stop; elsewhere say the installer is Windows-only, list what README.md "Install" lists, and stop.
-`options`: list the modes (`howto`, `update`, `general`, `explainer`), the styles, the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/` and the voices, each with its flag, and stop.
+`options`: list the modes (`howto`, `update`, `general`, `explainer`, `promo`, `promo-general`), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
 `learn <output-dir>`: make no video; record lessons from that run (`references/house-style.md`, "`/showhow learn`") and stop.
 
 `<skill-dir>` is the folder holding this file (Claude Code prints it as "Base directory for this skill"); bundled files are in `assets/` and `scripts/`.
@@ -72,6 +72,12 @@ In short:
 **explainer:** a topic or a pasted script, not a task.
 Read `references/explainer.md` and follow it; it reuses `references/general.md` for sourcing, licensing, schematics, chart honesty and the design system, and replaces the step shape.
 In short: a pasted script is narrated word for word; a topic gets a drafted, sourced script and the run stops for approval; a fact you can't source is written `[NEED: <what>]`.
+
+**promo:** a commercial video for a product, not a task.
+Read `references/promo.md` and follow it; it reuses `references/general.md` for sourcing and licensing.
+Screens come from this project's code first, by the "Show the real product" order below.
+`promo-general` is the same video for a product whose code is not here: its screens come from screenshots and docs (`references/promo.md`, "promo-general").
+In short: hook, promise, 2-3 benefits each shown on a real screen, at most one sourced proof, exactly one CTA that is never invented; no claim, customer name, logo or quote without a source and recorded permission; a fact or CTA you don't have is `[NEED: ...]`; the run stops twice for approval (script, then preview stills).
 
 **update:** pin the release range (tags, version-bump commits, CHANGELOG; state the range you chose).
 Read the team's own release notes first (CHANGELOG, release commit subjects, PR titles, features/status docs), then the commits in the range.
@@ -111,7 +117,11 @@ Every promise on a change card is pictured in its demo, and each change opens on
 No step counter; chapters per section.
 Target 60-120s, hard limit 180s.
 
-**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; every mode: including P-described: every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration); fix the plan, never argue a FAIL.
+**Shape (promo):** Hook -> Promise -> Benefit x2-3 -> Proof (optional) -> CTA -> Outro (optional), scenes named by role (`references/promo.md`).
+No step counter; chapters follow the roles.
+Length: the P-time gate holds the target and the limit.
+
+**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo and promo-general: P-need, P-shape, P-hook, P-time, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; every mode: including P-described: every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration); fix the plan, never argue a FAIL.
 
 ## Teaching laws
 
@@ -142,8 +152,9 @@ Target 60-120s, hard limit 180s.
 | `friendly` | Warm, patient, explains why in half a sentence | 8-15s per step, max 5 steps; soft fades |
 | `release` | High energy around clear demos: punchy hook, change cards with "New"/"Fixed" tags, beat-locked reveals; the version slam may be the one 3D moment (a WebGL block, `../hyperframes/references/types/3d.md`), the changes stay on the flat real UI; "You can now..." | 10-20s per change; fast slides/zooms between changes, calm demos inside |
 | `quick-tip` | One trick, 1-3 actions | 5-8s per action; cuts, no recap |
+| `hype` | Opt-in, never a default: kinetic type, beat-locked reveals, bigger SFX, at most one tilted or device-framed hero scene; demos stay flat and legible; no hype words (P-words gate) | 2-4s cuts, floor about 0.5s; no flashing |
 
-All four work in every mode; freeform direction ("calm like Apple support videos") refines them; `references/tones.md` has the full definitions.
+All five work in every mode; freeform direction ("calm like Apple support videos") refines them; `references/tones.md` has the full definitions.
 
 ## Sound
 
@@ -161,7 +172,7 @@ Check and render by `references/step-4-deliver.md`, in this order:
 1. `npx hyperframes check` in `composition/` passes with zero errors, contrast included.
 2. `npx hyperframes snapshot` at every highlight, result and mid-transition; describe each still in one sentence before judging it.
 3. `npx hyperframes preview`: give the user the URL and ask them to watch for wrong labels or order; render without waiting, and redo it if they find one.
-   In `explainer` mode, write the preview stills first (the render command plus `--stills`) and wait for approval (`references/explainer.md`, "Stop 2: preview stills").
+   In `explainer`, `promo` and `promo-general` mode, write the preview stills first (the render command plus `--stills`) and wait for approval (`references/explainer.md`, "Stop 2: preview stills").
 4. Write `captions.srt`, then render with the wrapper, never `npx hyperframes render` directly:
    `uv run --project <skill-dir>/scripts <skill-dir>/scripts/render.py composition <video-name>.mp4 --work work --plan showhow-plan.md [-- --docker]`.
 5. Pull frames from every mp4 at each ring and result moment; snapshots alone don't prove the render:

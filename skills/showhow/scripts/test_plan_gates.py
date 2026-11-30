@@ -210,6 +210,8 @@ def main() -> None:
     assert parse_plan(good)["formats"] == ["landscape"] and parse_plan(good_e)["formats"] == ["landscape", "vertical", "square"]
     assert parse_plan(good_e + "## Formats\nvertical, square\n")["formats"] == ["vertical", "square"]
     assert parse_plan(good.replace("## Storyboard", "## Format: vertical - 1080x1920\n\n## Storyboard"))["formats"] == ["vertical"]
+    pf = parse_plan(good_e + "## Formats\nfeed\n")
+    assert pf["formats"] == ["feed"] and not pf["errors"], pf["errors"]
     assert check_plan(parse_plan(good_e + "## Formats\nportrait\n"))[0][0] == "P-parse"
     # "## Formats" counts only in explainer mode: a howto that keeps the template's section, filled, empty or n/a,
     # renders its own "## Format:" line (review finding 1).
@@ -223,6 +225,107 @@ def main() -> None:
     assert len(p["errors"]) == 1 and "placeholder" in p["errors"][0], p["errors"]
     p = howto_with("", "## Format: landscape, vertical - 1920x1080")
     assert len(p["errors"]) == 1 and "one format" in p["errors"][0], p["errors"]
+
+    # hype: an opt-in style that parses in every mode; P-words fails a banned hype word and names it.
+    hype = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**", narration="Click Save to supercharge your inbox.")
+                + scene(3, "Now try it", 4), preset="hype")
+    assert parse_plan(hype)["style"] == "hype" and parse_plan(hype)["errors"] == []
+    assert parse_plan(plan("explainer", scene(1, "Hook", 4), preset="hype"))["style"] == "hype"
+    words = [(n, ok, m) for n, ok, m in check_plan(parse_plan(hype)) if n == "P-words"]
+    assert len(words) == 1 and not words[0][1] and "supercharge" in words[0][2], words
+    assert "P-words" not in verdicts(hype.replace("Preset: hype", "Preset: clean"))
+
+    # promo: hook, promise, 2-3 benefits, at most one proof, exactly one CTA; product named by 5s; <= 90s.
+    TEASER = "- Hook - 3s: Still copying data by hand?\n- Benefit 1 - 8s: AI Workbench answers from your files.\n- CTA - 3s: Book a demo.\n"
+
+    def promo(roles=None, extra: str = "", product: str = "AI Workbench", teaser: str = TEASER, **over) -> str:
+        roles = roles or [("Hook", 3), ("Promise", 6), ("Benefit 1", 13), ("Benefit 2", 13), ("CTA", 10)]
+        body = ""
+        for i, (name, secs) in enumerate(roles, 1):
+            hook = name.startswith("Hook")
+            body += scene(i, name, secs, on_screen=over.get(name + "_on", "Still copying data by hand?" if hook else ""),
+                          narration=over.get(name, "Still copying data by hand?" if hook else "AI Workbench answers from your files." if name == "Promise" else f"Line {i}."))
+        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\n{product}\n\n{extra}## Teaser\n{teaser}\n## Storyboard")
+
+    def pv(text: str) -> dict:
+        return {n: (ok, msg) for n, ok, msg in check_plan(parse_plan(text))}
+    good_p = promo()
+    assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
+    assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
+    # promo-general: a product without a codebase here; same shape, gates and formats as promo.
+    gen_p = good_p.replace("## Mode\npromo -", "## Mode\npromo-general -")
+    assert parse_plan(gen_p)["mode"] == "promo-general"
+    assert pv(gen_p) == pv(good_p), pv(gen_p)
+    assert parse_plan(gen_p)["formats"] == ["landscape", "feed", "vertical"]
+    assert not pv(gen_p.replace("Line 4.", "Line 4 is seamless."))["P-words"][0]
+    assert parse_plan(good_p + "## Formats\nfeed\n")["formats"] == ["feed"]
+    assert "outside 30-60s" not in pv(good_p)["P-time"][1]
+    B = ("Benefit 1", 13), ("Benefit 2", 13)
+    assert not pv(promo([("Hook", 3), ("Benefit 1", 6), ("Promise", 13), ("Benefit 2", 13), ("CTA", 10)]))["P-shape"][0]
+    assert not pv(promo([("Hook", 3), ("Promise", 6), *B, ("Benefit 3", 5), ("Benefit 4", 5), ("CTA", 4)]))["P-shape"][0]
+    assert pv(promo([("Hook", 3), ("Promise", 6), *B, ("Benefit 3", 5), ("CTA", 4), ("Outro", 3)]))["P-shape"][0]
+    assert not pv(promo([("Hook", 3), ("Promise", 6), *B, ("CTA", 5), ("CTA 2", 5)]))["P-shape"][0]
+    assert not pv(promo(Hook_on=""))["P-hook"][0]
+    # The product first named in a scene starting at 6s fails; naming it in the hook text is fine.
+    late = promo([("Hook", 6), ("Promise", 6), *B, ("CTA", 10)], Hook="Still copying data by hand?")
+    assert not pv(late)["P-hook"][0] and "AI Workbench" in pv(late)["P-hook"][1], pv(late)["P-hook"]
+    assert pv(promo(Hook_on="AI Workbench ends copying"))["P-hook"][0] is True
+    assert not pv(promo(product=""))["P-hook"][0]
+    assert not pv(promo([("Hook", 3), ("Promise", 6), ("Benefit 1", 40), ("Benefit 2", 40), ("CTA", 6)]))["P-time"][0]  # 95s
+    ok, msg = pv(promo([("Hook", 3), ("Promise", 6), ("Benefit 1", 25), ("Benefit 2", 26), ("CTA", 10)]))["P-time"]  # 70s
+    assert ok and "warning" in msg, msg
+    assert pv(promo(extra="## CTA\nBook a demo at example.com\n\n"))["P-need"][0]
+    assert not pv(promo(extra="## CTA\n[NEED: CTA]\n\n"))["P-need"][0]
+    assert not pv(promo(Promise="AI Workbench gives seamless answers."))["P-words"][0]
+    # Proof: a sourced number needs no permission; a quote or logo needs both source and permission: yes.
+    roles_p = [("Hook", 3), ("Promise", 6), *B, ("Proof", 5), ("CTA", 5)]
+    quote = '## Proof\n- quote: "It saves us hours" - Ana, Acme - source: call notes 2026-05-02%s\n\n'
+    assert pv(promo(roles_p, quote % ", permission: yes"))["P-proof"][0]
+    assert not pv(promo(roles_p, quote % ""))["P-proof"][0]
+    assert not pv(promo(roles_p))["P-proof"][0]
+    assert pv(promo(roles_p, "## Proof\n- number: 40% faster - source: benchmark.md\n\n"))["P-proof"][0]
+    assert not pv(promo(roles_p, "## Proof\n- logo: Acme - permission: yes\n\n"))["P-proof"][0]
+    assert "P-proof" not in pv(good_p)
+    # P-teaser: one hook, one benefit and the CTA, named from the master's scenes, within the teaser limit.
+    assert pv(good_p)["P-teaser"][0]  # worked example: 3 + 8 + 3 = 14s
+    ok, msg = pv(promo(teaser=TEASER.replace("Benefit 1 - 8s", "Benefit 1 - 12s")))["P-teaser"]  # 18s
+    assert not ok and "18" in msg, msg
+    two = TEASER.replace("- CTA", "- Benefit 2 - 2s: Two.\n- CTA")
+    assert not pv(promo(teaser=two))["P-teaser"][0]
+    assert not pv(promo(teaser=TEASER.split("\n", 1)[1]))["P-teaser"][0]  # no hook
+    assert not pv(promo(teaser=""))["P-teaser"][0]
+    # A promo with no "## Teaser" section is told the section is missing, not that a line does not read.
+    ok, msg = pv(promo().replace("## Teaser\n" + TEASER, ""))["P-teaser"]
+    assert not ok and msg == "no ## Teaser section (write the hook, benefit and CTA lines, or none)", msg
+    assert pv(promo(teaser="none"))["P-teaser"][0]
+    # The teaser has no Promise scene, so its hook or benefit line names the product (docs/research/promo-craft.md).
+    ok, msg = pv(promo(teaser=TEASER.replace("AI Workbench answers", "You get answers")))["P-teaser"]
+    assert not ok and "AI Workbench" in msg, msg
+
+    # P-described runs for promo too.
+    assert not pv(promo(Hook_on="Save **40** hours"))["P-described"][0]
+
+    # P-partner: a "## Partner" section turns on the partner rules (docs/research/commercial-video.md section 4).
+    ms_card = "Microsoft and Teams are trademarks of the Microsoft group of companies. Used with permission from Microsoft."
+
+    def partner(status: str = "", end: str = ms_card, hl: str = "none", tr: str = "cut", narr: str = "You see the Teams admin screen.") -> str:
+        sec = "## Partner\n- partner: Microsoft\n- products: Microsoft Teams\n" + (f"- status: {status}\n" if status else "") + "\n"
+        body = (scene(1, "Hook", 3, on_screen="Still copying data by hand?", narration="Still copying data by hand?")
+                + scene(2, "Promise", 6, narration="AI Workbench answers from your files.")
+                + scene(3, "Benefit 1", 13, narration=narr).replace("Result: x", f"Source: partner\nHighlight: {hl}\nResult: x\nTransition: {tr} -> Scene 4")
+                + scene(4, "Benefit 2", 13, narration="Line 4.")
+                + scene(5, "CTA", 10, narration="Book a demo.")
+                + scene(6, "Outro", 4, on_screen=end))
+        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\nAI Workbench\n\n{sec}## Teaser\nnone\n\n## Storyboard")
+    assert all(ok for ok, _ in pv(partner()).values()) and "P-partner" in pv(partner()), pv(partner())
+    assert "P-partner" not in pv(good_p)
+    assert not pv(partner(hl="ring on **Save**"))["P-partner"][0]
+    assert not pv(partner(tr="zoom-out"))["P-partner"][0]
+    assert not pv(partner(end="Microsoft and Teams are trademarks. Used with permission from Microsoft."))["P-partner"][0]
+    assert not pv(partner(end="Microsoft and Teams are trademarks of the Microsoft group of companies."))["P-partner"][0]
+    assert not pv(partner(narr="We are a Microsoft partner."))["P-partner"][0]
+    assert pv(partner(status="Microsoft Solutions Partner for Security", narr="We are a Microsoft partner."))["P-partner"][0]
+    assert not pv(partner(end=ms_card + " Not affiliated."))["P-partner"][0]
 
     # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
     # exactly the fields the parser knows.

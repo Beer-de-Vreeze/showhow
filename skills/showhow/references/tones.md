@@ -1,7 +1,7 @@
 # Style reference
 
-Four styles, usable in every mode (`--style <name>`, or freeform direction like "calm like Apple support videos" that refines the nearest one).
-Defaults: `clean` for howto and general, `release` for update.
+Five styles, usable in every mode (`--style <name>`, or freeform direction like "calm like Apple support videos" that refines the nearest one).
+Defaults: `clean` for howto and general, `release` for update, promo and promo-general.
 
 Rules for every style:
 
@@ -122,6 +122,29 @@ See `audio.md`.
 **Transitions:** Slide, wipe or zoom between changes; camera moves within a change.
 
 **Outro:** The change list lands as a checklist with a tick per item, then how to get the update, on a final strong cue.
+
+---
+
+## `hype`
+
+**Opt-in only:** never a default, in any mode.
+
+**Feel:** High-energy cuts around real, legible demos.
+Fast and loud in the frame, calm on the screen that teaches.
+
+**Pacing:** 2-4s per cut, with a practical floor of about 0.5s (a hard cap of 3 changes per second).
+Cut on the beat (beat-lock rule: `audio.md`, "Beat and cue sources"); use fast cuts for lists and one long hold for the line that matters.
+
+**Frame:** Kinetic type, beat-locked reveals and bigger SFX.
+At most one tilted or device-framed hero scene.
+Benefit and step demos stay flat and legible on the real UI.
+
+**Voice:** Plain and specific, in the mode's own voice.
+The P-words gate fails "seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge" and "next-level" in narration and on-screen text.
+
+**Safety:** The no-flashing law holds: no more than 3 luminance changes per second, no full-frame white-to-black alternation, no saturated red flicker, and no strobing on the hook; prefer scale, slide and wipe over luminance changes.
+G-blank holds: no blank frames between scenes.
+The teaching laws still win.
 
 ---
 

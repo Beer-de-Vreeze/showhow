@@ -123,6 +123,7 @@ Open your project in your agent and describe the video:
 | `update` | A release, tag, PR or commit range | Say what changed, where to find it and why it matters |
 | `general` | A process, a third-party app, a physical task or a topic, no codebase needed | Do the task, or explain the topic |
 | `explainer` | An idea, a mechanism, a place or a piece of history, from a topic or your own script | Explain how it works |
+| `promo` | A commercial video for a product, for ads and sales meetings | See the problem, the product, what it does and the one next step |
 
 The mode is inferred from your request.
 Steps that happen outside your product, like creating an API token in a vendor portal before connecting it, work in every mode.

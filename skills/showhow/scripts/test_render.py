@@ -6,6 +6,7 @@ import contextlib
 import io
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -183,6 +184,13 @@ def main() -> None:
         assert (root / "swork" / "square" / "render.log").is_file()
         assert one.roots[0] == ('data-width="1080"', 'data-height="1080"', 'data-format="square"'), one.roots
 
+        # feed_is_1080x1350: the 4:5 feed copy is sized 1080x1350 and keyed data-format="feed".
+        feed_dir = root / "feed"
+        feed_dir.mkdir()
+        feed = PerOutputRunner()
+        render_formats(fcomp, feed_dir / "video.mp4", root / "fwork", parse_formats("feed"), run=feed)
+        assert feed.roots[0] == ('data-width="1080"', 'data-height="1350"', 'data-format="feed"'), feed.roots
+
         # single_quotes_and_sub_compositions_resize: a single-quoted root, a host div and a sub-composition file at the
         # root's size all become 1080x1920 in the vertical copy; an inset at its own size keeps it.
         sub = root / "sub"
@@ -238,7 +246,8 @@ def main() -> None:
         expect_exit(lambda: render_formats(fcomp, fdir / "in.mp4", fcomp / "work", ["vertical"], run=PerOutputRunner()), "inside")
         assert not (fcomp / "work").exists()
 
-        assert parse_formats("all") == ["landscape", "vertical", "square"]
+        assert parse_formats("all") == ["landscape", "vertical", "square", "feed"]
+        assert parse_formats("feed") == ["feed"]
         expect_exit(lambda: parse_formats("wide"), "unknown format")
 
         # loudnorm_two_pass: measure, then normalise with the measured values; the mp4 is replaced.
@@ -308,8 +317,8 @@ def main() -> None:
     print("render self-check passed")
 
 
-def plan_text(formats: str | None, secs: list[float]) -> str:
-    head = "## Mode\nexplainer\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
+def plan_text(formats: str | None, secs: list[float], mode: str = "explainer") -> str:
+    head = f"## Mode\n{mode}\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
     return head + "## Storyboard\n\n" + "".join(f"### Scene {i} - S{i} - {s}s\nNarration: line {i}\n\n" for i, s in enumerate(secs, 1))
 
 
@@ -377,6 +386,42 @@ def plan_driven() -> None:
         kinds = ["probe" if "-select_streams" in c else "extract" if "-frames:v" in c else "bake" if any("overlay" in a for a in c) else "render" if "render" in c else "?" for c in tools.calls]
         assert kinds == ["render", "probe", "extract", "bake"] * 2, kinds
 
+        # teaser: a promo plan with a Teaser renders the master and the teaser composition per format
+        # (<name>-teaser-<format>.mp4); --no-teaser renders the master only.
+        shutil.copytree(comp, root / "composition-teaser")
+        promo_plan = root / "promo" / "showhow-plan.md"
+        promo_plan.parent.mkdir()
+        promo_plan.write_text(plan_text("landscape, feed", [2, 3]).replace("explainer", "promo", 1).replace("## Storyboard", "## Teaser\n- S1 - 2s: line 1\n\n## Storyboard"), encoding="utf-8")
+        (promo_plan.parent / "captions.srt").write_text(srt([(0.3, 1.5), (2.3, 4.0)]), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
+        names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
+        assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
+        # teaser_poster_at_zero: each teaser mp4 gets its own jpg from frame 0, like the promo master.
+        teaser_extracts = [c for c in tools.calls if "-frames:v" in c and "-teaser-" in c[c.index("-i") + 1]]
+        assert sorted((c[c.index("-ss") + 1], Path(c[-1]).name) for c in teaser_extracts) == [
+            ("0", "video-teaser-feed.jpg"), ("0", "video-teaser-landscape.jpg")], teaser_extracts
+        assert (promo_plan.parent / "video-teaser-feed.mp4").read_bytes() == b"baked"
+        # teaser_stills: --stills also writes one still per teaser scene for every format to preview/teaser/<format>/,
+        # at each teaser scene's settled moment (no cue, so 0.3s before its end: teaser 2s + 3s gives 1.7, 4.7).
+        promo_plan.write_text(promo_plan.read_text(encoding="utf-8").replace("- S1 - 2s: line 1", "- S1 - 2s: line 1\n- S2 - 3s: line 2"), encoding="utf-8")
+        tools, pw = FakeTools(), root / "pwork"
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(pw), "--plan", str(promo_plan), "--stills"], run=tools)
+        assert not any("render" in c for c in tools.calls)
+        snaps = {Path(c[3]): c[c.index("--at") + 1] for c in tools.calls if "snapshot" in c}
+        assert snaps == {pw / "formats" / "landscape": "1.6,4.1", pw / "formats" / "feed": "1.6,4.1",
+                         pw / "teaser" / "formats" / "landscape": "1.7,4.7", pw / "teaser" / "formats" / "feed": "1.7,4.7"}, snaps
+        for f in ("landscape", "feed"):
+            assert sorted(p.name for p in (pw / "preview" / "teaser" / f).iterdir()) == ["scene-01.png", "scene-02.png"]
+        tools = FakeTools()
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan), "--no-teaser"], run=tools)
+        assert len([c for c in tools.calls if "render" in c]) == 2
+        # promo-general renders its teaser like promo.
+        promo_plan.write_text(promo_plan.read_text(encoding="utf-8").replace("promo", "promo-general", 1), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
+        assert len([c for c in tools.calls if "render" in c]) == 4
+
         # poster_at_overrides: --poster-at picks the poster moment (the mp4 is made older than the composition, so it renders).
         os.utime(root / "video-vertical.mp4", (1, 1))
         tools = FakeTools()
@@ -428,6 +473,18 @@ def plan_driven() -> None:
             mod.main([str(comp), str(voiced / "w.mp4"), "--work", str(voiced / "work"), "--plan", str(voiced / "showhow-plan.md")], run=tools)
         assert [c[c.index("-ss") + 1] for c in tools.calls if "-frames:v" in c] == ["1.9"], tools.calls
         assert "caption" in said.getvalue() and "step-4-deliver.md" in said.getvalue(), said.getvalue()
+
+        # promo_poster_at_zero: a promo plan bakes its poster from frame 0 (the product), with no captions.srt needed.
+        # howto_poster_unchanged: a howto plan keeps today's rule (worked example above: scene 2's 4.1).
+        for mode, want in (("promo", ["0"]), ("promo-general", ["0"]), ("howto", ["4.1"])):
+            m = root / f"poster-{mode}"  # root / "promo" is the teaser case's folder
+            m.mkdir()
+            (m / "showhow-plan.md").write_text(plan_text(None, [2, 3], mode), encoding="utf-8")
+            if mode == "howto":
+                (m / "captions.srt").write_text(srt([(0.3, 1.95), (2.3, 4.0)]), encoding="utf-8")
+            tools = FakeTools()
+            mod.main([str(comp), str(m / "v.mp4"), "--work", str(m / "work"), "--plan", str(m / "showhow-plan.md")], run=tools)
+            assert [c[c.index("-ss") + 1] for c in tools.calls if "-frames:v" in c] == want, (mode, tools.calls)
 
         # no_plan_says_no_poster: a render without --plan or --poster-at says loudly that it wrote no poster.
         tools, said = FakeTools(), io.StringIO()

@@ -8,12 +8,12 @@ tail on failure.
 
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/render.py \
       <output-dir>/composition <output-dir>/<video-name>.mp4 --work <output-dir>/work --plan <output-dir>/showhow-plan.md \
-      [--stills] [--format <names>] [--poster-at <s>] [--no-fast-capture] [--no-loudnorm] [-- --docker --quality high]
+      [--stills] [--no-teaser] [--format <names>] [--poster-at <s>] [--no-fast-capture] [--no-loudnorm] [-- --docker --quality high]
 
 --plan: the formats come from the plan (parse_plan in plan_gates.py; a plan that does not parse renders
 nothing). One format renders the composition as is to <video-name>.mp4 (its own size; log in <work>/render.log).
 Several formats render one file each, <video-name>-<format>.mp4 (landscape 1920x1080, vertical
-1080x1920, square 1080x1080). Each of those renders a copy of the
+1080x1920, square 1080x1080, feed 1080x1350). Each of those renders a copy of the
 composition in <work>/formats/<format>/ whose root gets data-format and whose composition elements sized
 like the root (root, sub-composition hosts, compositions/*.html roots) get the format's data-width and
 data-height; the original is never edited, and CSS keys layout off [data-format="vertical"]. The root needs
@@ -24,12 +24,17 @@ Settled moment of a scene: 0.1s after its last caption cue ends (captions.srt ne
 0.1s before the scene ends; 0.3s before the end for a scene without a cue.
 
 --stills (with --plan): write the format copies and one still per scene at its settled moment to
-<work>/preview/<format>/scene-NN.png, then stop; no render. For the explainer's Stop 2.
+<work>/preview/<format>/scene-NN.png, then stop; no render. For the explainer's Stop 2. A promo with a teaser also gets
+one still per teaser scene, 0.3s before its end (the teaser has no captions), to <work>/preview/teaser/<format>/scene-NN.png.
 
 Poster: after loudnorm each mp4 gets <same name>.jpg, its own frame at the settled moment of the first scene
 that holds without voice (no caption on screen; scene 1's, with a warning, when every scene talks to its end),
 baked in as frame 0. --poster-at <s> picks another moment; when every mp4 is newer than every composition file,
 it only re-takes and re-bakes the poster, with no render. Without --plan or --poster-at there is no poster (it says so).
+
+Teaser: a promo plan with a "## Teaser" section also renders the composition folder <composition>-teaser (built from the
+master's scene files) in the same formats to <video-name>-teaser-<format>.mp4 (<video-name>-teaser.mp4 for one format),
+loudnormed, with its poster at frame 0 like the promo master. --no-teaser skips it.
 
 --format: overrides the plan's formats, renders resized copies and always suffixes the name, so re-running one
 failed format lands next to the others. Without --plan and --format the composition renders as is.
@@ -55,7 +60,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from plan_gates import parse_plan
+from plan_gates import PROMO_MODES, has_teaser, parse_plan, teaser_lines
 
 ATTEMPTS = 2
 TAIL_LINES = 20
@@ -177,7 +182,7 @@ def normalize_loudness(
     print(f"loudnorm: {i} LUFS, {tp} dBTP -> {TARGET} ({output})")
 
 
-FORMATS = {"landscape": (1920, 1080), "vertical": (1080, 1920), "square": (1080, 1080)}
+FORMATS = {"landscape": (1920, 1080), "vertical": (1080, 1920), "square": (1080, 1080), "feed": (1080, 1350)}
 
 
 def parse_formats(spec: str) -> list[str]:
@@ -357,10 +362,11 @@ def parse(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("output", type=Path)
     p.add_argument("--work", type=Path, required=True, help="folder for render.log")
     p.add_argument("--plan", type=Path, help="showhow-plan.md: the formats to render and the scene times for stills and the poster")
-    p.add_argument("--format", default=None, help="all, or a comma list of landscape,vertical,square; overrides the plan, always writes <name>-<format>.mp4")
-    p.add_argument("--stills", action="store_true", help="with --plan: write the format copies and one still per scene to <work>/preview/<format>/scene-NN.png, then stop")
-    p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment)")
+    p.add_argument("--format", default=None, help="all, or a comma list of landscape,vertical,square,feed; overrides the plan, always writes <name>-<format>.mp4")
+    p.add_argument("--stills", action="store_true", help="with --plan: write the format copies and one still per scene to <work>/preview/<format>/scene-NN.png (a teaser's to <work>/preview/teaser/<format>/), then stop")
+    p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment; promo: 0)")
     p.add_argument("--no-fast-capture", action="store_true")
+    p.add_argument("--no-teaser", action="store_true", help="a promo's teaser is not rendered")
     p.add_argument("--no-loudnorm", action="store_true", help="skip loudness normalisation")
     return p.parse_args(ours), extra
 
@@ -374,6 +380,8 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
         raise SystemExit("--stills needs --plan: the scene times come from the plan")
     formats = parse_formats(a.format) if a.format else plan["formats"] if plan else None
     poster_at, times = a.poster_at, None
+    if plan and poster_at is None and plan["mode"] in PROMO_MODES:
+        poster_at = 0.0  # promo: the product is the thumbnail, so frame 0 stays the poster
     if plan and (a.stills or poster_at is None):
         srt = a.plan.parent / "captions.srt"
         if not srt.is_file():
@@ -387,6 +395,7 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
                 print(f"poster at {poster_at:g}s may show a caption: every scene is voiced to its end. Pass --poster-at, or make "
                       "a caption-hidden poster (step-4-deliver.md, \"Pick the poster frame\").")
 
+    teaser = bool(plan and has_teaser(plan) and not a.no_teaser)
     # One format from the plan (or no plan) renders the composition as is; --format always renders resized copies.
     as_is = a.format is None and (formats is None or len(formats) == 1)
     outs = {"": a.output} if as_is else {f: a.output.with_name(f"{a.output.stem}-{f}{a.output.suffix}") for f in formats}
@@ -403,20 +412,37 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
             copy = a.work / "formats" / f
             size_copy(a.composition, copy, f)
             write_stills(copy, times, a.work / "preview" / f, run=run)
+        if teaser:
+            lines = teaser_lines(plan["teaser"])
+            if not all(lines):
+                raise SystemExit(f"{a.plan}: a ## Teaser line does not read; fix P-teaser (plan_gates.py) or pass --no-teaser")
+            secs = [float(m.group(2)) for m in lines]
+            # shortcut: the teaser has no captions file, so each teaser scene settles by the no-cue rule (0.3s before its end).
+            teaser_times = settled_times([{"start": sum(secs[:i]), "secs": s} for i, s in enumerate(secs)], "")
+            for f in formats:
+                copy = a.work / "teaser" / "formats" / f
+                size_copy(a.composition.with_name(a.composition.name + "-teaser"), copy, f)
+                write_stills(copy, teaser_times, a.work / "preview" / "teaser" / f, run=run)
         return
 
-    def finish(mp4: Path, work: Path) -> None:
+    def finish(mp4: Path, work: Path, at: float | None = poster_at) -> None:
         if not a.no_loudnorm:
             normalize_loudness(mp4, work, run=run)
-        if poster_at is not None:
-            bake_poster(mp4, poster_at, work, run=run)
+        if at is not None:
+            bake_poster(mp4, at, work, run=run)
 
-    if as_is:  # the composition's own size
-        render(a.composition, a.output, a.work, fast_capture=not a.no_fast_capture, extra=extra, run=run)
-        finish(a.output, a.work)
-    else:
-        # Each format is finished (loudnorm, poster) as it renders; a failed format exits here and the others stay done.
-        render_formats(a.composition, a.output, a.work, formats, fast_capture=not a.no_fast_capture, extra=extra, run=run, after=finish)
+    def render_all(comp: Path, output: Path, work: Path, done: Callable[[Path, Path], None]) -> None:
+        if as_is:  # the composition's own size
+            render(comp, output, work, fast_capture=not a.no_fast_capture, extra=extra, run=run)
+            done(output, work)
+        else:
+            # Each format is finished as it renders; a failed format exits here and the others stay done.
+            render_formats(comp, output, work, formats, fast_capture=not a.no_fast_capture, extra=extra, run=run, after=done)
+
+    render_all(a.composition, a.output, a.work, finish)
+    if teaser:  # like the promo master, the teaser's poster is frame 0 (--poster-at moves the master's only)
+        render_all(a.composition.with_name(a.composition.name + "-teaser"), a.output.with_name(f"{a.output.stem}-teaser{a.output.suffix}"),
+                   a.work / "teaser", lambda mp4, work: finish(mp4, work, 0.0))
 
 
 if __name__ == "__main__":

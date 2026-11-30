@@ -5,7 +5,7 @@ All SFX are CC0 (Kenney.nl, public domain).
 In an instructional video the **voice leads**.
 Music and SFX support it and must never compete with it.
 Action-matched SFX are on by default unless the user passes `--no-sfx` or the assets are missing.
-**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to stay at least 20 dB below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release` and `explainer`.
+**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to stay at least 20 dB below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release`, `explainer` and `promo`.
 `--music` turns the bed on for any style; `--no-music` turns it off for any style and wins over `--music`.
 Clicks and typing stay in every style: they mark actions, and sound tied to an action doesn't hurt learning the way a bed does.
 
@@ -366,11 +366,14 @@ The preset and `analyze_music_cues.py` share the rich schema:
 Planning rules (apply to whichever source you have):
 
 - Use cue metadata to bias timing, not control it.
-- Major reveals may move toward strong cues within about `±0.15s`.
+- Major reveals may move toward strong cues within about `±0.15s` (the strong-cue tolerance).
 - Smaller entrances may align to nearby beat points within about `±0.10s`.
-- `release` style uses cues: lock the hook, each change-card reveal and the outro to strong cues (±0.15s), and snap sequential tags/counters to the beat grid (±0.10s).
+- `release` style uses cues: lock the hook, each change-card reveal and the outro to strong cues (within the strong-cue tolerance), and snap sequential tags/counters to the beat grid (±0.10s).
   How-tos use cues only for the title and outro, if at all.
 - Narrated demo scenes follow the voice, never the beat.
+- Promo, `release` and `hype`: lock 1-3 strong cues to beats within the strong-cue tolerance.
+  When beats are under 0.6s apart, land text reveals on every other beat.
+  A promo's teaser reuses the master's beat grid; it never re-analyses its own cut.
 - Ignore cues when they harm copy readability, scene pacing, or the product story.
 
 Cue/beat metadata sets the timing; the audio-reactive swells above are what make subtle visual properties breathe with the music.
