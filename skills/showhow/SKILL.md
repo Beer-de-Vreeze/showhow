@@ -14,10 +14,11 @@ Options (flags or plain language):
 | Option | Default |
 |---|---|
 | `--mode howto\|update\|general\|explainer\|promo\|promo-general` | inferred: a task -> `howto`; a version, tag, PR, range or "what's new" -> `update`; a task this project's code can't show (a process, a third-party app, a physical task) -> `general`; a topic or concept ("how X works", "why Y") or a pasted script -> `explainer`; "promo", "ad", "sell", "pitch" or "commercial video for X" -> `promo` when X is this project, `promo-general` when its code is not here (a partner product, a product in another repo or with no code) |
+| `--source codebase\|general` | inferred: `codebase` when the subject lives in the current project; `general` when it does not (a third-party app, a process, a physical task, a partner product, a topic). Written to the plan's `## Source` line, which is required. `codebase` follows the "Show the real product" law below; `general` follows `references/general.md`, for every type |
 | `--style <name>` (alias `--tone`; see Styles) or freeform | `clean` for howto and general, `release` for update and promo, `friendly` for explainer |
 | `--format landscape\|vertical\|square\|feed` | landscape (1920x1080; vertical 1080x1920, square 1080x1080, feed 1080x1350), 30fps; `--format all` or a comma list (`landscape,vertical`) renders several; explainer defaults to landscape, vertical and square, promo to landscape, feed and vertical |
 | `--audience <who>` | inferred |
-| `--theme <frame preset>` (`assets/frame-presets/` here, then `../hyperframes/assets/frame-presets/`) | product theme; general: the preset that fits the topic; explainer: `showhow` |
+| `--theme <frame preset>` (`assets/frame-presets/` here, then `../hyperframes/assets/frame-presets/`) | follows the source: `codebase` the product's own theme, `general` the preset that fits the topic; an explainer `showhow` |
 | `--brand <name>` (a local brand kit in `~/.showhow/brands/<name>/`; `references/brand-kits.md`) | none |
 | `--voice <Kokoro id>` (`npx hyperframes tts --list`) | `af_heart` |
 | `--title <text>` | inferred |
@@ -32,13 +33,13 @@ The first line that applies wins.
 1. Typed flags: `--theme <name>` (the folder `<name>` in `assets/frame-presets/` here, else in `../hyperframes/assets/frame-presets/`) replaces the whole theme; `--voice` and `--music` typed in this run beat the kit's `voice` and `music`.
 2. `--brand <name>`: the kit `~/.showhow/brands/<name>/` (`references/brand-kits.md`); its check runs first, and a failing kit stops the run naming what is missing.
 3. House-style defaults: `brand: <name>` (or a flag) under `## Defaults` in `~/.showhow/verdicts.md`.
-4. The product's own theme (howto and update).
-5. The mode default: `showhow` for explainer; for general, the preset that fits the topic.
+4. The source default: the product's own theme for `--source codebase`; the preset that fits the topic for `--source general`.
+5. The type default: `showhow` for an explainer, over the source default.
 
 **Other inputs.**
 `brand <name> <repo path or URL>`: make no video; create a brand kit (`references/brand-kits.md`) and stop.
 `install`: on Windows run `powershell -NoProfile -ExecutionPolicy Bypass -File <skill-dir>/scripts/install.ps1`, report the result, tell the user to restart their agent app (a running session keeps its old PATH), and stop; elsewhere say the installer is Windows-only, list what README.md "Install" lists, and stop.
-`options`: list the modes (`howto`, `update`, `general`, `explainer`, `promo`, `promo-general`), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
+`options`: list the modes (`howto`, `update`, `general`, `explainer`, `promo`, `promo-general`; `general` and `promo-general` go away in 3.0.0 and are replaced by `--source general`), the sources (`codebase`, `general`), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
 `learn <output-dir>`: make no video; record lessons from that run (`references/house-style.md`, "`/showhow learn`") and stop.
 
 `<skill-dir>` is the folder holding this file (Claude Code prints it as "Base directory for this skill"); bundled files are in `assets/` and `scripts/`.
@@ -127,7 +128,7 @@ Length: the P-time gate holds the target and the limit.
 
 - **One job per video.** One task, or one release.
 - **Outcome first.** Within 5 seconds the viewer knows what they'll be able to do, or what's new.
-- **Show the real product.** Render the project's own components with fictional data, or screenshot the running app (dev server, fictional data, never production), or rebuild the screen from its styles and exact copy - in that order of preference.
+- **Show the real product** (the source rule for `--source codebase`; `--source general` follows `references/general.md`). Render the project's own components with fictional data, or screenshot the running app (dev server, fictional data, never production), or rebuild the screen from its styles and exact copy - in that order of preference.
   No abstract filler where a real screen exists.
   Reuse the product's own icons and logos (often inline SVG in shared components), never letter badges.
 - **State carries forward.** What a step creates stays visible on later screens: the attached file in the sent message, the chosen model in the reply header.

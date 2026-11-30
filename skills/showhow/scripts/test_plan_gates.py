@@ -15,8 +15,8 @@ def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "
     return f"### Scene {n} - {name} - {secs}s\nCounter: {counter}\nAction: {action}\nResult: x\n{extra}\n"
 
 
-def plan(mode: str, scenes: str, preset: str = "clean") -> str:
-    return f"# Showhow Plan: t\n\n## Mode\n{mode} - task\n\n## Style\n- Preset: {preset}\n\n## Storyboard\n\n{scenes}## Chapters\n00:00 x\n"
+def plan(mode: str, scenes: str, preset: str = "clean", source: str = "codebase") -> str:
+    return f"# Showhow Plan: t\n\n## Mode\n{mode} - task\n\n## Source\n{source}\n\n## Style\n- Preset: {preset}\n\n## Storyboard\n\n{scenes}## Chapters\n00:00 x\n"
 
 
 def verdicts(text: str) -> dict:
@@ -326,6 +326,24 @@ def main() -> None:
     assert not pv(partner(narr="We are a Microsoft partner."))["P-partner"][0]
     assert pv(partner(status="Microsoft Solutions Partner for Security", narr="We are a Microsoft partner."))["P-partner"][0]
     assert not pv(partner(end=ms_card + " Not affiliated."))["P-partner"][0]
+
+    # ## Source (ticket #41): every type parses with both sources and returns it; missing or unknown is P-parse.
+    def typed(mode: str, source: str) -> str:
+        if mode == "howto":
+            return plan("howto", scene(1, "Outcome", 4) + scene(2, "Open", 8, "Step 1 of 1", "click **Open**") + scene(3, "Now try it", 4), source=source)
+        if mode == "update":
+            return plan("update", scene(1, "Hook", 10) + scene(2, "Change", 12, "Change 1 of 2", "click **A**") + scene(3, "Change", 12, "Change 2 of 2", "click **B**"), source=source)
+        return (expl() if mode == "explainer" else promo()).replace("## Source\ncodebase", f"## Source\n{source}")
+    for mode in ("howto", "update", "explainer", "promo"):
+        for src in ("codebase", "general"):
+            sp = parse_plan(typed(mode, src))
+            assert sp["source"] == src and not sp["errors"], (mode, src, sp["errors"])
+    name, ok, msg = check_plan(parse_plan(good.replace("## Source\ncodebase\n\n", "")))[0]
+    assert name == "P-parse" and not ok and "codebase" in msg and "general" in msg, msg
+    docs = good.replace("## Source\ncodebase", "## Source\ndocs")
+    name, ok, msg = check_plan(parse_plan(docs))[0]
+    line = docs.splitlines().index("## Source") + 2
+    assert name == "P-parse" and not ok and f"line {line}" in msg and "docs" in msg and "codebase" in msg and "general" in msg, msg
 
     # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
     # exactly the fields the parser knows.

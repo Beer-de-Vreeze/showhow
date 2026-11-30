@@ -318,7 +318,7 @@ def main() -> None:
 
 
 def plan_text(formats: str | None, secs: list[float], mode: str = "explainer") -> str:
-    head = f"## Mode\n{mode}\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
+    head = f"## Mode\n{mode}\n\n## Source\ncodebase\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
     return head + "## Storyboard\n\n" + "".join(f"### Scene {i} - S{i} - {s}s\nNarration: line {i}\n\n" for i, s in enumerate(secs, 1))
 
 

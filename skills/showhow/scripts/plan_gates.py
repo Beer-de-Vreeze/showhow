@@ -15,6 +15,7 @@ only changes the step limits of a howto or general video.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
   mode     howto | update | general | explainer | promo | promo-general
+  source   codebase | general: where screens and facts come from (## Source, required; None when missing or unknown)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
            (other modes ignore "## Formats"), else landscape, vertical, square for an explainer, landscape, feed,
@@ -27,7 +28,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
            sections (promo; "" when absent)
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
-P-parse:  every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
+P-parse:  the "## Source" line is codebase or general; every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
           line (no markup, each once per scene), a Counter reads as "Step 1 of 4" or none, a Preset is a known
           style and a format line names a known format.
 P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
@@ -84,6 +85,7 @@ from video_gates import video_duration
 
 MODES = ("howto", "update", "general", "explainer", "promo", "promo-general")
 PROMO_MODES = ("promo", "promo-general")  # promo-general: a product with no codebase here; same shape and gates
+SOURCES = ("codebase", "general")
 STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style works in any mode (SKILL.md "Styles")
 # P-words: hype words that make a video sound like every other ad (SKILL.md, references/tones.md `hype`).
 # The one list; it applies to the styles in P_WORD_STYLES and to every promo.
@@ -197,8 +199,18 @@ def parse_plan(text: str) -> dict:
         else:
             errors.append(f"{where}: no format name ({', '.join(FORMATS)}) in {source.group(1).strip()!r}")
 
+    # After the storyboard check, so a plan with no scenes still stops with its own message.
+    src = None
+    if m := re.search(r"^## Source\s*\n+\s*\[?(\w[\w-]*)", text, re.M):
+        src = m.group(1).lower()
+        if src not in SOURCES:
+            errors.append(f"line {text[:m.start(1)].count(chr(10)) + 1}: unknown Source {src!r} (allowed: {', '.join(SOURCES)})")
+            src = None
+    else:
+        errors.append(f"no '## Source' section; write one line, {' or '.join(SOURCES)}")
+
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    return {"mode": mode, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
+    return {"mode": mode, "source": src, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
             "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": section(text, "Teaser")}
 
