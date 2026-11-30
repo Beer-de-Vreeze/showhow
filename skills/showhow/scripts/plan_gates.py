@@ -23,7 +23,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
            start is the sum of the durations before it (seconds), line is the heading's line number,
            counter is (k, of) or None (a quick-tip numbers its action scenes itself)
   script   the "## Narration script" section text
-  product, proof, cta   the text of the "## Product", "## Proof" and "## CTA" sections (promo; "" when absent)
+  product, proof, cta, partner   the text of the "## Product", "## Proof", "## CTA" and "## Partner" sections (promo; "" when absent)
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
 P-parse:  every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
@@ -58,6 +58,10 @@ P-hook:   the first scene is the hook and has an "On screen:" text (up from 0s);
 P-time:   total within HARD_LIMIT["promo"]; a total outside PROMO_TARGET passes with a warning.
 P-proof:  every entry in the "## Proof" section has "source:", and "permission: yes" unless it is a number; a proof
           scene needs an entry. Skipped when there is no proof beat and no entry.
+P-partner: only with a "## Partner" section (partner:, products:, status: only when the user states it). A scene with
+          "Source: partner" has no "Highlight:" (other than none) and no zoom in "Transition:"; the last scene's "On screen:"
+          has the trademark line and "Used with permission from <partner>" (Microsoft: "trademarks of the Microsoft group of
+          companies") and no "Not affiliated."; a "<partner> partner" or "Solutions Partner" claim needs a "status:" line.
 P-words:  runs for every promo, whatever its style. P-described runs as in every mode.
 P-render: with --chapters, the rendered steps match the plan's count and each lasts the minimum; in explainer
           mode there is one chapter per "### " section of the narration script (2-4 when it has none).
@@ -156,6 +160,9 @@ def parse_plan(text: str) -> dict:
             "narration": f.get("Narration", ""),
             "visual": f.get("Visual", "").strip("[]*` ").lower(),
             "params": f.get("Params", "").strip("`"),
+            "source": f.get("Source", "").strip("[]*` ").lower(),
+            "highlight": f.get("Highlight", "").strip("[]*` "),
+            "transition": f.get("Transition", ""),
         })
         start += sc["secs"]
     if not scenes and not errors:
@@ -186,7 +193,7 @@ def parse_plan(text: str) -> dict:
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return {"mode": mode, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
-            "proof": section(text, "Proof"), "cta": section(text, "CTA")}
+            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner")}
 
 
 def section(text: str, name: str) -> str:
@@ -364,7 +371,34 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
             if not e.lower().startswith("number") and not re.search(r"permission:\s*yes", e, re.I):
                 bad.append(f"no 'permission: yes': {e[:40]!r}")
         results.append(("P-proof", not bad, "proof is sourced and permitted" if not bad else "; ".join(bad)))
+    if plan["partner"]:
+        results.append(check_partner(plan, texts))
     return results
+
+
+def check_partner(plan: dict, texts: list[str]) -> tuple[str, bool, str]:
+    scenes = plan["scenes"]
+    name = (re.search(r"partner:\s*(.+)", plan["partner"], re.I) or [None, ""])[1].strip("[]*` ")
+    bad = []
+    for s in scenes:
+        if s["source"] == "partner":
+            if s["highlight"].lower() not in ("", "none", "-", "n/a"):
+                bad.append(f"scene {s['n']}: partner screens stay unaltered, no Highlight ({s['highlight'][:30]!r})")
+            if "zoom" in s["transition"].lower():
+                bad.append(f"scene {s['n']}: no zoom in a partner scene's Transition")
+    card = scenes[-1]["on_screen"]
+    if not name:
+        bad.append("the Partner section needs 'partner: <name>'")
+    elif not re.search(r"trademarks? of", card, re.I) or f"Used with permission from {name}".lower() not in card.lower():
+        bad.append(f"the end card needs the trademark line and 'Used with permission from {name}'")
+    if name.lower() == "microsoft" and "trademarks of the Microsoft group of companies" not in card:
+        bad.append("the end card needs '... trademarks of the Microsoft group of companies.'")
+    if re.search(r"not affiliated", " ".join(texts) + plan["script"], re.I):
+        bad.append("partner products never carry 'Not affiliated.'")
+    claim = re.search(rf"\b(?:{re.escape(name)}\s+(?:solutions\s+)?partner|solutions partner)\b", " ".join(texts) + plan["script"], re.I) if name else None
+    if claim and not re.search(r"^[-*\s]*status:\s*[^\s\[]", plan["partner"], re.I | re.M):
+        bad.append(f"{claim.group(0)!r} is claimed but the Partner section states no status")
+    return ("P-partner", not bad, "; ".join(bad) or "partner screens unaltered, end card has the trademark and permission lines")
 
 
 def param_numbers(value) -> list[str]:

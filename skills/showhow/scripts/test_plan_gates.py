@@ -281,6 +281,28 @@ def main() -> None:
     # P-described runs for promo too.
     assert not pv(promo(Hook_on="Save **40** hours"))["P-described"][0]
 
+    # P-partner: a "## Partner" section turns on the partner rules (docs/research/commercial-video.md section 4).
+    ms_card = "Microsoft and Teams are trademarks of the Microsoft group of companies. Used with permission from Microsoft."
+
+    def partner(status: str = "", end: str = ms_card, hl: str = "none", tr: str = "cut", narr: str = "You see the Teams admin screen.") -> str:
+        sec = "## Partner\n- partner: Microsoft\n- products: Microsoft Teams\n" + (f"- status: {status}\n" if status else "") + "\n"
+        body = (scene(1, "Hook", 3, on_screen="Still copying data by hand?", narration="Still copying data by hand?")
+                + scene(2, "Promise", 6, narration="AI Workbench answers from your files.")
+                + scene(3, "Benefit 1", 13, narration=narr).replace("Result: x", f"Source: partner\nHighlight: {hl}\nResult: x\nTransition: {tr} -> Scene 4")
+                + scene(4, "Benefit 2", 13, narration="Line 4.")
+                + scene(5, "CTA", 10, narration="Book a demo.")
+                + scene(6, "Outro", 4, on_screen=end))
+        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\nAI Workbench\n\n{sec}## Storyboard")
+    assert all(ok for ok, _ in pv(partner()).values()) and "P-partner" in pv(partner()), pv(partner())
+    assert "P-partner" not in pv(good_p)
+    assert not pv(partner(hl="ring on **Save**"))["P-partner"][0]
+    assert not pv(partner(tr="zoom-out"))["P-partner"][0]
+    assert not pv(partner(end="Microsoft and Teams are trademarks. Used with permission from Microsoft."))["P-partner"][0]
+    assert not pv(partner(end="Microsoft and Teams are trademarks of the Microsoft group of companies."))["P-partner"][0]
+    assert not pv(partner(narr="We are a Microsoft partner."))["P-partner"][0]
+    assert pv(partner(status="Microsoft Solutions Partner for Security", narr="We are a Microsoft partner."))["P-partner"][0]
+    assert not pv(partner(end=ms_card + " Not affiliated."))["P-partner"][0]
+
     # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
     # exactly the fields the parser knows.
     doc = (SKILL / "references" / "step-2-plan.md").read_text(encoding="utf-8")
