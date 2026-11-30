@@ -17,7 +17,7 @@ https://github.com/user-attachments/assets/185ce832-b266-4fd0-8f93-ffb733b11a3a
 ```text
 /showhow how to export a report
 /showhow what's new in 2.4.0
-/showhow --mode general how to share a calendar in Outlook
+/showhow --mode howto --source general how to share a calendar in Outlook
 /showhow --mode explainer how a gear train trades speed for force
 ```
 
@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/185ce832-b266-4fd0-8f93-ffb733b11a3a
 - [What you get](#what-you-get)
 - [Install](#install)
 - [Usage](#usage)
-- [Modes](#modes)
+- [Types and sources](#types-and-sources)
 - [Explainer mode](#explainer-mode)
 - [Styles, themes and voices](#styles-themes-and-voices)
 - [Options](#options)
@@ -109,25 +109,37 @@ Open your project in your agent and describe the video:
 /showhow --mode update 2.4.0
 /showhow what's new since v2.3.0 --style release
 /showhow how to restore a prompt version --format vertical --music
-/showhow --mode general how a train gets its power --voice am_michael
+/showhow --mode explainer --source general how a train gets its power --voice am_michael
 /showhow options
 ```
 
-`/showhow options` lists every mode, style, explainer visual type, theme and voice on your machine.
+`/showhow options` lists every type, source, style, explainer visual type, theme, format and voice on your machine, and which types take a teaser.
 
-## Modes
+## Types and sources
 
-| Mode | Use it for | The viewer can afterwards |
+Every video has a type (`--mode`) and a source (`--source`), chosen separately.
+The type sets the shape of the video:
+
+| Type | Use it for | The viewer can afterwards |
 |---|---|---|
-| `howto` | One task in your product | Do the task without the video |
+| `howto` | One task | Do the task without the video |
 | `update` | A release, tag, PR or commit range | Say what changed, where to find it and why it matters |
-| `general` | A process, a third-party app, a physical task or a topic, no codebase needed | Do the task, or explain the topic |
 | `explainer` | An idea, a mechanism, a place or a piece of history, from a topic or your own script | Explain how it works |
 | `promo` | A commercial video for a product, for ads and sales meetings | See the problem, the product, what it does and the one next step |
 
-The mode is inferred from your request.
-Steps that happen outside your product, like creating an API token in a vendor portal before connecting it, work in every mode.
-showhow researches them from official docs and rebuilds the screens with fictional data.
+The source says where the material comes from:
+
+| Source | Use it for | Screens |
+|---|---|---|
+| `codebase` | Your product, with its code in the current project | Rebuilt from its own components, styles and copy |
+| `general` | A third-party app, a process, a physical task, a partner product or a topic, no codebase needed | Researched from official docs and rebuilt from screenshots of the real pages with fictional data, marked "Shown as of" the month captured |
+
+Both are inferred from your request, and the plan records the source on its required `## Source` line.
+`--mode general` is gone: use `--mode howto --source general` for a task and `--mode explainer --source general` for a topic; `--mode promo-general` is now `--mode promo --source general`.
+Steps that happen outside your product, like creating an API token in a vendor portal before connecting it, work with either source.
+
+A promo and an update can also render a teaser, a short second video cut from the same scenes.
+A promo gets one by default (`--no-teaser` turns it off); an update gets one only with `--teaser`; howtos and explainers never get one.
 
 ## Explainer mode
 
@@ -167,7 +179,7 @@ Ask for one with `--mode explainer`, or just ask how something works or paste a 
 
 ## Styles, themes and voices
 
-Four styles, in every mode:
+Five styles, in every type:
 
 | Style | Feel |
 |---|---|
@@ -175,6 +187,7 @@ Four styles, in every mode:
 | `friendly` | Warm and encouraging, for first-time users |
 | `release` | Punchy and beat-locked (default for updates) |
 | `quick-tip` | One small trick in 20 to 40 seconds |
+| `hype` | Opt-in kinetic type and beat-locked reveals, never a default |
 
 Presets are a starting point: add freeform direction such as `--style "calm, like Apple support videos"`.
 
@@ -191,9 +204,10 @@ When you ask for changes, it keeps the lasting ones there and shows you the diff
 
 | Option | Values | Default |
 |---|---|---|
-| `--mode` | `howto`, `update`, `general`, `explainer` | Inferred |
-| `--style` (alias `--tone`) | A preset or a freeform description | `clean`; `release` for updates; `friendly` for explainers |
-| `--format` | `landscape`, `vertical`, `square`, `all`, or a comma list | `landscape`; all three for explainers |
+| `--mode` | `howto`, `update`, `explainer`, `promo` | Inferred |
+| `--source` | `codebase`, `general` | Inferred: `codebase` when the subject lives in the current project |
+| `--style` (alias `--tone`) | A preset or a freeform description | `clean`; `release` for updates and promos; `friendly` for explainers |
+| `--format` | `landscape` (1920x1080), `vertical` (1080x1920), `square` (1080x1080), `feed` (1080x1350, for social feeds), `all`, or a comma list | `landscape`; landscape, vertical and square for explainers; landscape, feed and vertical for promos |
 | `--duration` | Seconds | Set by the narration |
 | `--audience` | Freeform, for example "new users" | Inferred |
 | `--theme` | A frame preset name, `showhow` first | The product's theme; `showhow` for explainers |
@@ -205,6 +219,7 @@ When you ask for changes, it keeps the lasting ones there and shows you the diff
 | `--music` | Flag | Music off for `clean`, `friendly` and `quick-tip`; on for `release` and explainers |
 | `--no-music` | Flag | Forces music off in any style |
 | `--no-sfx` | Flag | Sound effects on |
+| `--teaser` / `--no-teaser` | Flag | On for promos, off for updates; howtos and explainers never take one |
 
 Length limits keep videos watchable: how-tos run 45 to 120 seconds (3 minutes at most, longer topics are split), updates cover 2 to 5 changes in 30 to 90 seconds, and explainers run 60 to 120 seconds (3 minutes at most).
 
@@ -221,7 +236,7 @@ Every video follows the same teaching rules: say the outcome first, highlight a 
 
 Rendering, voice-over and captions run on your machine.
 Two things can be downloaded per video: a music track from [Incompetech](https://incompetech.com) when no bundled track fits, and a sound effect from Openverse (through Hyperframes media-use) when the bundled library has none; only the search terms are sent.
-`general` mode and outside steps go online to read official docs and capture public pages.
+`--source general` and outside steps go online to read official docs and capture public pages.
 Tooling also reaches the network: `npx hyperframes` fetches the Hyperframes package from npm when it isn't cached, and `uv` downloads the helper scripts' Python packages the first time; neither sends anything about your project.
 showhow skips `.env` files, keys and credentials while it reads your project, and replaces names, emails, hostnames, IDs and tokens with fictional values before anything reaches the video.
 It never signs in to a site or types a password for you.
