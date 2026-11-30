@@ -148,7 +148,7 @@ Author the root at landscape: `data-width="1920" data-height="1080"` (the wrappe
 For each format the render wrapper copies the composition to `work/formats/<format>/` and sets the copy's root `data-format`; every composition element sized like the root (the root, sub-composition hosts, and the roots in `compositions/*.html`) gets the format's `data-width` and `data-height`, and one at another size (an inset) keeps its own.
 Your composition is never edited.
 Lay each format out for its frame with per-format CSS, not by cropping.
-Put it in `index.html`, written against the root id (`#main[data-format="vertical"] .stage { ... }`): HyperFrames scopes a sub-composition's CSS under its own `[data-composition-id]`, and `data-format` sits on the root outside that scope, so the same rule inside a scene file never applies.
+Put it in `index.html`, written against the root element' s id (`#root[data-format="vertical"] .stage { ... }` for the usual `<div id="root" data-composition-id="main">`): HyperFrames scopes a sub-composition's CSS under its own `[data-composition-id]`, and `data-format` sits on the root outside that scope, so the same rule inside a scene file never applies.
 The root id in the selector also out-ranks the scoped scene rules.
 Use JS that reads the root's `data-format` only if CSS can't do it.
 To snapshot one format yourself, snapshot its copy in `work/formats/<format>/` (`render.py ... --stills` writes the copies and the preview stills).
