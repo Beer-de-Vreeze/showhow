@@ -33,7 +33,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 # Showhow Plan: [Title]
 
 ## Mode
-[howto / update / general / explainer / promo / promo-general] - [task, topic, release and range, or product]
+[howto / update / general / explainer / promo] - [task, topic, release and range, or product]
 
 ## Source
 [codebase / general]

@@ -2,7 +2,7 @@
 
 This file is the source rule for `--source general`, for every type: the sourcing order, "Shown as of", the credit line, photo licensing and physical tasks below apply whenever the plan's `## Source` is `general`.
 The codebase rule is the "Show the real product" law in `SKILL.md`.
-The `general` and `promo-general` modes still work and are removed in 3.0.0.
+The `general` mode still works and is removed in 3.0.0.
 
 An **outside step** is one this project's code can't show: a process ("file an expense claim"), a third-party app ("create an API token in Atlassian"), or a physical task ("set up the meeting-room screen").
 Outside steps can appear in every mode:

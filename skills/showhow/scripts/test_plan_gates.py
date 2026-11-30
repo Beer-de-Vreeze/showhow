@@ -252,12 +252,15 @@ def main() -> None:
     good_p = promo()
     assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
     assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
-    # promo-general: a product without a codebase here; same shape, gates and formats as promo.
+    # promo-general is gone: P-parse FAIL naming the replacement.
     gen_p = good_p.replace("## Mode\npromo -", "## Mode\npromo-general -")
-    assert parse_plan(gen_p)["mode"] == "promo-general"
-    assert pv(gen_p) == pv(good_p), pv(gen_p)
-    assert parse_plan(gen_p)["formats"] == ["landscape", "feed", "vertical"]
-    assert not pv(gen_p.replace("Line 4.", "Line 4 is seamless."))["P-words"][0]
+    ok, msg = pv(gen_p)["P-parse"]
+    assert not ok and "--mode promo --source general" in msg, (ok, msg)
+    # A promo with Source general gates exactly like one with Source codebase.
+    src_p = good_p.replace("## Source\ncodebase", "## Source\ngeneral")
+    assert parse_plan(src_p)["source"] == "general" and pv(src_p) == pv(good_p), pv(src_p)
+    assert parse_plan(src_p)["formats"] == ["landscape", "feed", "vertical"]
+    assert not pv(src_p.replace("Line 4.", "Line 4 is seamless."))["P-words"][0]
     assert parse_plan(good_p + "## Formats\nfeed\n")["formats"] == ["feed"]
     assert "outside 30-60s" not in pv(good_p)["P-time"][1]
     B = ("Benefit 1", 13), ("Benefit 2", 13)
@@ -318,6 +321,7 @@ def main() -> None:
                 + scene(6, "Outro", 4, on_screen=end))
         return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\nAI Workbench\n\n{sec}## Teaser\nnone\n\n## Storyboard")
     assert all(ok for ok, _ in pv(partner()).values()) and "P-partner" in pv(partner()), pv(partner())
+    assert pv(partner().replace("## Source\ncodebase", "## Source\ngeneral"))["P-partner"][0] is True
     assert "P-partner" not in pv(good_p)
     assert not pv(partner(hl="ring on **Save**"))["P-partner"][0]
     assert not pv(partner(tr="zoom-out"))["P-partner"][0]
