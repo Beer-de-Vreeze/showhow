@@ -24,7 +24,7 @@ Settled moment of a scene: 0.1s after its last caption cue ends (captions.srt ne
 0.1s before the scene ends; 0.3s before the end for a scene without a cue.
 
 --stills (with --plan): write the format copies and one still per scene at its settled moment to
-<work>/preview/<format>/scene-NN.png, then stop; no render. For the explainer's Stop 2. A promo with a teaser also gets
+<work>/preview/<format>/scene-NN.png, then stop; no render. For the explainer's Stop 2. A promo or update with a teaser also gets
 one still per teaser scene, 0.3s before its end (the teaser has no captions), to <work>/preview/teaser/<format>/scene-NN.png.
 
 Poster: after loudnorm each mp4 gets <same name>.jpg, its own frame at the settled moment of the first scene
@@ -32,7 +32,7 @@ that holds without voice (no caption on screen; scene 1's, with a warning, when 
 baked in as frame 0. --poster-at <s> picks another moment; when every mp4 is newer than every composition file,
 it only re-takes and re-bakes the poster, with no render. Without --plan or --poster-at there is no poster (it says so).
 
-Teaser: a promo plan with a "## Teaser" section also renders the composition folder <composition>-teaser (built from the
+Teaser: a promo or update plan with a "## Teaser" section also renders the composition folder <composition>-teaser (built from the
 master's scene files) in the same formats to <video-name>-teaser-<format>.mp4 (<video-name>-teaser.mp4 for one format),
 loudnormed, with its poster at frame 0 like the promo master. --no-teaser skips it.
 
@@ -366,7 +366,7 @@ def parse(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("--stills", action="store_true", help="with --plan: write the format copies and one still per scene to <work>/preview/<format>/scene-NN.png (a teaser's to <work>/preview/teaser/<format>/), then stop")
     p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment; promo: 0)")
     p.add_argument("--no-fast-capture", action="store_true")
-    p.add_argument("--no-teaser", action="store_true", help="a promo's teaser is not rendered")
+    p.add_argument("--no-teaser", action="store_true", help="a promo's or update's teaser is not rendered")
     p.add_argument("--no-loudnorm", action="store_true", help="skip loudness normalisation")
     return p.parse_args(ours), extra
 

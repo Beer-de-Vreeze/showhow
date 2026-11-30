@@ -24,6 +24,7 @@ Options (flags or plain language):
 | `--title <text>` | inferred |
 | `--duration <seconds>` | none: the narration sets the length; a typed value is the target the script is written to, within the limits below |
 | `--no-voice`, `--no-captions`, `--no-sfx` | all on |
+| `--teaser` / `--no-teaser` | promo: teaser on, `--no-teaser` writes `## Teaser` as `none`; update: off, `--teaser` has you write a `## Teaser` (hook, one change, how to get it; `references/step-2-plan.md`) that renders as a second short video; howto and explainer never get one, and a `## Teaser` there fails P-parse ("teasers are for promo and update") |
 | `--music` / `--no-music` | music bed off for `clean`, `friendly`, `quick-tip`, on for `release`, `explainer` and `promo`; `--no-music` wins |
 
 **Theme lookup order.**
@@ -122,7 +123,7 @@ Target 60-120s, hard limit 180s.
 No step counter; chapters follow the roles.
 Length: the P-time gate holds the target and the limit.
 
-**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo: P-need, P-shape, P-hook, P-time, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; every mode: including P-described: every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration); fix the plan, never argue a FAIL.
+**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo: P-need, P-shape, P-hook, P-time, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; update: P-teaser too when the plan has a `## Teaser`; every mode: including P-described: every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration); fix the plan, never argue a FAIL.
 
 ## Teaching laws
 
