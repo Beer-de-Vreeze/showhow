@@ -15,7 +15,7 @@ only changes the step limits of a howto or general video.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
   mode     howto | update | general | explainer
-  style    clean | friendly | release | quick-tip (clean when the plan names none)
+  style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   formats  format names in FORMATS order: an explainer's "## Formats", else the one "## Format: <name> - WxH"
            (other modes ignore "## Formats"), else all three for an explainer and ["landscape"] otherwise
   scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, visual, params};
@@ -46,6 +46,8 @@ P-time:   total under 180s; a total outside 60-120s passes with a warning.
 P-end:    the last scene before the outro is a recap.
 P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "kind" (SCENE3D_KINDS) or a
           "model"; a globe has a known "country" code or a "route" of 2+ {name, lat, lon} places; every number in it, strings included, appears in the narration ("stages": 12 and "value": "40%" need "12" and "40" spoken).
+P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS in any scene's narration or "On screen:" text;
+          the failure names the word and scene. Other styles skip it.
 P-render: with --chapters, the rendered steps match the plan's count and each lasts the minimum; in explainer
           mode there is one chapter per "### " section of the narration script (2-4 when it has none).
 Exit code 1 when a gate fails.
@@ -62,7 +64,11 @@ from pathlib import Path
 from video_gates import video_duration
 
 MODES = ("howto", "update", "general", "explainer")
-STYLES = ("clean", "friendly", "release", "quick-tip")  # any style works in any mode (SKILL.md "Styles")
+STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style works in any mode (SKILL.md "Styles")
+# P-words: hype words that make a video sound like every other ad (SKILL.md, references/tones.md `hype`).
+# The one list; the styles it applies to are P_WORD_STYLES (promo adds itself later).
+BANNED_WORDS = ("seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge", "next-level")
+P_WORD_STYLES = ("hype",)
 FORMATS = ("landscape", "vertical", "square")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
 FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
@@ -200,7 +206,21 @@ def step_scenes(plan: dict) -> list[dict]:
     return [s for s in plan["scenes"] if s["counter"]]
 
 
+def check_words(plan: dict) -> list[tuple[str, bool, str]]:
+    """P-words: no banned word (or its ending: "unlocks", "supercharged") in the narration or on-screen text of a P_WORD_STYLES run."""
+    if plan["style"] not in P_WORD_STYLES:
+        return []
+    found = [f"scene {s['n']}: {w}" for s in plan["scenes"] for w in BANNED_WORDS
+             if re.search(rf"(?<![\w-]){re.escape(w)}\w*", s["narration"] + " " + s["on_screen"], re.I)]
+    return [("P-words", not found, "no banned hype words" if not found else "banned: " + "; ".join(found))]
+
+
 def check_plan(plan: dict) -> list[tuple[str, bool, str]]:
+    results = check_mode(plan)
+    return results if plan["errors"] else results + check_words(plan)
+
+
+def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     if plan["errors"]:
         # The other gates would judge a misread plan, so they wait until it parses.
         return [("P-parse", False, "; ".join(plan["errors"]))]
