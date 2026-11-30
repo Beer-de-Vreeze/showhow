@@ -124,6 +124,9 @@ The teaser has no Promise scene, so its hook or benefit line names the product; 
 The teaser is a second composition folder, `<output-dir>/composition-teaser`, built from the master's scene files.
 The render wrapper renders it in every format the master renders, as `<video-name>-teaser-<format>.mp4` (`<video-name>-teaser.mp4` for one format), with its poster at frame 0; `--no-teaser` skips it.
 `--stills` previews it too, one still per teaser scene in `work/preview/teaser/<format>/`.
+The teaser has no outro, so its trademark line and any music credit sit on its CTA scene.
+Give that scene enough time to read them, by the same reading-time rule as the captions (G-captions).
+Stills are taken just before each scene ends, so a scene with an exit animation shows mid-fade in its still: promo scenes hold their final state to the end, with no exit animation.
 
 ## Approval stops
 
