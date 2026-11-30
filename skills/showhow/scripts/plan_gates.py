@@ -28,7 +28,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   script   the "## Narration script" section text
   product, proof, cta, partner, teaser   the text of the "## Product", "## Proof", "## CTA", "## Partner" and "## Teaser"
            sections ("" when absent); has_teaser(plan) says whether a promo or update has a teaser to render
-  audio    the "## Audio" section as {tts, voice, model, music, track, sfx, languages, sent_to}; absent means the free
+  audio    the "## Audio" section as {tts, voice, model, music_model, music, track, sfx, languages, sent_to}; absent means the free
            defaults: kokoro, bundled, bundled, ["en"]
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
@@ -81,10 +81,10 @@ P-partner: only with a "## Partner" section (partner:, products:, status: only w
 P-words:  runs for every promo, whatever its style. P-described runs as in every mode.
 P-render: with --chapters, the rendered steps match the plan's count and each lasts the minimum; in explainer
           mode there is one chapter per "### " section of the narration script (2-4 when it has none).
-P-audio:  the "## Audio" section ("- key: value" lines: tts, voice, model, music, track, sfx, languages, sent-to; a plan
+P-audio:  the "## Audio" section ("- key: value" lines: tts, voice, model, music-model, music, track, sfx, languages, sent-to; a plan
           without it passes on the free defaults): tts is kokoro or elevenlabs, music bundled, elevenlabs or suno, sfx
           bundled or elevenlabs; a language other than en with kokoro fails naming "--tts elevenlabs"; tts elevenlabs needs a
-          model id; any elevenlabs use needs the sent-to line (the script goes to ElevenLabs); music suno with no track
+          model id, music elevenlabs a music-model id; any elevenlabs use needs the sent-to line (the script goes to ElevenLabs); music suno with no track
           file yet reports "waiting for the Suno track" (not a pass; the run stops until the file is in the work folder).
 Exit code 1 when a gate fails.
 """
@@ -198,6 +198,7 @@ def parse_plan(text: str) -> dict:
             "source": f.get("Source", "").strip("[]*` ").lower(),
             "highlight": f.get("Highlight", "").strip("[]*` "),
             "transition": f.get("Transition", ""),
+            "audio": f.get("Audio", ""),
         })
         start += sc["secs"]
     if not scenes and not errors:
@@ -244,6 +245,7 @@ def parse_plan(text: str) -> dict:
     kv = {k.lower().replace("-", "_"): v.strip().strip("`") for k, v in re.findall(r"^[-*]\s*([\w-]+):[ \t]*(.*)$", section(text, "Audio"), re.M)}
     kv = {k: "" if v.startswith("[") else v for k, v in kv.items()}
     audio = {"tts": kv.get("tts") or "kokoro", "voice": kv.get("voice", ""), "model": kv.get("model", ""),
+             "music_model": kv.get("music_model", ""),
              "music": kv.get("music") or "bundled", "track": kv.get("track", ""), "sfx": kv.get("sfx") or "bundled",
              "languages": [l.strip().lower() for l in (kv.get("languages") or "en").split(",") if l.strip()],
              "sent_to": kv.get("sent_to", "")}
@@ -349,6 +351,8 @@ def check_audio(audio: dict) -> tuple[str, bool, str]:
         bad.append(f"Kokoro reads English only; languages {', '.join(langs)} need --tts elevenlabs")
     if audio["tts"] == "elevenlabs" and not audio["model"]:
         bad.append("tts elevenlabs needs an explicit model id (- model: ...)")
+    if audio["music"] == "elevenlabs" and not audio["music_model"]:
+        bad.append("music elevenlabs needs an explicit model id (- music-model: ...)")
     if "elevenlabs" in (audio["tts"], audio["music"], audio["sfx"]) and not audio["sent_to"]:
         bad.append("ElevenLabs is used but the sent-to line is missing (- sent-to: the script is sent to ElevenLabs)")
     if bad:

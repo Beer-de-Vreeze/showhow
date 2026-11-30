@@ -48,6 +48,12 @@ Run = Callable[[list[str]], tuple[int, str]]
 
 class Voice(Protocol):
     def take(self, text: str, voice: str, model: str, dest: Path) -> None: ...
+    # music and sfx are used by elevenlabs_audio.py through this same client.
+    def music(self, prompt: str, model: str, length_ms: int, instrumental: bool, dest: Path) -> None: ...
+    def sfx(self, prompt: str, seconds: float | None, dest: Path) -> None: ...
+
+
+SFX_MODEL = "eleven_text_to_sound_v3"
 
 
 class SdkVoice:
@@ -64,22 +70,46 @@ class SdkVoice:
         audio = ElevenLabs(api_key=self.key).text_to_speech.convert(voice_id=voice, text=text, model_id=model, output_format="mp3_44100_128")
         dest.write_bytes(b"".join(audio))
 
+    def music(self, prompt: str, model: str, length_ms: int, instrumental: bool, dest: Path) -> None:
+        dest.write_bytes(b"".join(self._client().music.compose(prompt=prompt, music_length_ms=length_ms, model_id=model, force_instrumental=instrumental)))
+
+    def sfx(self, prompt: str, seconds: float | None, dest: Path) -> None:
+        dest.write_bytes(b"".join(self._client().text_to_sound_effects.convert(text=prompt, duration_seconds=seconds, model_id=SFX_MODEL)))
+
+    def _client(self):
+        try:
+            from elevenlabs.client import ElevenLabs
+        except ImportError:
+            raise SystemExit("the ElevenLabs SDK is not installed; run with `uv run --group elevenlabs`")
+        return ElevenLabs(api_key=self.key)
+
 
 class ConnectorTake:
-    """A take the agent generated with its ElevenLabs connector from --script's text, passed in as --take."""
+    """Files the agent generated with its ElevenLabs connector: a narration take (--take), a music bed (--music-file)
+    and sound effects named by elevenlabs_audio.py --prompts (--sfx-dir)."""
 
-    def __init__(self, path: Path):
-        if not path.is_file():
-            raise SystemExit(f"no take at {path}")
-        self.path = path
+    def __init__(self, path: Path | None, music: Path | None = None, sfx_dir: Path | None = None):
+        for p, ok in ((path, path and path.is_file()), (music, music and music.is_file()), (sfx_dir, sfx_dir and sfx_dir.is_dir())):
+            if p and not ok:
+                raise SystemExit(f"no connector file at {p}")
+        self.path, self.music_path, self.sfx_dir = path, music, sfx_dir
 
     def take(self, text: str, voice: str, model: str, dest: Path) -> None:
         shutil.copyfile(self.path, dest)
 
+    def music(self, prompt: str, model: str, length_ms: int, instrumental: bool, dest: Path) -> None:
+        shutil.copyfile(self.music_path, dest)
 
-def voice_for(take: Path | None, env) -> Voice:
-    if take:
-        return ConnectorTake(take)
+    def sfx(self, prompt: str, seconds: float | None, dest: Path) -> None:
+        src = (self.sfx_dir or Path()) / dest.name
+        if not src.is_file():
+            raise SystemExit(f"no connector file {src.name} in {self.sfx_dir}; list what to generate with elevenlabs_audio.py --prompts")
+        shutil.copyfile(src, dest)
+
+
+def voice_for(take: Path | None, env, music: Path | None = None, sfx_dir: Path | None = None) -> Voice:
+    if take or music or sfx_dir:
+        return ConnectorTake(take, music, sfx_dir)
     if env.get(KEY):
         return SdkVoice(env[KEY])
     raise SystemExit(f"--tts elevenlabs needs ElevenLabs: set {KEY} in the environment (never paste it in chat), or generate "
