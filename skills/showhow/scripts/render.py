@@ -359,7 +359,7 @@ def parse(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("--plan", type=Path, help="showhow-plan.md: the formats to render and the scene times for stills and the poster")
     p.add_argument("--format", default=None, help="all, or a comma list of landscape,vertical,square,feed; overrides the plan, always writes <name>-<format>.mp4")
     p.add_argument("--stills", action="store_true", help="with --plan: write the format copies and one still per scene to <work>/preview/<format>/scene-NN.png, then stop")
-    p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment)")
+    p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment; promo: 0)")
     p.add_argument("--no-fast-capture", action="store_true")
     p.add_argument("--no-loudnorm", action="store_true", help="skip loudness normalisation")
     return p.parse_args(ours), extra
@@ -374,6 +374,8 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
         raise SystemExit("--stills needs --plan: the scene times come from the plan")
     formats = parse_formats(a.format) if a.format else plan["formats"] if plan else None
     poster_at, times = a.poster_at, None
+    if plan and poster_at is None and plan["mode"] == "promo":
+        poster_at = 0.0  # promo: the product is the thumbnail, so frame 0 stays the poster
     if plan and (a.stills or poster_at is None):
         srt = a.plan.parent / "captions.srt"
         if not srt.is_file():

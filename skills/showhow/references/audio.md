@@ -371,6 +371,9 @@ Planning rules (apply to whichever source you have):
 - `release` style uses cues: lock the hook, each change-card reveal and the outro to strong cues (±0.15s), and snap sequential tags/counters to the beat grid (±0.10s).
   How-tos use cues only for the title and outro, if at all.
 - Narrated demo scenes follow the voice, never the beat.
+- Promo, `release` and `hype`: lock 1-3 strong cues within `±0.15s` of a beat.
+  When beats are under 0.6s apart, land text reveals on every other beat.
+  A promo's teaser reuses the master's beat grid; it never re-analyses its own cut.
 - Ignore cues when they harm copy readability, scene pacing, or the product story.
 
 Cue/beat metadata sets the timing; the audio-reactive swells above are what make subtle visual properties breathe with the music.
