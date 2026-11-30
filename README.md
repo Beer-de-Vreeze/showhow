@@ -1,8 +1,8 @@
 # showhow
 
-<p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: videos about your product, made from your code. Mika and Beertje stand on either side of the wordmark." /></p>
+<p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: turn your code, or any topic, into a finished video. Mika and Beertje stand on either side of the wordmark." /></p>
 
-**Videos about your product, made from your code.**
+**Turn your code, or any topic, into a finished video.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent skill](https://img.shields.io/badge/agent-skill-black.svg)](https://skills.sh)
