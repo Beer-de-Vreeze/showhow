@@ -13,7 +13,7 @@ Options (flags or plain language):
 
 | Option | Default |
 |---|---|
-| `--mode howto\|update\|explainer\|promo\|promo-general` | inferred: a task -> `howto`; a version, tag, PR, range or "what's new" -> `update`; a task this project's code can't show (a process, a third-party app, a physical task) -> `howto` with `--source general`; a topic or concept ("how X works", "why Y") or a pasted script -> `explainer`; "promo", "ad", "sell", "pitch" or "commercial video for X" -> `promo` when X is this project, `promo-general` when its code is not here (a partner product, a product in another repo or with no code) |
+| `--mode howto\|update\|explainer\|promo` | inferred: a task -> `howto`; a version, tag, PR, range or "what's new" -> `update`; a task this project's code can't show (a process, a third-party app, a physical task) -> `howto` with `--source general`; a topic or concept ("how X works", "why Y") or a pasted script -> `explainer`; "promo", "ad", "sell", "pitch" or "commercial video for X" -> `promo` (a product whose code is not here, such as a partner product, takes `--source general`) |
 | `--source codebase\|general` | inferred: `codebase` when the subject lives in the current project; `general` when it does not (a third-party app, a process, a physical task, a partner product, a topic). Written to the plan's `## Source` line, which is required. `codebase` follows the "Show the real product" law below; `general` follows `references/general.md`, for every type |
 | `--style <name>` (alias `--tone`; see Styles) or freeform | `clean` for howto, `release` for update and promo, `friendly` for explainer |
 | `--format landscape\|vertical\|square\|feed` | landscape (1920x1080; vertical 1080x1920, square 1080x1080, feed 1080x1350), 30fps; `--format all` or a comma list (`landscape,vertical`) renders several; explainer defaults to landscape, vertical and square, promo to landscape, feed and vertical |
@@ -39,7 +39,7 @@ The first line that applies wins.
 **Other inputs.**
 `brand <name> <repo path or URL>`: make no video; create a brand kit (`references/brand-kits.md`) and stop.
 `install`: on Windows run `powershell -NoProfile -ExecutionPolicy Bypass -File <skill-dir>/scripts/install.ps1`, report the result, tell the user to restart their agent app (a running session keeps its old PATH), and stop; elsewhere say the installer is Windows-only, list what README.md "Install" lists, and stop.
-`options`: list the modes (`howto`, `update`, `explainer`, `promo`, `promo-general`; `--mode general` is gone, use `--mode howto --source general`), the sources (`codebase`, `general`), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
+`options`: list the modes (`howto`, `update`, `explainer`, `promo`; `--mode general` is gone, use `--mode howto --source general`), the sources (`codebase`, `general`), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
 `learn <output-dir>`: make no video; record lessons from that run (`references/house-style.md`, "`/showhow learn`") and stop.
 
 `<skill-dir>` is the folder holding this file (Claude Code prints it as "Base directory for this skill"); bundled files are in `assets/` and `scripts/`.
@@ -77,7 +77,7 @@ In short: a pasted script is narrated word for word; a topic gets a drafted, sou
 **promo:** a commercial video for a product, not a task.
 Read `references/promo.md` and follow it; it reuses `references/general.md` for sourcing and licensing.
 Screens come from this project's code first, by the "Show the real product" order below.
-`promo-general` is the same video for a product whose code is not here: its screens come from screenshots and docs (`references/promo.md`, "promo-general").
+A promo for a product whose code is not here (a partner product, a product in another repo or with no code) takes `--source general`: its screens follow `references/general.md`.
 In short: hook, promise, 2-3 benefits each shown on a real screen, at most one sourced proof, exactly one CTA that is never invented; no claim, customer name, logo or quote without a source and recorded permission; a fact or CTA you don't have is `[NEED: ...]`; the run stops twice for approval (script, then preview stills).
 
 **update:** pin the release range (tags, version-bump commits, CHANGELOG; state the range you chose).
@@ -122,7 +122,7 @@ Target 60-120s, hard limit 180s.
 No step counter; chapters follow the roles.
 Length: the P-time gate holds the target and the limit.
 
-**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo and promo-general: P-need, P-shape, P-hook, P-time, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; every mode: including P-described: every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration); fix the plan, never argue a FAIL.
+**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo: P-need, P-shape, P-hook, P-time, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; every mode: including P-described: every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration); fix the plan, never argue a FAIL.
 
 ## Teaching laws
 
@@ -173,7 +173,7 @@ Check and render by `references/step-4-deliver.md`, in this order:
 1. `npx hyperframes check` in `composition/` passes with zero errors, contrast included.
 2. `npx hyperframes snapshot` at every highlight, result and mid-transition; describe each still in one sentence before judging it.
 3. `npx hyperframes preview`: give the user the URL and ask them to watch for wrong labels or order; render without waiting, and redo it if they find one.
-   In `explainer`, `promo` and `promo-general` mode, write the preview stills first (the render command plus `--stills`) and wait for approval (`references/explainer.md`, "Stop 2: preview stills").
+   In `explainer` and `promo` mode, write the preview stills first (the render command plus `--stills`) and wait for approval (`references/explainer.md`, "Stop 2: preview stills").
 4. Write `captions.srt`, then render with the wrapper, never `npx hyperframes render` directly:
    `uv run --project <skill-dir>/scripts <skill-dir>/scripts/render.py composition <video-name>.mp4 --work work --plan showhow-plan.md [-- --docker]`.
 5. Pull frames from every mp4 at each ring and result moment; snapshots alone don't prove the render:

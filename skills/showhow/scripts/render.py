@@ -60,7 +60,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from plan_gates import PROMO_MODES, has_teaser, parse_plan, teaser_lines
+from plan_gates import has_teaser, parse_plan, teaser_lines
 
 ATTEMPTS = 2
 TAIL_LINES = 20
@@ -380,7 +380,7 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
         raise SystemExit("--stills needs --plan: the scene times come from the plan")
     formats = parse_formats(a.format) if a.format else plan["formats"] if plan else None
     poster_at, times = a.poster_at, None
-    if plan and poster_at is None and plan["mode"] in PROMO_MODES:
+    if plan and poster_at is None and plan["mode"] == "promo":
         poster_at = 0.0  # promo: the product is the thumbnail, so frame 0 stays the poster
     if plan and (a.stills or poster_at is None):
         srt = a.plan.parent / "captions.srt"

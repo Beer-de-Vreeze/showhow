@@ -94,16 +94,12 @@ The codebase order:
 Fictional data replaces every client, customer, colleague and tenant name, and every real number, on screen and in the files the build reads; list each substitution in the plan.
 Never frames from existing product videos: they are low resolution and carry real names.
 
-## promo-general
+## Source
 
-`--mode promo-general` is the same promo for a product whose code is not here: a partner product, a product in another repo, or one with no code at all.
-Shape, copy, craft, teaser, approval stops and gates are the same as `promo`; only the screens differ, and they follow `references/general.md` for sourcing:
-
-1. Screenshots of the running test build with fictional data.
-2. Screenshots the user supplies.
-3. Screens rebuilt from the product's own how-to documents and exact copy.
-
-A partner product's screens also follow "Partner products" below.
+A promo takes `--source codebase|general` like every type.
+For a product whose code is not here (a partner product, a product in another repo, or one with no code at all), the screens follow `references/general.md` for sourcing.
+Shape, copy, craft, teaser, approval stops and gates are the same whatever the source.
+A partner product's screens also follow "Partner products" below, with either source.
 
 ## Style, formats and sound
 

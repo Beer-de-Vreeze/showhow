@@ -14,7 +14,7 @@ field line, so narration may span lines. Mode (## Mode) and style (- Preset:) ar
 only changes the step limits of a howto.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
-  mode     howto | update | explainer | promo | promo-general
+  mode     howto | update | explainer | promo
   source   codebase | general: where screens and facts come from (## Source, required; None when missing or unknown)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
@@ -83,8 +83,7 @@ from pathlib import Path
 
 from video_gates import video_duration
 
-MODES = ("howto", "update", "explainer", "promo", "promo-general")
-PROMO_MODES = ("promo", "promo-general")  # promo-general: a product with no codebase here; same shape and gates
+MODES = ("howto", "update", "explainer", "promo")
 SOURCES = ("codebase", "general")
 STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style works in any mode (SKILL.md "Styles")
 # P-words: hype words that make a video sound like every other ad (SKILL.md, references/tones.md `hype`).
@@ -97,7 +96,6 @@ FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narra
 MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no steps
 HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
-HARD_LIMIT["promo-general"] = HARD_LIMIT["promo"]
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
 PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 # The visual menu for explainer scenes; a new type is one entry here and one row in references/explainer.md.
@@ -119,6 +117,9 @@ def parse_plan(text: str) -> dict:
     if mode == "general":
         errors.append("'## Mode general' was removed in 3.0.0; write '## Mode howto' (or explainer) and '## Source general' (--mode howto --source general)")
         mode = "howto"  # so the rest of the plan still parses
+    elif mode == "promo-general":  # removed in 3.0.0; keep gating as a promo so the one P-parse failure names the fix
+        errors.append("'promo-general' is not a mode; write '## Mode' promo and '## Source' general (--mode promo --source general)")
+        mode = "promo"
     elif mode not in MODES:
         raise SystemExit(f"unknown mode {mode!r} in the plan")
     lines = text.splitlines()
@@ -185,10 +186,10 @@ def parse_plan(text: str) -> dict:
         for k, sc in enumerate(acts, 1):
             sc["counter"] = (k, len(acts))
 
-    formats = list(FORMATS[:3]) if mode == "explainer" else ["landscape", "feed", "vertical"] if mode in PROMO_MODES else ["landscape"]
+    formats = list(FORMATS[:3]) if mode == "explainer" else ["landscape", "feed", "vertical"] if mode == "promo" else ["landscape"]
     # An explainer's or promo's "## Formats" wins over the single "## Format: <name> - WxH" line; other modes read only that line,
     # so a howto that keeps the template's "## Formats" section (filled, empty or n/a) still renders one format.
-    many = mode in ("explainer", *PROMO_MODES) and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
+    many = mode in ("explainer", "promo") and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
     source = many or re.search(r"^## Format:(.*)$", text, re.M)
     if source:
         where = f"line {text.count(chr(10), 0, source.start()) + 1}"
@@ -233,7 +234,7 @@ def teaser_lines(teaser: str) -> list[re.Match | None]:
 
 def has_teaser(plan: dict) -> bool:
     """A promo whose "## Teaser" section is there and is not the "none" opt-out; render.py renders and previews it."""
-    return plan["mode"] in PROMO_MODES and plan["teaser"].strip("[]*` ").lower() not in ("", "none")
+    return plan["mode"] == "promo" and plan["teaser"].strip("[]*` ").lower() not in ("", "none")
 
 
 def gate_mode(plan: dict) -> str:
@@ -270,7 +271,7 @@ def step_scenes(plan: dict) -> list[dict]:
 def check_words(plan: dict) -> list[tuple[str, bool, str]]:
     """P-words: no banned word (or its ending: "unlocks", "supercharged") in the narration or on-screen text; runs for
     P_WORD_STYLES runs and every promo."""
-    if plan["style"] not in P_WORD_STYLES and plan["mode"] not in PROMO_MODES:
+    if plan["style"] not in P_WORD_STYLES and plan["mode"] != "promo":
         return []
     found = [f"scene {s['n']}: {w}" for s in plan["scenes"] for w in BANNED_WORDS
              if re.search(rf"(?<![\w-]){re.escape(w)}\w*", s["narration"] + " " + s["on_screen"], re.I)]
@@ -290,7 +291,7 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     results = []
     if mode == "explainer":
         return check_explainer(plan) + check_described(scenes)
-    if mode in PROMO_MODES:
+    if mode == "promo":
         return check_promo(plan) + check_described(scenes)
 
     totals = {c[1] for c in (s["counter"] for s in steps)}

@@ -1,7 +1,7 @@
 # Style reference
 
 Five styles, usable in every mode (`--style <name>`, or freeform direction like "calm like Apple support videos" that refines the nearest one).
-Defaults: `clean` for howto, `release` for update, promo and promo-general.
+Defaults: `clean` for howto, `release` for update and promo.
 
 Rules for every style:
 
