@@ -20,7 +20,7 @@ def plan(mode: str, scenes: str, preset: str = "clean", source: str = "codebase"
 
 
 def verdicts(text: str) -> dict:
-    return {name: ok for name, ok, _ in check_plan(parse_plan(text))}
+    return {name: ok for name, ok, _ in check_plan(parse_plan(text)) if name != "P-audio"}  # P-audio has its own cases below
 
 
 def main() -> None:
@@ -265,7 +265,7 @@ def main() -> None:
         return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\n{product}\n\n{extra}## Teaser\n{teaser}\n## Storyboard")
 
     def pv(text: str) -> dict:
-        return {n: (ok, msg) for n, ok, msg in check_plan(parse_plan(text))}
+        return {n: (ok, msg) for n, ok, msg in check_plan(parse_plan(text)) if n != "P-audio"}
     good_p = promo()
     assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
     assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
@@ -385,6 +385,29 @@ def main() -> None:
     name, ok, msg = check_plan(parse_plan(docs))[0]
     line = docs.splitlines().index("## Source") + 2
     assert name == "P-parse" and not ok and f"line {line}" in msg and "docs" in msg and "codebase" in msg and "general" in msg, msg
+
+    # P-audio: the "## Audio" section. Absent means the free defaults.
+    def audio(*lines: str) -> str:
+        return good.replace("## Storyboard", "## Audio\n" + "\n".join(f"- {l}" for l in lines) + "\n\n## Storyboard")
+
+    def p_audio(text: str) -> tuple:
+        return next((ok, msg) for name, ok, msg in check_plan(parse_plan(text)) if name == "P-audio")
+    free = parse_plan(good)["audio"]
+    assert (free["tts"], free["music"], free["sfx"], free["languages"]) == ("kokoro", "bundled", "bundled", ["en"]), free
+    assert p_audio(good)[0], p_audio(good)
+    ok, msg = p_audio(audio("tts: kokoro", "languages: nl"))
+    assert not ok and "--tts elevenlabs" in msg, msg
+    ok, msg = p_audio(audio("tts: elevenlabs", "voice: abc", "languages: nl", "sent-to: the script is sent to ElevenLabs"))
+    assert not ok and "model" in msg, msg
+    ok, msg = p_audio(audio("tts: elevenlabs", "model: eleven_multilingual_v2", "languages: en,nl", "sent-to: the script is sent to ElevenLabs"))
+    assert ok, msg
+    ok, msg = p_audio(audio("music: spotify"))
+    assert not ok and "bundled" in msg and "elevenlabs" in msg and "suno" in msg, msg
+    ok, msg = p_audio(audio("music: suno"))
+    assert not ok and "waiting for the Suno track" in msg, msg
+    assert p_audio(audio("music: suno", "track: work/music/promo.mp3"))[0]
+    ok, msg = p_audio(audio("tts: elevenlabs", "model: eleven_multilingual_v2"))
+    assert not ok and "sent-to" in msg, msg
 
     # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
     # exactly the fields the parser knows.
