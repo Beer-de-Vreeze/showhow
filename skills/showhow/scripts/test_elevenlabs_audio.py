@@ -58,6 +58,12 @@ def main() -> None:
         call = fake.music_calls[0]
         assert call["instrumental"] is True and call["model"] == "music_v2_5" and call["length_ms"] >= 56000, call
         assert (out / "work" / "music" / "elevenlabs-bed.mp3").is_file()
+        # music_cache: a re-run with the same prompt and length reuses the bed (0 calls); a new direction composes again.
+        run(p, out, fake, "--music")
+        assert len(fake.music_calls) == 1, fake.music_calls
+        p.write_text(p.read_text(encoding="utf-8").replace("## Audio", "## Style\n- Direction: calm piano\n\n## Audio"), encoding="utf-8")
+        run(p, out, fake, "--music")
+        assert len(fake.music_calls) == 2 and "calm piano" in fake.music_calls[1]["prompt"], fake.music_calls
 
         # sfx: scenes naming click, click, whoosh make 2 generations; a re-run makes 0.
         p, out = setup(root, "sfx", plan(["sfx: elevenlabs"], [(5, "click"), (5, "click"), (5, "whoosh")]))
@@ -77,10 +83,10 @@ def main() -> None:
         # credits: paid ElevenLabs music writes no credit line and one sources line with the model and the date.
         p, out = setup(root, "credits", plan(["music: elevenlabs", "music-model: music_v2_5", "sent-to: the script is sent to ElevenLabs"], [(30, "none")]))
         (out / "credits.txt").write_text('Music: "Old" by Someone\nImages: Kenney\n', encoding="utf-8")
-        run(p, out, FakeClient(), "--music")
+        run(p, out, FakeClient(), "--music", "--elevenlabs-plan", "Creator")
         assert "Music:" not in (out / "credits.txt").read_text(encoding="utf-8")
         lines = (out / "work" / "sources.md").read_text(encoding="utf-8").splitlines()
-        assert len(lines) == 1 and "music_v2_5" in lines[0] and re.search(r"\d{4}-\d{2}-\d{2}", lines[0]), lines
+        assert len(lines) == 1 and "music_v2_5" in lines[0] and "Creator" in lines[0] and re.search(r"\d{4}-\d{2}-\d{2}", lines[0]), lines
 
         # connector: files the agent downloaded stand in for the API; --prompts lists what to generate; no API key is needed.
         p, out = setup(root, "conn", plan(["music: elevenlabs", "music-model: music_v2_5", "sfx: elevenlabs"], [(30, "click")]))

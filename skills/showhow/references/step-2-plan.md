@@ -59,13 +59,13 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 
 ## Audio
 - tts: [kokoro / elevenlabs]
-- voice: [ElevenLabs voice id, and why it fits the style; omit for Kokoro]
+- voice: [ElevenLabs voice id, then " - " and why it fits the style ("Audio planning"); omit for Kokoro]
 - model: [ElevenLabs model id, required with elevenlabs]
 - music: [bundled / elevenlabs / suno]
 - music-model: [ElevenLabs music model id such as music_v2_5, required with music: elevenlabs]
-- track: [the Suno track file in work/music once it exists]
+- track: [written by suno_music.py once the Suno track is in work/music: work/music/<file>]
 - sfx: [bundled / elevenlabs]
-- languages: [en, or a comma list such as en,nl; any language but en needs elevenlabs]
+- languages: [this plan's language code, en by default; the source plan may list the whole set for --lang, its own language first (en,nl); a showhow-plan.<lang>.md carries only its own code; any language but en needs elevenlabs]
 - sent-to: [required when ElevenLabs is used: "the script is sent to ElevenLabs"]
 
 ## Script source (explainer only)
@@ -149,7 +149,10 @@ Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 `--lang en,nl` renders one set of videos per language, in every type and both sources.
 Each language has its own plan, gated as today (`plan_gates.py`):
 
-- The source language keeps `showhow-plan.md`; every other language gets `showhow-plan.<lang>.md` next to it (`showhow-plan.nl.md`), with its own `## Audio` and `- languages: <lang>` (one code per plan).
+- The source language keeps `showhow-plan.md`; every other language gets `showhow-plan.<lang>.md` next to it (`showhow-plan.nl.md`), with its own `## Audio` and `- languages: <lang>` (its one code).
+  The source plan's `- languages:` may list the whole set, its own language first (`en,nl`): the scripts read the first code as the plan's language.
+  With one language only (`--lang nl`), that language is the source: `showhow-plan.md` with `- languages: nl`.
+- Counters, chapter titles and the "Now try it" scene name are written in the plan's language ("Stap 1 van 4", "Stap 1: Instellingen openen", "Probeer het nu"); the gates read them in en, nl, de, fr, es, it and pt (`STEP_WORD`, `CHANGE_WORD` and `TRY` in `plan_gates.py`).
 - Write the source plan first and get it through its gates, then translate it scene by scene: narration, `Spoken:`, captions, on-screen text, chapters, CTA, the written companion and the share copy.
   Keep the structure, counters and timing; only the words change.
 - **UI labels** in a codebase source come from the product's localized strings (the project's i18n files or resource bundles); in a general source from the vendor's localized docs, cited in `## Sources`.
@@ -241,6 +244,12 @@ If a step's narration needs more than ~15s, the step is too big; split it.
 ## Audio planning
 
 - **Voice** leads. Everything else sits under it.
+- **Kokoro voice**: the `## Style` `- Voice:` id (`af_heart` by default; `npx hyperframes tts --list` shows them); `narrate.py` uses it unless `## Audio` names a voice.
+- **ElevenLabs voice** (`tts: elevenlabs`): pick one that fits the style and the language before Stop 1.
+  List the account's voices with the session's ElevenLabs connector (its list-voices tool), or with the SDK when `ELEVENLABS_API_KEY` is set:
+  `uv run --project <skill-dir>/scripts --group elevenlabs python -c "import os; from elevenlabs.client import ElevenLabs; [print(v.voice_id, v.name, v.labels) for v in ElevenLabs(api_key=os.environ['ELEVENLABS_API_KEY']).voices.search().voices]"`.
+  Prefer premade or the user's own voices (Voice Library voices carry their own terms, `docs/research/suno-elevenlabs.md`).
+  Write it as `- voice: <id> - <why it fits>`, the id first (calm and warm for `friendly`, crisp and even for `clean`, brighter for `release` and `hype`), and name the pick at Stop 1.
 - **Music**: none by default for `clean`, `friendly` and `quick-tip`, except in `explainer` mode, where it is on (SKILL.md); a quiet bed with `--music` (see `audio.md` for levels). `release` plans music louder on the hook, bridges and outro, ducked under the voice, with strong cues picked for the hook, change cards and outro.
 - **SFX (howto)**: mainly for visible actions - a soft click on each click, soft key ticks on typing, one gentle accent on the final result.
 - **SFX (update)**: plan them around the demos - a soft hit on the hook reveal, card sounds as each change card arrives, a tick for each "New"/"Fixed" tag, a payoff on the outro (a bell is fine). Inside the UI demo, clicks and typing only.

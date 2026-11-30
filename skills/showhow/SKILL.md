@@ -127,7 +127,7 @@ Target 60-120s, hard limit 180s.
 No step counter; chapters follow the roles.
 Length: the P-time gate holds the target and the limit.
 
-**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo: P-need, P-shape, P-hook, P-time, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; update: P-teaser too when the plan has a `## Teaser`; every mode: including P-described: every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration); fix the plan, never argue a FAIL.
+**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo: P-need, P-shape, P-hook, P-time, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; update: P-teaser too when the plan has a `## Teaser`; every mode: P-described, every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration, and P-audio, the `## Audio` engines, model ids, languages and sent-to line, waiting while a Suno track is missing; P-need in every mode for a plan whose language is not just `en`); fix the plan, never argue a FAIL.
 
 ## Teaching laws
 
@@ -165,8 +165,8 @@ All five work in every mode; freeform direction ("calm like Apple support videos
 ## Sound
 
 The voice leads: one narration clip per scene, made by `scripts/narrate.py` for either engine, and each clip sets its scene's length (`references/step-3-compose.md`, "Generate the narration first").
-A music bed stays at least 20 dB below the voice (WCAG 1.4.7): ducked under every narration clip to the level `references/audio.md` measures, and never cut off abruptly.
-Music is a bundled track, then an Incompetech track (CC BY), never generated (`references/audio.md`, Music).
+A music bed stays well below the voice (WCAG 1.4.7): ducked under every narration clip to the level `references/audio.md` sets and measures, and never cut off abruptly.
+Music is a bundled track, then an Incompetech track (CC BY); it is generated only on opt-in: `--music suno` (a track the user makes on suno.com) or `--music elevenlabs` (a composed bed), as `--sfx elevenlabs` generates effects (`references/audio.md`, Music).
 SFX confirm visible actions in how-tos and score the hook, cards and outro in updates (`references/step-2-plan.md`, "Audio planning"); none masks a narrated word.
 
 ## 3. Build, check, render

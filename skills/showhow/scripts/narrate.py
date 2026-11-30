@@ -2,26 +2,32 @@
 """Turn a plan's scenes into one narration clip per voiced scene, for the plan's tts engine.
 
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/narrate.py showhow-plan.md \
-      --out <output-dir>/composition/assets/voice --work <output-dir>/work [--take <file>] [--script]
+      --out <output-dir>/composition/assets/voice --work <output-dir>/work [--take <file>] [--script] [--elevenlabs-plan <tier>]
 
 With the ElevenLabs SDK: uv run --project <skill-dir>/scripts --group elevenlabs ... (key from ELEVENLABS_API_KEY).
 
-Each voiced scene (a "Narration:" line) is voiced from its "Spoken:" line when it has one, else from the narration;
-captions keep the narration as written ("6.7" shown, "six point seven" spoken).
+Each voiced scene (a "Narration:" line other than none, - or n/a) is voiced from its "Spoken:" line when it has one,
+else from the narration, without markdown emphasis; captions keep the narration as written ("6.7" shown, "six point
+seven" spoken), also without the emphasis marks.
 
-kokoro      one `hyperframes tts` call per scene, then `hyperframes transcribe` per clip.
+kokoro      one `hyperframes tts` call per scene with the ## Audio voice, else the ## Style "- Voice:", else
+            KOKORO_VOICE, then `hyperframes transcribe` per clip.
 elevenlabs  one take for the whole narration with a pause marker between scenes, transcribed once, split at the
-            pauses (the longest silences ffmpeg's silencedetect finds, confirmed by the transcript: no word may
-            straddle a cut and every clip has words). The take comes from the SDK when ELEVENLABS_API_KEY is set, or
+            pauses (the longest silences ffmpeg's silencedetect finds, confirmed by the transcript: no word may run
+            through a whole pause and every clip has words; words whisper times inside a pause move to just after it,
+            since the silence is measured). The take keeps its extension (take.mp3, or the --take file's). The take comes from the SDK when ELEVENLABS_API_KEY is set, or
             from --take <file> when the agent generated it with its ElevenLabs connector (print the text to send with
-            --script). With neither, the run stops; it never falls back to Kokoro.
+            --script; a Kokoro plan is refused). With neither, the run stops; it never falls back to Kokoro.
+            A take made from the same text, voice and model is reused (no call); a new take adds one line to
+            <work>/sources.md (model, voice id, --elevenlabs-plan tier, date).
 
-The plan's language is its "- languages:" line (one code per language plan, showhow-plan.<lang>.md): a language other than en
-transcribes with a multilingual whisper model and -l <code>, never the CLI's English-only default.
+The plan's language is the first code of its "- languages:" line (a language plan, showhow-plan.<lang>.md, has one):
+a language other than en transcribes with a multilingual whisper model and -l <code>, never the CLI's English-only default.
 
 Writes <out>/scene-NN.wav, <work>/tx/words-NN.json (word times per clip, for captions and the mispronunciation
 check) and <work>/narration.json ([{scene, clip, length, secs, caption, spoken}]). A scene whose clip plus HOLD is
-longer than the scene is lengthened in the plan's heading, never shortened.
+longer than the scene is lengthened in the plan's heading, never shortened; the plan gates then re-run, and the run
+exits non-zero naming any gate the lengthening broke.
 """
 
 from __future__ import annotations
@@ -34,95 +40,32 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from typing import Callable, Protocol
+from datetime import date
+from typing import Callable
 
-from plan_gates import parse_plan
+from audio_common import add_source, elevenlabs_plan
+from elevenlabs_client import ConnectorTake, Voice, fresh, remember, voice_for
+from plan_gates import check_plan, filled, parse_plan, section
 from render import HYPERFRAMES, run_cli
 
-KEY = "ELEVENLABS_API_KEY"
 KOKORO_VOICE = "af_heart"
 HOLD = 0.8  # 0.3s before the voice starts plus 0.5s after it ends (references/step-3-compose.md)
 PAUSE = 1.5  # seconds between scenes in a take; a cut needs a silence well over a breath
 MIN_GAP = 0.5  # silencedetect's shortest silence
 WHISPER_MULTI = "small"  # multilingual whisper model (hyperframes transcribe --help, 0.9.85)
 PAD = 0.05  # kept on each side of a clip so a cut never clips a consonant
+WORD = 0.18  # seconds given to each word moved out of a pause, at least (a short word)
 
 Run = Callable[[list[str]], tuple[int, str]]
 
 
-class Voice(Protocol):
-    def take(self, text: str, voice: str, model: str, dest: Path) -> None: ...
-    # music and sfx are used by elevenlabs_audio.py through this same client.
-    def music(self, prompt: str, model: str, length_ms: int, instrumental: bool, dest: Path) -> None: ...
-    def sfx(self, prompt: str, seconds: float | None, dest: Path) -> None: ...
-
-
-SFX_MODEL = "eleven_text_to_sound_v3"
-
-
-class SdkVoice:
-    """ElevenLabs through the official SDK; the key comes from the environment and is never printed."""
-
-    def __init__(self, key: str):
-        self.key = key
-
-    def take(self, text: str, voice: str, model: str, dest: Path) -> None:
-        try:
-            from elevenlabs.client import ElevenLabs
-        except ImportError:
-            raise SystemExit("the ElevenLabs SDK is not installed; run narrate.py with `uv run --group elevenlabs`")
-        audio = ElevenLabs(api_key=self.key).text_to_speech.convert(voice_id=voice, text=text, model_id=model, output_format="mp3_44100_128")
-        dest.write_bytes(b"".join(audio))
-
-    def music(self, prompt: str, model: str, length_ms: int, instrumental: bool, dest: Path) -> None:
-        dest.write_bytes(b"".join(self._client().music.compose(prompt=prompt, music_length_ms=length_ms, model_id=model, force_instrumental=instrumental)))
-
-    def sfx(self, prompt: str, seconds: float | None, dest: Path) -> None:
-        dest.write_bytes(b"".join(self._client().text_to_sound_effects.convert(text=prompt, duration_seconds=seconds, model_id=SFX_MODEL)))
-
-    def _client(self):
-        try:
-            from elevenlabs.client import ElevenLabs
-        except ImportError:
-            raise SystemExit("the ElevenLabs SDK is not installed; run with `uv run --group elevenlabs`")
-        return ElevenLabs(api_key=self.key)
-
-
-class ConnectorTake:
-    """Files the agent generated with its ElevenLabs connector: a narration take (--take), a music bed (--music-file)
-    and sound effects named by elevenlabs_audio.py --prompts (--sfx-dir)."""
-
-    def __init__(self, path: Path | None, music: Path | None = None, sfx_dir: Path | None = None):
-        for p, ok in ((path, path and path.is_file()), (music, music and music.is_file()), (sfx_dir, sfx_dir and sfx_dir.is_dir())):
-            if p and not ok:
-                raise SystemExit(f"no connector file at {p}")
-        self.path, self.music_path, self.sfx_dir = path, music, sfx_dir
-
-    def take(self, text: str, voice: str, model: str, dest: Path) -> None:
-        shutil.copyfile(self.path, dest)
-
-    def music(self, prompt: str, model: str, length_ms: int, instrumental: bool, dest: Path) -> None:
-        shutil.copyfile(self.music_path, dest)
-
-    def sfx(self, prompt: str, seconds: float | None, dest: Path) -> None:
-        src = (self.sfx_dir or Path()) / dest.name
-        if not src.is_file():
-            raise SystemExit(f"no connector file {src.name} in {self.sfx_dir}; list what to generate with elevenlabs_audio.py --prompts")
-        shutil.copyfile(src, dest)
-
-
-def voice_for(take: Path | None, env, music: Path | None = None, sfx_dir: Path | None = None) -> Voice:
-    if take or music or sfx_dir:
-        return ConnectorTake(take, music, sfx_dir)
-    if env.get(KEY):
-        return SdkVoice(env[KEY])
-    raise SystemExit(f"--tts elevenlabs needs ElevenLabs: set {KEY} in the environment (never paste it in chat), or generate "
-                     "the take with your session's ElevenLabs connector from `narrate.py <plan> --script` and pass it as --take <file>. "
-                     "Not falling back to Kokoro.")
+def plain(text: str) -> str:
+    """Text without markdown emphasis or code marks ("**Save**" -> "Save"); snake_case words keep their underscores."""
+    return re.sub(r"[*`]|(?<!\w)_+|_+(?!\w)", "", text)
 
 
 def spoken(sc: dict) -> str:
-    return sc.get("spoken") or sc["narration"]
+    return plain(sc.get("spoken") or sc["narration"])
 
 
 def marker(model: str) -> str:
@@ -143,7 +86,14 @@ def checked(run: Run, cmd: list[str], what: str) -> str:
 
 
 def length(run: Run, path: Path) -> float:
-    return float(checked(run, [shutil.which("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], f"ffprobe {path}"))
+    """The audio's length in seconds; stops with "cannot read audio" when ffprobe fails or prints no number."""
+    code, out = run([shutil.which("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)])
+    try:
+        if code == 0:
+            return float(out.strip())
+    except ValueError:
+        pass
+    raise SystemExit(f"cannot read audio from {path}: ffprobe exit {code}, {out.strip()[-200:]!r}")
 
 
 def transcribe(run: Run, audio: Path, tx: Path, lang: str = "en") -> list[dict]:
@@ -174,19 +124,39 @@ def cuts(gaps: list[tuple[float, float]], words: list[dict], total: float, n: in
     bounds = [start] + [x for g in chosen for x in g] + [end]
     clips = [(max(bounds[2 * i] - PAD, 0.0), min(bounds[2 * i + 1] + PAD, total)) for i in range(n)]
     for s, e in chosen:
-        if any(w["start"] < e - PAD and w["end"] > s + PAD for w in words):
+        if any(w["start"] < s - PAD and w["end"] > e + PAD for w in words):
             raise SystemExit(f"a word runs through the pause at {s:.2f}-{e:.2f}s; the pauses don't line up with the scenes, regenerate the take")
+        # The pause is measured silence; whisper (small, nl) smears it into the words around it, so the silence wins:
+        # a word ending inside it ends at its start, words starting inside it move to just after it, in order.
+        for w in words:
+            if w["start"] < s < w["end"]:
+                w["end"] = s
+        moved = [w for w in words if s <= w["start"] < e]
+        if moved:
+            last = max(moved[-1]["end"], e + WORD * len(moved))
+            for k, w in enumerate(moved):
+                w["start"], w["end"] = round(e + k * (last - e) / len(moved), 3), round(e + (k + 1) * (last - e) / len(moved), 3)
+            after = words.index(moved[-1]) + 1
+            if after < len(words) and words[after]["start"] < last:
+                words[after]["start"] = last
     for i, (s, e) in enumerate(clips, 1):
         if not any(s <= w["start"] < e for w in words):
             raise SystemExit(f"clip {i} ({s:.2f}-{e:.2f}s) has no words in the transcript; regenerate the take")
     return clips
 
 
-def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, client: Voice) -> None:
+def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, client: Voice, tier: str | None = None) -> None:
     if not audio["voice"] or not audio["model"]:
         raise SystemExit("--tts elevenlabs needs '- voice: <voice id>' and '- model: <model id>' in the plan's ## Audio section")
-    take = work / "take.audio"
-    client.take(script(scenes, audio["model"]), audio["voice"], audio["model"], take)
+    # hyperframes transcribe goes by the extension: keep the connector file's, else the SDK's mp3 (never ".audio").
+    take = work / ("take" + (client.path.suffix.lower() if isinstance(client, ConnectorTake) else ".mp3"))
+    key = {"text": script(scenes, audio["model"]), "voice": audio["voice"], "model": audio["model"]}
+    if fresh(client, take, key):  # a re-run with the same text, voice and model reuses the paid take
+        client.take(key["text"], key["voice"], key["model"], take)
+        remember(take, key)
+        how = "the ElevenLabs connector" if isinstance(client, ConnectorTake) else "the ElevenLabs API"
+        add_source(work, f"- Narration: ElevenLabs {audio['model']}, voice {audio['voice']}, made with {how} ({elevenlabs_plan(tier)}), "
+                         f"{date.today().isoformat()}. The script was sent to ElevenLabs.")
     total = length(run, take)
     words = transcribe(run, take, work / "tx", audio["languages"][0])
     for sc, (s, e) in zip(scenes, cuts(silences(run, take, total), words, total, len(scenes))):
@@ -196,10 +166,16 @@ def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, cli
         (work / "tx" / f"words-{n:02d}.json").write_text(json.dumps(mine, indent=1), encoding="utf-8")
 
 
-def kokoro(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run) -> None:
+def kokoro_voice(text: str, audio: dict) -> str:
+    """The ## Audio voice, else the ## Style "- Voice:" id (the template's Kokoro voice), else KOKORO_VOICE."""
+    style = re.search(r"^[-*]\s*Voice:\s*`?([\w-]+)", section(text, "Style"), re.M)  # a "[...]" placeholder has no id
+    return audio["voice"] or (style and style[1]) or KOKORO_VOICE
+
+
+def kokoro(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, voice: str = KOKORO_VOICE) -> None:
     for sc in scenes:
         clip = out / f"scene-{sc['n']:02d}.wav"
-        checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "tts", spoken(sc), "--voice", audio["voice"] or KOKORO_VOICE, "--output", str(clip)], f"tts scene {sc['n']}")
+        checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "tts", spoken(sc), "--voice", voice, "--output", str(clip)], f"tts scene {sc['n']}")
         words = transcribe(run, clip, work / "tx")
         (work / "tx" / f"words-{sc['n']:02d}.json").write_text(json.dumps(words, indent=1), encoding="utf-8")
 
@@ -211,6 +187,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--work", type=Path, help="the work folder (take, transcripts, narration.json)")
     p.add_argument("--take", type=Path, help="elevenlabs: a take generated with the ElevenLabs connector from --script's text")
     p.add_argument("--script", action="store_true", help="elevenlabs: print the take's text with pause markers and stop")
+    p.add_argument("--elevenlabs-plan", help="elevenlabs: the ElevenLabs subscription tier, for work/sources.md")
     args = p.parse_args(argv)
     if not args.script and not (args.out and args.work):
         p.error("--out and --work are required unless --script")
@@ -223,16 +200,18 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
     plan = parse_plan(text)
     if plan["errors"]:
         raise SystemExit("the plan doesn't parse; run plan_gates.py first:\n" + "\n".join(plan["errors"]))
-    audio, scenes = plan["audio"], [sc for sc in plan["scenes"] if spoken(sc).strip()]
+    audio, scenes = plan["audio"], [sc for sc in plan["scenes"] if filled(spoken(sc))]
     if args.script:
+        if audio["tts"] != "elevenlabs":
+            raise SystemExit(f"--script prints the take text for --tts elevenlabs; this plan uses {audio['tts']}, which narrate.py voices scene by scene")
         print(script(scenes, audio["model"]))
         return
     args.out.mkdir(parents=True, exist_ok=True)
     args.work.mkdir(parents=True, exist_ok=True)
     if audio["tts"] == "elevenlabs":
-        eleven(scenes, audio, args.out, args.work, run, client or voice_for(args.take, os.environ if env is None else env))
+        eleven(scenes, audio, args.out, args.work, run, client or voice_for(args.take, os.environ if env is None else env), args.elevenlabs_plan)
     else:
-        kokoro(scenes, audio, args.out, args.work, run)
+        kokoro(scenes, audio, args.out, args.work, run, kokoro_voice(text, audio))
     lines, report = text.splitlines(keepends=True), []
     for sc in scenes:
         clip = args.out / f"scene-{sc['n']:02d}.wav"
@@ -242,10 +221,18 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
             secs = math.ceil((took + HOLD) * 10 - 1e-6) / 10
             # The heading is "### Scene N - name - Ns" (P-parse); only the seconds change.
             lines[sc["line"] - 1] = re.sub(r"\d+(?:\.\d+)?(?=[ \t]*s\s*$)", f"{secs:g}", lines[sc["line"] - 1])
-        report.append({"scene": sc["n"], "clip": clip.name, "length": round(took, 2), "secs": secs, "caption": sc["narration"], "spoken": spoken(sc)})
+        report.append({"scene": sc["n"], "clip": clip.name, "length": round(took, 2), "secs": secs, "caption": plain(sc["narration"]), "spoken": spoken(sc)})
         print(f"scene {sc['n']}: clip {took:.2f}s, scene {sc['secs']:g}s" + (f" -> {secs:g}s (lengthened in the plan)" if secs != sc["secs"] else ""))
     args.plan.write_text("".join(lines), encoding="utf-8")
     (args.work / "narration.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    if any(r["secs"] != sc["secs"] for r, sc in zip(report, scenes)):
+        # A longer scene can break a time limit: re-run the plan gates and stop on what the lengthening broke.
+        failing = lambda t: {n: msg for n, ok, msg in check_plan(parse_plan(t)) if not ok}
+        before = failing(text)
+        broke = [f"{n}: {msg}" for n, msg in failing("".join(lines)).items() if n not in before]
+        if broke:
+            raise SystemExit("lengthening the scenes broke plan gates; trim words (never steps) and narrate again:\n" + "\n".join(broke))
+        print("plan gates re-run after lengthening: nothing new fails")
 
 
 if __name__ == "__main__":

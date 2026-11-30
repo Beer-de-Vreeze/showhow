@@ -143,13 +143,13 @@ For instructional videos the best poster is the **title card** (how-to: the goal
 Pick a settled moment: text fully in, not mid-transition, and no caption on screen (half a sentence under the title looks broken as a thumbnail).
 
 The render wrapper makes it: for each mp4 it writes `<same name>.jpg` from that file's own frame, so a vertical or square file gets its own layout.
-The moment is the settled moment (0.1 s after the last caption cue ends) of the first scene that holds without voice, so no caption is on screen; usually scene 1, the title.
+The moment is the settled moment (0.1 s after the last caption cue ends) of the first scene that holds without voice and has no caption from any scene on screen; usually scene 1, the title.
 Then it bakes the jpg in as frame 0, after the loudness pass (the bake copies the audio), replacing only the first frame's pixels; duration, frame count and audio stay the same.
 For another moment (the finished result with the title), run the same render command with `--poster-at <seconds>`: when the composition has not changed since the render, it only re-takes and re-bakes the poster, with no new render.
 Look at each jpg.
 
-When every scene is voiced to its end, the wrapper warns that the poster may show a caption.
-Then make a caption-free poster from a copy with the captions hidden, and bake it over frame 0 (from `<output-dir>`):
+When every scene is voiced to its end, the wrapper prints a WARNING and falls back to scene 1 just before its first caption (frame 0 when that caption starts at once), which may catch the title mid-entrance.
+Look at it; if it is weak, make a caption-free poster from a copy with the captions hidden, and bake it over frame 0 (from `<output-dir>`):
 
 ```bash
 cp -r composition work/poster

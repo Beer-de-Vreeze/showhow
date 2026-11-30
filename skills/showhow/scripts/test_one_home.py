@@ -24,6 +24,8 @@ THRESHOLDS = {
     "beat tolerance": (r"±0\.15", None, None),  # promo, release and hype beat-lock; teaser shares the master's grid
     "promo teaser limit": (r"teaser[^.\n]{0,40}(?<![\d-])15 ?(s\b|seconds)|(?<![\d-])15 ?(s\b|seconds)[^.\n]{0,20}teaser", "plan_gates.py", "TEASER_MAX = 15.0"),
     "music level": (r"0\.035", None, None),
+    "duck level": (r"\b20 ?dB\b", "audio_common.py", "DUCK_DB = 20"),  # audio.md names DUCK_DB; suno_music.py imports it
+    "bed extra": (r"(plus|\+) ?2 ?s\b", "audio_common.py", "BED_EXTRA = 2"),  # the Suno length and the ElevenLabs bed
 }
 
 

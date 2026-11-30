@@ -28,7 +28,8 @@ Settled moment of a scene: 0.1s after its last caption cue ends (captions.srt ne
 one still per teaser scene, 0.3s before its end (the teaser has no captions), to <work>/preview/teaser/<format>/scene-NN.png.
 
 Poster: after loudnorm each mp4 gets <same name>.jpg, its own frame at the settled moment of the first scene
-that holds without voice (no caption on screen; scene 1's, with a warning, when every scene talks to its end),
+that holds without voice (no caption of any scene on screen); when every scene talks to its end, scene 1 just before its
+first caption (frame 0 when that caption starts at once), with a WARNING,
 baked in as frame 0. --poster-at <s> picks another moment; when every mp4 is newer than every composition file,
 it only re-takes and re-bakes the poster, with no render. Without --plan or --poster-at there is no poster (it says so).
 
@@ -75,15 +76,18 @@ MEASURED = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
 
 
 def run_cli(cmd: list[str]) -> tuple[int, str]:
-    result = subprocess.run(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except FileNotFoundError as e:  # the tool is not installed: report it like a failed run
+        return 127, str(e)
     return result.returncode, result.stdout
 
 
@@ -282,11 +286,15 @@ def render_formats(
 CUE = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)")
 
 
+def cue_times(srt_text: str) -> list[tuple[float, float]]:
+    return [(a[0] * 3600 + a[1] * 60 + a[2] + a[3] / 1000, a[4] * 3600 + a[5] * 60 + a[6] + a[7] / 1000)
+            for a in ([int(x) for x in m] for m in CUE.findall(srt_text))]
+
+
 def settled_times(scenes: list[dict], srt_text: str) -> list[float]:
     """Each scene's settled moment: 0.1s after its last caption cue ends (a cue belongs to the scene it starts in),
     at most 0.1s before the scene ends; 0.3s before the end for a scene without a cue."""
-    cues = [(a[0] * 3600 + a[1] * 60 + a[2] + a[3] / 1000, a[4] * 3600 + a[5] * 60 + a[6] + a[7] / 1000)
-            for a in ([int(x) for x in m] for m in CUE.findall(srt_text))]
+    cues = cue_times(srt_text)
     times = []
     for s in scenes:
         start, end = s["start"], s["start"] + s["secs"]
@@ -300,12 +308,13 @@ CLEAR = 0.3  # a poster moment this far before its scene's end has no caption an
 
 def poster_time(scenes: list[dict], srt_text: str) -> tuple[float, bool]:
     """The settled moment of the first scene that holds without voice (its last cue ends by CLEAR + 0.1s before the
-    scene does, or it has no cue), and True; scene 1's settled moment and False when every scene talks to its end."""
-    times = settled_times(scenes, srt_text)
-    for s, t in zip(scenes, times):
-        if t <= s["start"] + s["secs"] - CLEAR + 1e-6:
+    scene does, or it has no cue, and no cue of any scene is on screen then), and True. When every scene talks to its
+    end: a caption-free frame, scene 1 0.1s before its first cue (frame 0 when that cue starts within 0.1s), and False."""
+    cues = cue_times(srt_text)
+    for s, t in zip(scenes, settled_times(scenes, srt_text)):
+        if t <= s["start"] + s["secs"] - CLEAR + 1e-6 and not any(a <= t <= b + 0.05 for a, b in cues):
             return t, True
-    return times[0], False
+    return round(max(0.0, min((a for a, _ in cues), default=0.0) - 0.1), 2), False
 
 
 def rendered_after(composition: Path, mp4s: list[Path]) -> bool:
@@ -417,8 +426,9 @@ def render_one(a: argparse.Namespace, extra: list[str], run: Callable[[list[str]
         if poster_at is None:
             poster_at, clear = poster_time(plan["scenes"], srt.read_text(encoding="utf-8"))
             if not clear:
-                print(f"poster at {poster_at:g}s may show a caption: every scene is voiced to its end. Pass --poster-at, or make "
-                      "a caption-hidden poster (step-4-deliver.md, \"Pick the poster frame\").")
+                print(f"WARNING: every scene is voiced to its end, so no settled moment is free of captions; the poster falls back to "
+                      f"{poster_at:g}s, scene 1 before its first caption. Look at it: pass --poster-at <s>, or make a caption-hidden "
+                      "poster (step-4-deliver.md, \"Pick the poster frame\").")
 
     teaser = bool(plan and has_teaser(plan) and not a.no_teaser)
     # One format from the plan (or no plan) renders the composition as is; --format always renders resized copies.

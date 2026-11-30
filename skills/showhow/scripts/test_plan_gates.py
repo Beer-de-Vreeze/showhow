@@ -86,6 +86,14 @@ def main() -> None:
     name, ok, msg = check_render(parse_plan(good), chapters)
     assert name == "P-render" and not ok and "10 rendered steps vs 2 planned" in msg and "'Step 4: Create API token' 2s" in msg, msg
 
+    # A Dutch howto: Counter "Stap 1 van 2" reads, and P-render counts "Stap N" chapters (Dutch howto run, 2026-11-30).
+    nl = good.replace("Step 1 of 2", "Stap 1 van 2").replace("Step 2 of 2", "Stap 2 van 2")
+    assert [s["counter"] for s in parse_plan(nl)["scenes"]] == [None, (1, 2), (2, 2), None], parse_plan(nl)["errors"]
+    name, ok, msg = check_render(parse_plan(nl), parse_chapters("00:00 Licenties vinden\n00:04 Stap 1: Instellingen\n00:12 Stap 2: Opslaan\n00:19 Probeer het nu\n", 23))
+    assert ok and "2 rendered steps vs 2 planned" in msg, msg
+    upd = plan("update", scene(1, "Hook", 4) + scene(2, "Export", 12, "Wijziging 1 van 2") + scene(3, "Import", 12, "Wijziging 2 van 2") + scene(4, "Ophalen", 4))
+    assert check_render(parse_plan(upd), parse_chapters("00:00 Nieuw\n00:04 Wijziging 1: Export\n00:16 Wijziging 2: Import\n00:28 Ophalen\n", 32))[1]
+
     # P-described: on-screen numbers and bold labels must be spoken in the same scene (WCAG 1.2.5).
     spoken = plan("howto", scene(1, "Outcome", 4, on_screen="**Export**, 40×", narration="click **Export** to speed it up 40 times"))
     assert verdicts(spoken)["P-described"], check_plan(parse_plan(spoken))
@@ -438,6 +446,23 @@ def main() -> None:
     assert not need["P-need"][0] and "label for Settings" in need["P-need"][1], need
     nl_ok = {name: ok for name, ok, _ in check_plan(parse_plan(audio(*nl_audio).replace("**Settings**", "**Instellingen**")))}
     assert nl_ok["P-need"] and nl_ok["P-audio"], nl_ok
+    # The voice line carries the id and why it fits; the id is its first word.
+    assert parse_plan(audio("tts: elevenlabs", "voice: 21m00Tcm4TlvDq8ikWAM - calm and warm, fits friendly"))["audio"]["voice"] == "21m00Tcm4TlvDq8ikWAM"
+    # P-need per language runs in every type: an nl promo or explainer with a [NEED: ...] label in On screen or Spoken fails.
+    nl_block = "## Audio\n" + "".join(f"- {l}\n" for l in nl_audio) + "\n## Storyboard"
+    nl_promo = good_p.replace("## Storyboard", nl_block)
+    assert pv(nl_promo)["P-need"][0], pv(nl_promo)
+    ok, msg = pv(nl_promo.replace("Narration: Line 3.", "On screen: **[NEED: Instellingen label]**\nNarration: Line 3 Instellingen label."))["P-need"]
+    assert not ok and "Instellingen label" in msg, msg
+    ok, msg = pv(nl_promo.replace("Narration: Line 3.", "Narration: Line 3.\nSpoken: [NEED: uitspraak]"))["P-need"]
+    assert not ok and "uitspraak" in msg, msg
+    nl_expl = expl().replace("## Storyboard", nl_block)
+    assert verdicts(nl_expl)["P-need"], check_plan(parse_plan(nl_expl))
+    assert not verdicts(nl_expl.replace("Visual: chart", "On screen: [NEED: label]\nVisual: chart", 1))["P-need"]
+    # P-end in a Dutch howto: "Probeer het nu" is the "Now try it" scene; a recap still fails.
+    nl_howto = audio(*nl_audio).replace("**Settings**", "**Instellingen**")
+    assert verdicts(nl_howto.replace("Now try it", "Probeer het nu"))["P-end"], check_plan(parse_plan(nl_howto.replace("Now try it", "Probeer het nu")))
+    assert not verdicts(nl_howto.replace("Now try it", "Samenvatting"))["P-end"]
     # nl with Kokoro: P-audio fails and names elevenlabs.
     ok, msg = p_audio(audio("tts: kokoro", "languages: nl").replace("**Settings**", "**Instellingen**"))
     assert not ok and "--tts elevenlabs" in msg, msg
