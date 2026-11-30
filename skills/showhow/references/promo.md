@@ -84,14 +84,25 @@ When it is missing, write `[NEED: CTA]` in the plan's `## CTA` section and stop 
 
 ## Screen sources
 
-In this order:
+`promo` shows a product whose code is in this project, so its screens follow the "Show the real product" law in `SKILL.md`, in that order:
+
+1. Render the project's own components with fictional data.
+2. Screenshot the running app with fictional data (dev server, never production), only when the components can't render on their own.
+3. Rebuild the screen from the project's styles and exact copy.
+
+Fictional data replaces every client, customer, colleague and tenant name, and every real number, on screen and in the files the build reads; list each substitution in the plan.
+Never frames from existing product videos: they are low resolution and carry real names.
+
+## promo-general
+
+`--mode promo-general` is the same promo for a product whose code is not here: a partner product, a product in another repo, or one with no code at all.
+Shape, copy, craft, teaser, approval stops and gates are the same as `promo`; only the screens differ, and they follow `references/general.md` for sourcing:
 
 1. Screenshots of the running test build with fictional data.
 2. Screenshots the user supplies.
 3. Screens rebuilt from the product's own how-to documents and exact copy.
 
-Never frames from existing product videos: they are low resolution and carry real names.
-The "Show the real product" law in `SKILL.md` applies otherwise.
+A partner product's screens also follow "Partner products" below.
 
 ## Style, formats and sound
 

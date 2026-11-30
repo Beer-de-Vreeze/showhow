@@ -400,6 +400,11 @@ def plan_driven() -> None:
         tools = FakeTools()
         mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan), "--no-teaser"], run=tools)
         assert len([c for c in tools.calls if "render" in c]) == 2
+        # promo-general renders its teaser like promo.
+        promo_plan.write_text(promo_plan.read_text(encoding="utf-8").replace("promo", "promo-general", 1), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
+        assert len([c for c in tools.calls if "render" in c]) == 4
 
         # poster_at_overrides: --poster-at picks the poster moment (the mp4 is made older than the composition, so it renders).
         os.utime(root / "video-vertical.mp4", (1, 1))
@@ -455,7 +460,7 @@ def plan_driven() -> None:
 
         # promo_poster_at_zero: a promo plan bakes its poster from frame 0 (the product), with no captions.srt needed.
         # howto_poster_unchanged: a howto plan keeps today's rule (worked example above: scene 2's 4.1).
-        for mode, want in (("promo", ["0"]), ("howto", ["4.1"])):
+        for mode, want in (("promo", ["0"]), ("promo-general", ["0"]), ("howto", ["4.1"])):
             m = root / f"poster-{mode}"  # root / "promo" is the teaser case's folder
             m.mkdir()
             (m / "showhow-plan.md").write_text(plan_text(None, [2, 3], mode), encoding="utf-8")

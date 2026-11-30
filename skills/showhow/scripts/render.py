@@ -59,7 +59,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from plan_gates import parse_plan
+from plan_gates import PROMO_MODES, parse_plan
 
 ATTEMPTS = 2
 TAIL_LINES = 20
@@ -379,7 +379,7 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
         raise SystemExit("--stills needs --plan: the scene times come from the plan")
     formats = parse_formats(a.format) if a.format else plan["formats"] if plan else None
     poster_at, times = a.poster_at, None
-    if plan and poster_at is None and plan["mode"] == "promo":
+    if plan and poster_at is None and plan["mode"] in PROMO_MODES:
         poster_at = 0.0  # promo: the product is the thumbnail, so frame 0 stays the poster
     if plan and (a.stills or poster_at is None):
         srt = a.plan.parent / "captions.srt"
@@ -394,7 +394,7 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
                 print(f"poster at {poster_at:g}s may show a caption: every scene is voiced to its end. Pass --poster-at, or make "
                       "a caption-hidden poster (step-4-deliver.md, \"Pick the poster frame\").")
 
-    teaser = bool(plan and plan["mode"] == "promo" and not a.no_teaser and plan["teaser"].strip("[]*` ").lower() not in ("", "none"))
+    teaser = bool(plan and plan["mode"] in PROMO_MODES and not a.no_teaser and plan["teaser"].strip("[]*` ").lower() not in ("", "none"))
     # One format from the plan (or no plan) renders the composition as is; --format always renders resized copies.
     as_is = a.format is None and (formats is None or len(formats) == 1)
     outs = {"": a.output} if as_is else {f: a.output.with_name(f"{a.output.stem}-{f}{a.output.suffix}") for f in formats}

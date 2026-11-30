@@ -252,6 +252,12 @@ def main() -> None:
     good_p = promo()
     assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
     assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
+    # promo-general: a product without a codebase here; same shape, gates and formats as promo.
+    gen_p = good_p.replace("## Mode\npromo -", "## Mode\npromo-general -")
+    assert parse_plan(gen_p)["mode"] == "promo-general"
+    assert pv(gen_p) == pv(good_p), pv(gen_p)
+    assert parse_plan(gen_p)["formats"] == ["landscape", "feed", "vertical"]
+    assert not pv(gen_p.replace("Line 4.", "Line 4 is seamless."))["P-words"][0]
     assert parse_plan(good_p + "## Formats\nfeed\n")["formats"] == ["feed"]
     assert "outside 30-60s" not in pv(good_p)["P-time"][1]
     B = ("Benefit 1", 13), ("Benefit 2", 13)
