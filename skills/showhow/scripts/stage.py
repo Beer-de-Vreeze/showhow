@@ -35,7 +35,9 @@ GSAP = "gsap@3.14.2"
 THREE = "three@0.184.0"
 
 SKILL = Path(__file__).resolve().parent.parent
-PRESETS = (SKILL / "assets" / "frame-presets", SKILL.parent / "hyperframes" / "assets" / "frame-presets")
+# The sibling hyperframes skill; a repo checkout has none, so the installed skills folder comes last (SKILL.md).
+PRESETS = (SKILL / "assets" / "frame-presets", SKILL.parent / "hyperframes" / "assets" / "frame-presets",
+           Path.home() / ".claude" / "skills" / "hyperframes" / "assets" / "frame-presets")
 BRANDS = Path.home() / ".showhow" / "brands"
 CACHE = Path.home() / ".cache" / "showhow" / "npm"
 GSAP_FILES = ("gsap", "DrawSVGPlugin", "MorphSVGPlugin", "SplitText", "MotionPathPlugin")

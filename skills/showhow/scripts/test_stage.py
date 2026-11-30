@@ -71,6 +71,8 @@ def shipped():
 
 
 def main() -> None:
+    # A repo checkout has no sibling hyperframes skill: stock presets come from the installed skills folder too.
+    assert Path.home() / ".claude" / "skills" / "hyperframes" / "assets" / "frame-presets" in stage.PRESETS
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
         fetch, asked = fake_cache(tmp / "cache")
