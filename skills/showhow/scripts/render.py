@@ -13,7 +13,7 @@ tail on failure.
 --plan: the formats come from the plan (parse_plan in plan_gates.py; a plan that does not parse renders
 nothing). One format renders the composition as is to <video-name>.mp4 (its own size; log in <work>/render.log).
 Several formats render one file each, <video-name>-<format>.mp4 (landscape 1920x1080, vertical
-1080x1920, square 1080x1080). Each of those renders a copy of the
+1080x1920, square 1080x1080, feed 1080x1350). Each of those renders a copy of the
 composition in <work>/formats/<format>/ whose root gets data-format and whose composition elements sized
 like the root (root, sub-composition hosts, compositions/*.html roots) get the format's data-width and
 data-height; the original is never edited, and CSS keys layout off [data-format="vertical"]. The root needs
@@ -177,7 +177,7 @@ def normalize_loudness(
     print(f"loudnorm: {i} LUFS, {tp} dBTP -> {TARGET} ({output})")
 
 
-FORMATS = {"landscape": (1920, 1080), "vertical": (1080, 1920), "square": (1080, 1080)}
+FORMATS = {"landscape": (1920, 1080), "vertical": (1080, 1920), "square": (1080, 1080), "feed": (1080, 1350)}
 
 
 def parse_formats(spec: str) -> list[str]:
@@ -357,7 +357,7 @@ def parse(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("output", type=Path)
     p.add_argument("--work", type=Path, required=True, help="folder for render.log")
     p.add_argument("--plan", type=Path, help="showhow-plan.md: the formats to render and the scene times for stills and the poster")
-    p.add_argument("--format", default=None, help="all, or a comma list of landscape,vertical,square; overrides the plan, always writes <name>-<format>.mp4")
+    p.add_argument("--format", default=None, help="all, or a comma list of landscape,vertical,square,feed; overrides the plan, always writes <name>-<format>.mp4")
     p.add_argument("--stills", action="store_true", help="with --plan: write the format copies and one still per scene to <work>/preview/<format>/scene-NN.png, then stop")
     p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment)")
     p.add_argument("--no-fast-capture", action="store_true")

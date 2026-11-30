@@ -17,6 +17,7 @@ Bold treatments belong to `release`.
 
 Check these on snapshot frames of the title, one step and the outro, together in one look.
 
+- **Safe zone (vertical and feed):** keep text clear of the top 14%, bottom 35% and sides 6% of the frame, where platform chrome covers it.
 - **Contrast:** text at least 4.5:1 on its background, large text (title, card heading) at least 3:1, captions on their plate. Secondary text on a coloured surface is tinted from that surface, not grey.
 - **Type:** at most two families. Clear scale and weight steps between title, card heading and body. Tracking no tighter than -0.04em (-0.02 to -0.03em usually reads best). Headings balanced, no orphan word on a second line.
 - **Depth:** a shadow has an offset and a soft blur, sized for video (a web 6% shadow vanishes). Use either a border or a shadow per card, not both.
