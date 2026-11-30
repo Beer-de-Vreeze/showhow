@@ -420,7 +420,8 @@ def plan_driven() -> None:
         promo_plan.write_text(promo_plan.read_text(encoding="utf-8").replace("## Source\ncodebase", "## Source\ngeneral", 1), encoding="utf-8")
         tools = FakeTools()
         mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
-        assert len([c for c in tools.calls if "render" in c]) == 4
+        names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
+        assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
 
         # an update plan with a teaser renders like a promo's: 4 renders (2 teaser), teaser stills, teaser poster at 0;
         # one without a teaser renders the masters only.

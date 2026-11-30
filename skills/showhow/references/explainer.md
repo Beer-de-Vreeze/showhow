@@ -23,7 +23,7 @@ There are two inputs.
 - **A topic** gets a drafted script under the script rules in `references/step-2-plan.md`, every fact tied to a source in `work/sources.md`.
   Write `## Script source` as `drafted`, show the script, and **stop 1**: wait for the user's approval before building anything.
 
-For the Step 1 gate, answer the howto rubric adapted for a topic (what the viewer will understand, who they are, the sections instead of steps, the parts, the style) in `work/inspect.md`; `step-1-inspect.md` has no explainer rubric of its own.
+For the Step 1 gate, answer the explainer rubric in `step-1-inspect.md` in `work/inspect.md`.
 
 A fact you can't source is written `[NEED: <what is missing>]` in the script, never guessed.
 `plan_gates.py` fails P-need while any `[NEED` is left, so the video can't render with a hole in it; ask the user to fill each one.
