@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="280" viewBox="0 0 1280 280" role="img" aria-labelledby="t d">
+  <title id="t">How showhow works</title>
+  <desc id="d">Four steps: Inspect reads your code, docs and git history; Plan writes the script and checks it against the rules; Compose voices it and rebuilds your real screens; Deliver renders, checks the mp4 and writes captions and posts.</desc>
+  <rect width="1280" height="280" rx="24" fill="#F3ECDD"/>
+  <svg x="40" y="40" width="140" height="196" viewBox="0 0 400 560" >
+  <ellipse  cx="200" cy="548" rx="88" ry="11" fill="#23201B" opacity="0.14"/>
+  <g >
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FFEFE2" d="M160 436 h34 v28 h-34 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#F3E7D0" d="M158 460 h38 v56 h-38 z"/>
+    <g fill="#FDCC47"><rect x="160" y="470" width="34" height="9"/><rect x="160" y="489" width="34" height="9"/></g>
+    <path fill="none" stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" d="M158 460 h38 v56 h-38 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#3C3046" d="M154 512 h44 v26 q0 12 -12 12 h-24 q-12 0 -12 -12 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#3C3046" d="M150 538 q0 -10 26 -10 q26 0 26 10 q0 12 -26 12 q-26 0 -26 -12 z"/>
+  </g>
+  <g >
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FFEFE2" d="M206 436 h34 v28 h-34 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#E6D8C3" d="M204 460 h38 v56 h-38 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#3C3046" d="M202 512 h44 v26 q0 12 -12 12 h-24 q-12 0 -12 -12 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#3C3046" d="M198 538 q0 -10 26 -10 q26 0 26 10 q0 12 -26 12 q-26 0 -26 -12 z"/>
+  </g>
+  <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#2A2634" d="M152 392 h96 l8 52 h-50 l-6 -20 l-6 20 h-50 z"/>
+  <g >
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#B396D9" d="M160 304 q-30 2 -38 40 l-8 52 h40 l10 -62 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#7E5CC4" d="M112 394 h44 v16 h-44 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FFEFE2" d="M122 410 q0 18 11 20 q11 -2 11 -20 z"/>
+  </g>
+  <g >
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#B396D9" d="M240 304 q30 2 38 40 l8 52 h-40 l-10 -62 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#7E5CC4" d="M244 394 h44 v16 h-44 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FFEFE2" d="M256 410 q0 18 11 20 q11 -2 11 -20 z"/>
+  </g>
+  <g >
+    
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#B396D9" d="M136 322 q4 -26 30 -30 h68 q28 2 32 30 l6 86 h-142 z"/>
+    
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#F7F2EC" d="M172 294 q28 -8 56 0 l-2 114 h-52 z"/>
+    
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#B396D9" d="M172 292 q-20 2 -30 18 l-8 98 h40 z"/><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#7E5CC4" d="M172 292 q6 40 2 116 h-12 q4 -70 -4 -112 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#B396D9" d="M228 292 q20 2 30 18 l8 98 h-40 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#7E5CC4" d="M228 292 q-6 40 -2 116 h12 q-4 -70 4 -112 z"/>
+    
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#8F6FD0" d="M146 372 h22 v8 h-22 z"/><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#8F6FD0" d="M240 372 h22 v8 h-22 z"/>
+    
+    <g transform="translate(189 318)"><rect width="22" height="17" rx="4" fill="#E8A13A"/><rect x="-3" y="-4" width="8" height="8" rx="3" fill="#E8A13A"/><rect x="17" y="-4" width="8" height="8" rx="3" fill="#E8A13A"/><rect x="6" y="6" width="3" height="3" fill="#23201B"/><rect x="13" y="6" width="3" height="3" fill="#23201B"/></g>
+    <g transform="translate(240 336)"><rect stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" width="22" height="22" rx="6" fill="#FDCC47"/><path d="M13 3 l-7 9 h5 l-2 7 l8 -10 h-5 z" fill="#23201B"/></g>
+  </g>
+  <g >
+    
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#4B2F86" d="M96 200 Q88 66 200 60 Q312 66 304 200 L308 256 Q318 262 326 254 Q324 280 298 280 L284 248 L252 266 L200 254 L148 266 L116 248 L102 280 Q76 280 74 254 Q82 262 92 256 Z"/>
+    <g ><circle stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" cx="142" cy="70" r="36" fill="#5A3A9A"/><path fill="none" stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" d="M126 56 q12 -12 30 -6"/><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#B396D9" d="M162 96 q-10 10 -24 12 l-3 -12 q13 -2 20 -10 z"/></g>
+    <g ><circle stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" cx="258" cy="70" r="36" fill="#5A3A9A"/><path fill="none" stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" d="M274 56 q-12 -12 -30 -6"/><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#B396D9" d="M238 96 q10 10 24 12 l3 -12 q-13 -2 -20 -10 z"/></g>
+    
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FFEFE2" d="M104 176 q0 -86 96 -88 q96 2 96 88 q0 92 -96 112 q-96 -20 -96 -112 z"/>
+    <g >
+      <g ><ellipse cx="158" cy="204" rx="23" ry="29" fill="#FFFFFF"/><ellipse cx="158" cy="209" rx="18" ry="24" fill="#8A6BD6"/><ellipse cx="158" cy="214" rx="18" ry="12" fill="#6B4FB8"/><ellipse cx="158" cy="210" rx="8" ry="12" fill="#3A2466"/><circle cx="150" cy="197" r="7" fill="#FFFFFF"/><circle cx="166" cy="222" r="3" fill="#FFFFFF"/><path d="M130 184 q24 -22 56 2" fill="none" stroke="#23201B" stroke-width="8" stroke-linecap="round"/><path d="M134 186 l-10 -4" stroke="#23201B" stroke-width="5" stroke-linecap="round"/><path d="M140 160 q16 -8 34 -2" fill="none" stroke="#3A2466" stroke-width="4" stroke-linecap="round"/></g>
+      <g ><ellipse cx="242" cy="204" rx="23" ry="29" fill="#FFFFFF"/><ellipse cx="242" cy="209" rx="18" ry="24" fill="#8A6BD6"/><ellipse cx="242" cy="214" rx="18" ry="12" fill="#6B4FB8"/><ellipse cx="242" cy="210" rx="8" ry="12" fill="#3A2466"/><circle cx="234" cy="197" r="7" fill="#FFFFFF"/><circle cx="250" cy="222" r="3" fill="#FFFFFF"/><path d="M214 186 q32 -24 56 -2" fill="none" stroke="#23201B" stroke-width="8" stroke-linecap="round"/><path d="M266 186 l10 -4" stroke="#23201B" stroke-width="5" stroke-linecap="round"/><path d="M226 158 q18 -6 34 2" fill="none" stroke="#3A2466" stroke-width="4" stroke-linecap="round"/></g>
+    </g>
+    <ellipse cx="128" cy="244" rx="17" ry="9" fill="#F7A8B8"/><ellipse cx="272" cy="244" rx="17" ry="9" fill="#F7A8B8"/>
+    <g ><path fill="none" stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" d="M186 254 q14 11 28 0"/><path d="M188 256 l4 7 l4 -6 z" fill="#FFFFFF" stroke="#23201B" stroke-width="2"/></g>
+    
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#5A3A9A" d="M98 178 q-6 -104 102 -106 q108 2 102 106 q-8 -22 -22 -34 q-2 24 -10 40 q-6 -30 -22 -50 q-4 30 -14 46 q-6 -34 -26 -56 q-10 30 -22 52 q-4 -28 -18 -46 q-8 28 -20 42 q-2 -18 -12 -30 q-12 12 -16 32 q-6 -12 -10 -22 q-6 10 -10 18 z"/>
+    <path d="M132 112 q60 -30 132 -4" fill="none" stroke="#8A6BD6" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#5A3A9A" d="M106 158 q-14 56 -4 112 q-6 8 -16 10 q14 4 30 -8 l6 -18 q-8 -46 0 -92 z"/>
+    <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#5A3A9A" d="M294 158 q14 56 4 112 q6 8 16 10 q-14 4 -30 -8 l-6 -18 q8 -46 0 -92 z"/>
+    <g ><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#5A3A9A" d="M194 74 q-4 -34 22 -50 q-12 22 -10 50 z"/></g>
+    <g transform="translate(252 104)"><circle stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" r="19" fill="#FDCC47"/><circle stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" cx="-15" cy="-15" r="9" fill="#FDCC47"/><circle stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" cx="15" cy="-15" r="9" fill="#FDCC47"/><rect x="-8" y="-5" width="5" height="6" fill="#23201B"/><rect x="4" y="-5" width="5" height="6" fill="#23201B"/><rect x="-7" y="3" width="14" height="8" rx="3" fill="#FEF4DE"/></g>
+  </g>
+</svg>
+  <circle cx="230" cy="96" r="30" fill="#23201B"/><text x="230" y="107" text-anchor="middle" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-weight="700" font-size="30" fill="#F3ECDD">1</text><text x="200" y="168" font-family="'EB Garamond', Garamond, Georgia, 'Times New Roman', serif" font-weight="700" font-size="40" fill="#23201B">Inspect</text><text x="200" y="204" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">reads your code, docs</text><text x="200" y="230" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">and git history</text><path d="M276 96 H420 M406 84 L422 96 L406 108" fill="none" stroke="#23201B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="495" cy="96" r="30" fill="#23201B"/><text x="495" y="107" text-anchor="middle" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-weight="700" font-size="30" fill="#F3ECDD">2</text><text x="465" y="168" font-family="'EB Garamond', Garamond, Georgia, 'Times New Roman', serif" font-weight="700" font-size="40" fill="#23201B">Plan</text><text x="465" y="204" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">writes the script and</text><text x="465" y="230" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">checks it against the rules</text><path d="M541 96 H685 M671 84 L687 96 L671 108" fill="none" stroke="#23201B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="760" cy="96" r="30" fill="#23201B"/><text x="760" y="107" text-anchor="middle" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-weight="700" font-size="30" fill="#F3ECDD">3</text><text x="730" y="168" font-family="'EB Garamond', Garamond, Georgia, 'Times New Roman', serif" font-weight="700" font-size="40" fill="#23201B">Compose</text><text x="730" y="204" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">voices it and rebuilds</text><text x="730" y="230" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">your real screens</text><path d="M806 96 H950 M936 84 L952 96 L936 108" fill="none" stroke="#23201B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1025" cy="96" r="30" fill="#0F6E6A"/><text x="1025" y="107" text-anchor="middle" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-weight="700" font-size="30" fill="#F3ECDD">4</text><text x="995" y="168" font-family="'EB Garamond', Garamond, Georgia, 'Times New Roman', serif" font-weight="700" font-size="40" fill="#23201B">Deliver</text><text x="995" y="204" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">renders, checks the mp4,</text><text x="995" y="230" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#5B5547">writes captions and posts</text>
+</svg>

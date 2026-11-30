@@ -1,5 +1,7 @@
 # showhow
 
+<p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: videos about your product, made from your code. Mika and Beertje stand on either side of the wordmark." /></p>
+
 **Videos about your product, made from your code.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -38,6 +40,8 @@ https://github.com/user-attachments/assets/185ce832-b266-4fd0-8f93-ffb733b11a3a
 - [License](#license)
 
 ## What it makes
+
+<img src="docs/assets/types.svg" width="100%" alt="Four kinds of video: how-to, update, explainer and promo." />
 
 Every video has a **type** (`--mode`) and a **source** (`--source`), picked separately and inferred from your request.
 
@@ -273,6 +277,8 @@ Every video also follows the teaching rules: outcome first, point before acting,
 `--mode general` is gone: use `--mode howto --source general` for a task and `--mode explainer --source general` for a topic.
 
 ## How it works
+
+<img src="docs/assets/how-it-works.svg" width="100%" alt="Four steps: inspect, plan, compose, deliver." />
 
 1. **Inspect.** Reads the code, docs and styles for the real flow, git history and release notes for an update, or official docs and screenshots for a general source.
 2. **Plan.** Writes `showhow-plan.md` with the goal, audience, script and a scene-by-scene storyboard, then runs the plan gates. Explainers and promos stop here for your approval.
