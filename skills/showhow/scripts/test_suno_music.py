@@ -124,6 +124,15 @@ def main() -> None:
         duck = json.loads((out / "work" / "music" / "music.json").read_text(encoding="utf-8"))["duck_volume"]
         assert code == 0 and 0 < duck < 0.5, (duck, text)
         assert lufs(bed, duck) <= lufs(voice / "scene-01.wav") - 20, (lufs(bed, duck), lufs(voice / "scene-01.wav"))
+
+        # An ElevenLabs bed (elevenlabs_audio.py --music) takes the same trim and fade path; the Suno sources line is not written for it.
+        out = project(root / "e", 56, music="elevenlabs")
+        assert run(out)[0] == 2, "no bed yet"
+        tone(out / "work" / "music" / "elevenlabs-bed.mp3", 58)
+        code, text = run(out)
+        bed = out / "composition" / "assets" / "music" / "elevenlabs-bed.mp3"
+        assert code == 0 and bed.exists() and 56.9 <= duration(bed) <= 57.3, (code, text)
+        assert not (out / "work" / "sources.md").exists()
     print("ok")
 
 

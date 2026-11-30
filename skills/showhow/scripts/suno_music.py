@@ -87,13 +87,18 @@ def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None
     plan = parse_plan(text)
     if plan["errors"]:
         return 1, "plan does not parse: " + "; ".join(plan["errors"])
-    if plan["audio"]["music"] != "suno":
-        return 1, "the plan's music is not suno"
+    engine = plan["audio"]["music"]  # suno, or elevenlabs: elevenlabs_audio.py --music drops work/music/elevenlabs-bed.mp3 and this trims it
+    if engine not in ("suno", "elevenlabs"):
+        return 1, "the plan's music is not suno or elevenlabs"
     video = video_seconds or sum(s["secs"] for s in plan["scenes"])
     folder = out / "work" / "music"
     named = plan["audio"]["track"] and (out / plan["audio"]["track"]) or None
     found = [p for p in folder.glob("*") if p.suffix.lower() in AUDIO_EXT] if folder.is_dir() else []
     track = named if named and named.is_file() else max(found, key=lambda p: p.stat().st_mtime, default=None)
+    if engine == "elevenlabs":
+        track = folder / "elevenlabs-bed.mp3"
+        if not track.is_file():
+            return 2, f"No bed yet: run elevenlabs_audio.py <plan> --work <output-dir>/work --sfx-out <dir> --music first ({track})."
     if track is None:
         return 2, suno_block(plan, text, math.ceil(video) + LEAD) + f"\n\nWaiting for the track in {folder}."
 
@@ -110,20 +115,21 @@ def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None
         notes.append("cue analysis unavailable: wire the bed into the composition, run `npx hyperframes beats <output-dir>/composition` and pick the strong beats from it")
     if length - offset < video:
         why = f", and its beat grid only starts at {offset}s" if offset else ""
-        return 3, (f"The track is {length:.0f}s{why}; the video needs {video:.0f}s. Ask Suno for a longer take "
-                   f"(a longer length, or Extend), save it in {folder} and tell me \"done\". showhow never loops a short track.")
+        return 3, (f"The track is {length:.0f}s{why}; the video needs {video:.0f}s. Ask for a longer take "
+                   f"({'compose a longer bed again' if engine == 'elevenlabs' else 'Suno: a longer length, or Extend, saved in ' + str(folder) + ' and tell me done'}). showhow never loops a short track.")
 
     seg = min(video + TAIL, length - offset)
     bed_dir = out / "composition" / "assets" / "music"
     (bed_dir / "cues").mkdir(parents=True, exist_ok=True)
-    bed = bed_dir / "suno-bed.mp3"
+    name = f"{engine}-bed"
+    bed = bed_dir / f"{name}.mp3"
     code, log = sh(["ffmpeg", "-y", "-ss", str(offset), "-t", f"{seg:.3f}", "-i", str(track), "-map", "0:a:0", "-vn", "-map_metadata", "-1",
                     "-af", f"afade=t=out:st={seg - FADE:.3f}:d={FADE}", "-c:a", "libmp3lame", "-q:a", "2", str(bed)])
     if code:
         return 1, f"trim failed: {log[-300:]}"
-    cues = analyze(bed, bed_dir / "cues" / "suno-bed", video) if whole else None
-    info = {"track": track.name, "bed": "assets/music/suno-bed.mp3", "video_seconds": video, "start_offset": offset,
-            "tempo": cues and cues["tempo"], "cues": cues and "assets/music/cues/suno-bed.music-cues.json", "duck_volume": None}
+    cues = analyze(bed, bed_dir / "cues" / name, video) if whole else None
+    info = {"track": track.name, "bed": f"assets/music/{name}.mp3", "video_seconds": video, "start_offset": offset,
+            "tempo": cues and cues["tempo"], "cues": cues and f"assets/music/cues/{name}.music-cues.json", "duck_volume": None}
 
     clips = voice if voice is not None else sorted((out / "composition" / "assets" / "voice").glob("*.wav"))
     voice_l, bed_l = [lufs(c) for c in clips], lufs(bed)
@@ -136,7 +142,7 @@ def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None
 
     sources = out / "work" / "sources.md"
     old = sources.read_text(encoding="utf-8") if sources.exists() else ""
-    if track.name not in old:
+    if engine == "suno" and track.name not in old:  # elevenlabs_audio.py wrote its own line
         line = (f"- Music: Suno track {track.name}, instrumental, made on suno.com from the plan's style and direction "
                 f"(Suno plan: {suno_plan or 'not recorded, Pro or above needed'}), {date.today().isoformat()}; trimmed from {offset}s. "
                 "showhow never called Suno; no credit line is needed.\n")
