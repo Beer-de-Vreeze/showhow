@@ -88,6 +88,7 @@ A new kind is one row here, one entry in `SCENE3D_KINDS` in `scripts/plan_gates.
   Use `var(--ink)` for the label plates and leaders and `var(--font-body)` for their text (the fixtures show it).
 - Labels at least 40 px, at most 5 to 7 on screen, inside the title-safe band; check that no plate covers the object at the most zoomed frame.
 - Pass `avoid: machine` to `labels` and the plate columns step outward to stay 70 px clear of the object's screen bounds, whatever the zoom or exploded height (`labelEdges`).
+- Never size a canvas from `clientWidth` or `clientHeight`: they are 0 for a scene that starts later (hidden at build time) and give a blank screen; use `fitToRoot` or `getComputedStyle(el).width`.
 - Never hard-code 1920x1080: call `fitToRoot(root)` and pass its `width` and `height` to `createStage`; a fixed canvas renders a cropped landscape corner in the vertical and square copies (seen on a vertical still of the gear-train fixture).
 - In a 1080 px wide frame (vertical, square) the columns run out of room and are clamped to the edge, over the object: widen `viewHeight` (about `110 * height / width` for the gear train), keep plates to a word or two, and pass a smaller `margin` and `gap`.
 
