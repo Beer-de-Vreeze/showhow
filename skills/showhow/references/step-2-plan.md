@@ -62,6 +62,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 - voice: [ElevenLabs voice id, and why it fits the style; omit for Kokoro]
 - model: [ElevenLabs model id, required with elevenlabs]
 - music: [bundled / elevenlabs / suno]
+- music-model: [ElevenLabs music model id such as music_v2_5, required with music: elevenlabs]
 - track: [the Suno track file in work/music once it exists]
 - sfx: [bundled / elevenlabs]
 - languages: [en, or a comma list such as en,nl; any language but en needs elevenlabs]
@@ -128,7 +129,7 @@ Visual: [explainer only: exactly one type from the visual menu in `references/ex
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
 On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
-Audio: [click / typing / none; music level]
+Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
 Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 
 ### Scene 2 - [name] - 8s

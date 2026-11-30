@@ -329,11 +329,26 @@ uv run --project <skill-dir>/scripts python <skill-dir>/scripts/suno_music.py <o
 4. It appends one Suno line to `work/sources.md` (track, plan, date) and writes no music line to `credits.txt` or the outro credit line: the Terms need no credit.
    Say in the delivery notes that Suno gives no copyright guarantee.
 
-### ElevenLabs Music (`--music elevenlabs`, opt-in)
+### ElevenLabs Music and sound effects (`music: elevenlabs`, `sfx: elevenlabs`, opt-in)
 
-The bed comes from ElevenLabs Music with `force_instrumental`, at the video's length plus 2s, and the script is not sent with it.
-Treat the file like any custom track: place it in `composition/assets/music/`, run the beat analysis above and apply the duck rule.
-The terms, plan checks and the credit line each plan needs are in `docs/research/suno-elevenlabs.md`; write the line to `work/sources.md` as that file says.
+Both go through `elevenlabs_audio.py`, which uses the same client as narration (`narrate.voice_for`), so one `ELEVENLABS_API_KEY` or one connector covers voice, music and effects.
+Terms, plan checks and the credit each plan needs: `docs/research/suno-elevenlabs.md`.
+Show the estimate at Stop 1 ($0.15 per music minute, $0.12 per effect minute) and wait for a yes before any paid call.
+
+```bash
+uv run --project <skill-dir>/scripts --group elevenlabs python <skill-dir>/scripts/elevenlabs_audio.py <plan>     --work <output-dir>/work --sfx-out <output-dir>/composition/assets/sfx/fetched --music --sfx
+```
+
+1. Music: one instrumental bed (`force_instrumental`) of the video's length plus 2s, composed with the plan's explicit `- music-model:` id (`music_v2_5`; never rely on a default, `music_v1` is removed 2027-01-31).
+   The script is not sent with it.
+   It lands raw as `work/music/elevenlabs-bed.mp3`; then run `suno_music.py <output-dir>`, which trims it, fades it out, finds the beat grid and the duck level exactly as for a Suno track and writes `composition/assets/music/elevenlabs-bed.mp3`.
+2. Effects: one clip per distinct sound prompt in the scenes' `Audio:` lines (`click`, or `whoosh, 2s`; `none` and `music ...` parts are skipped).
+   Seconds are clamped to the API's 0.1-30s, and a clip already in `--sfx-out` is not generated again, so a re-render makes no calls.
+   Treat them like fetched SFX: single accent, 0.35 or lower, listen first.
+3. Sources: one line per music bed or effect in `work/sources.md` (vendor, model, prompt, date).
+   Paid ElevenLabs output needs no credit line, so no `Music:` line goes in `credits.txt` or on the outro.
+   The free plan needs "Music: created in collaboration with ElevenLabs" and has no downloads, so block it.
+4. Connector instead of a key: run with `--prompts` to list each clip's file name, prompt and seconds, generate them with the connector, then pass `--music-file <bed>` and `--sfx-dir <folder with those file names>`.
 
 ### In a composition
 

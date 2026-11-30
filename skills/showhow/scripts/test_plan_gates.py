@@ -448,6 +448,9 @@ def main() -> None:
     assert p_audio(audio("music: suno", "track: work/music/promo.mp3"))[0]
     ok, msg = p_audio(audio("tts: elevenlabs", "model: eleven_multilingual_v2"))
     assert not ok and "sent-to" in msg, msg
+    ok, msg = p_audio(audio("music: elevenlabs", "sent-to: the script is sent to ElevenLabs"))
+    assert not ok and "music-model" in msg, msg
+    assert p_audio(audio("music: elevenlabs", "music-model: music_v2_5", "sent-to: the script is sent to ElevenLabs"))[0]
 
     # The Source placeholder "[codebase / general]" is no Source.
     name, ok, msg = check_plan(parse_plan(good.replace("## Source\ncodebase", "## Source\n[codebase / general]")))[0]
