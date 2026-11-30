@@ -5,7 +5,7 @@ All SFX are CC0 (Kenney.nl, public domain).
 In an instructional video the **voice leads**.
 Music and SFX support it and must never compete with it.
 Action-matched SFX are on by default unless the user passes `--no-sfx` or the assets are missing.
-**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to stay at least 20 dB below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release` and `explainer`.
+**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to stay at least 20 dB below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release`, `explainer` and `promo`.
 `--music` turns the bed on for any style; `--no-music` turns it off for any style and wins over `--music`.
 Clicks and typing stay in every style: they mark actions, and sound tied to an action doesn't hurt learning the way a bed does.
 
