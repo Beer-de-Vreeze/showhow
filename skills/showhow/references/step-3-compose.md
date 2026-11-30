@@ -193,7 +193,8 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
    Give rings, ripples and the cursor `data-layout-ignore`.
    Ids must be unique across the whole video, so with more than one scene prefix them per scene (`#s2-cursor`, `#s2-count-1`) and pass `cursor: "#s2-cursor"` and `countPrefix: "#s2-count-"` to `showhowKit`.
    Keep the counter inside the 80% title-safe box.
-5. Call the kit after fonts load, then register the timeline:
+5. Call the kit after fonts load, then register the timeline.
+   In a scene file (`compositions/*.html`), pass the scene root by its composition id, `root: '[data-composition-id="<scene-id>"]'`: HyperFrames drops the scene root's `id` when it inlines the scene, so `#root` finds only the main root, or nothing, and the kit throws "not inside a positioned".
 
 ```html
 <div class="sh-counter"><span id="sh-count-1">Step 1 of 2</span><span id="sh-count-2">Step 2 of 2</span></div>
@@ -204,7 +205,7 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
   const tl = gsap.timeline({ paused: true });
   document.fonts.ready.then(() => {
     // defaults: cursor "#sh-cursor", countPrefix "#sh-count-", cursorStart [0, 0], tip [8, 5] (arrow tip offset)
-    const kit = showhowKit(tl, { root: "#root", cursorStart: [960, 900] });
+    const kit = showhowKit(tl, { root: '[data-composition-id="<scene-id>"]', cursorStart: [960, 900] });
     kit.move(0.8, "#btn-new");                    // arrives at 1.4s; call moves in time order
     kit.ring(1.4, "#btn-new", "#ring-01", 1.4);   // { pad, dy, fadeIn, fadeOut }
     kit.ripple(1.65, "#btn-new", "#ripple-01");   // rests 0.25s first; { dy, duration, press: true }: press = 2-frame squash, 3-frame spring back
