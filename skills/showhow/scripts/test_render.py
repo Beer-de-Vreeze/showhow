@@ -316,8 +316,8 @@ def main() -> None:
     print("render self-check passed")
 
 
-def plan_text(formats: str | None, secs: list[float]) -> str:
-    head = "## Mode\nexplainer\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
+def plan_text(formats: str | None, secs: list[float], mode: str = "explainer") -> str:
+    head = f"## Mode\n{mode}\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
     return head + "## Storyboard\n\n" + "".join(f"### Scene {i} - S{i} - {s}s\nNarration: line {i}\n\n" for i, s in enumerate(secs, 1))
 
 
@@ -436,6 +436,18 @@ def plan_driven() -> None:
             mod.main([str(comp), str(voiced / "w.mp4"), "--work", str(voiced / "work"), "--plan", str(voiced / "showhow-plan.md")], run=tools)
         assert [c[c.index("-ss") + 1] for c in tools.calls if "-frames:v" in c] == ["1.9"], tools.calls
         assert "caption" in said.getvalue() and "step-4-deliver.md" in said.getvalue(), said.getvalue()
+
+        # promo_poster_at_zero: a promo plan bakes its poster from frame 0 (the product), with no captions.srt needed.
+        # howto_poster_unchanged: a howto plan keeps today's rule (worked example above: scene 2's 4.1).
+        for mode, want in (("promo", ["0"]), ("howto", ["4.1"])):
+            m = root / mode
+            m.mkdir()
+            (m / "showhow-plan.md").write_text(plan_text(None, [2, 3], mode), encoding="utf-8")
+            if mode == "howto":
+                (m / "captions.srt").write_text(srt([(0.3, 1.95), (2.3, 4.0)]), encoding="utf-8")
+            tools = FakeTools()
+            mod.main([str(comp), str(m / "v.mp4"), "--work", str(m / "work"), "--plan", str(m / "showhow-plan.md")], run=tools)
+            assert [c[c.index("-ss") + 1] for c in tools.calls if "-frames:v" in c] == want, (mode, tools.calls)
 
         # no_plan_says_no_poster: a render without --plan or --poster-at says loudly that it wrote no poster.
         tools, said = FakeTools(), io.StringIO()
