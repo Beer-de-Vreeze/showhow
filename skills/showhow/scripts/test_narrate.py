@@ -1,0 +1,166 @@
+"""Self-check for the narration module. Run:
+  uv run --project <skill-dir>/scripts python <skill-dir>/scripts/test_narrate.py
+
+Needs ffmpeg and ffprobe on PATH: the one-take split runs real silence detection on a generated take.
+No test calls ElevenLabs or spends credits; the client is a fake and transcription is faked.
+"""
+
+import contextlib
+import io
+import json
+import math
+import re
+import struct
+import tempfile
+import wave
+from pathlib import Path
+
+import narrate
+
+RATE = 16000
+GAP = 1.5  # the pause between scenes in the fake take, as a break marker gives
+LEAD, TAIL = 0.2, 0.4
+
+
+class FakeVoice:
+    """Stands in for ElevenLabs: records each text and writes a take of tones, one per scene, with GAP silence between."""
+
+    def __init__(self, lengths: list[float]):
+        self.lengths, self.texts, self.words = lengths, [], []
+
+    def take(self, text: str, voice: str, model: str, dest: Path) -> None:
+        self.texts.append(text)
+        frames, t = [], 0.0
+
+        def add(secs: float, tone: bool) -> None:
+            frames.extend(int(8000 * math.sin(2 * math.pi * 440 * i / RATE)) if tone else 0 for i in range(round(secs * RATE)))
+
+        add(LEAD, False)
+        t = LEAD
+        for k, length in enumerate(self.lengths):
+            # Two words per scene; a fake transcript of the take reports them.
+            self.words += [{"text": f"w{k}a", "start": round(t, 3), "end": round(t + length / 2 - 0.05, 3)},
+                           {"text": f"w{k}b", "start": round(t + length / 2, 3), "end": round(t + length, 3)}]
+            add(length, True)
+            t += length
+            if k < len(self.lengths) - 1:
+                add(GAP, False)
+                t += GAP
+        add(TAIL, False)
+        with wave.open(str(dest), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(RATE)
+            w.writeframes(struct.pack(f"<{len(frames)}h", *frames))
+
+
+class TakeRunner:
+    """Runs ffmpeg and ffprobe for real and fakes `hyperframes transcribe` from the fake voice's word times."""
+
+    def __init__(self, voice: FakeVoice):
+        self.voice, self.calls = voice, []
+
+    def __call__(self, cmd: list[str]) -> tuple[int, str]:
+        self.calls.append(cmd)
+        if "transcribe" in cmd:
+            out = Path(cmd[cmd.index("-d") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "transcript.json").write_text(json.dumps(self.voice.words), encoding="utf-8")
+            return 0, ""
+        return narrate.run_cli(cmd)
+
+
+class FakeKokoro:
+    """Stands in for the HyperFrames CLI and ffprobe: tts writes the clip, ffprobe answers its length (default 2s)."""
+
+    def __init__(self, lengths: dict[str, float]):
+        self.lengths, self.calls = lengths, []
+
+    def __call__(self, cmd: list[str]) -> tuple[int, str]:
+        self.calls.append(cmd)
+        if "tts" in cmd:
+            Path(cmd[cmd.index("--output") + 1]).write_bytes(b"wav")
+        elif "transcribe" in cmd:
+            (Path(cmd[cmd.index("-d") + 1]) / "transcript.json").write_text("[]", encoding="utf-8")
+        elif "ffprobe" in Path(cmd[0]).name:
+            return 0, f"{self.lengths.get(Path(cmd[-1]).name, 2.0)}\n"
+        return 0, ""
+
+
+def plan_text(scenes: list[tuple[float, str, str | None]], tts: str = "kokoro") -> str:
+    audio = "- tts: elevenlabs\n- voice: v1\n- model: eleven_multilingual_v2\n- sent-to: the script is sent to ElevenLabs\n" if tts == "elevenlabs" else "- tts: kokoro\n"
+    body = "".join(f"### Scene {i} - s{i} - {secs:g}s\nNarration: {said}\n" + (f"Spoken: {spoken}\n" if spoken else "") + "Visual: card\n\n"
+                   for i, (secs, said, spoken) in enumerate(scenes, 1))
+    return f"## Mode\nexplainer\n\n## Source\ncodebase\n\n## Audio\n{audio}\n## Storyboard\n\n{body}"
+
+
+def duration(path: Path) -> float:
+    return float(narrate.run_cli(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)])[1])
+
+
+def setup(root: Path, name: str, text: str) -> tuple[Path, Path, Path]:
+    d = root / name
+    d.mkdir()
+    plan = d / "showhow-plan.md"
+    plan.write_text(text, encoding="utf-8")
+    return plan, d / "voice", d / "work"
+
+
+def main() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+
+        # one_take_split: one ElevenLabs take with 5 pause gaps comes back as 6 clips in plan order with the fake's lengths.
+        lengths = [2.0, 3.1, 1.4, 2.6, 4.0, 1.2]
+        plan, out, work = setup(root, "take", plan_text([(9, f"Scene {i} line.", None) for i in range(6)], "elevenlabs"))
+        voice = FakeVoice(lengths)
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=TakeRunner(voice), client=voice)
+        assert len(voice.texts) == 1, voice.texts
+        clips = sorted(out.glob("scene-*.wav"))
+        assert [c.name for c in clips] == [f"scene-{i:02d}.wav" for i in range(1, 7)], clips
+        got = [duration(c) for c in clips]
+        assert all(abs(g - want) < 0.15 for g, want in zip(got, lengths)), got
+
+        # kokoro_per_scene: kokoro calls the existing tts command once per voiced scene, in plan order, one clip each.
+        plan, out, work = setup(root, "kokoro", plan_text([(4, "First line.", None), (5, "Second line.", None), (3, "Third line.", None)]))
+        tools = FakeKokoro({})
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=tools)
+        tts = [c for c in tools.calls if "tts" in c]
+        assert [(c[c.index("tts") + 1], Path(c[c.index("--output") + 1]).name) for c in tts] == \
+            [("First line.", "scene-01.wav"), ("Second line.", "scene-02.wav"), ("Third line.", "scene-03.wav")], tts
+        assert all(c[c.index("--voice") + 1] == "af_heart" for c in tts), tts
+
+        # scene_lengthened: a 7s scene whose clip is 7.4s rises to clip + hold (0.8s) = 8.2s in the plan; a scene with room keeps its length.
+        plan, out, work = setup(root, "long", plan_text([(7, "A long line.", None), (5, "Short.", None)]))
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=FakeKokoro({"scene-01.wav": 7.4}))
+        heads = re.findall(r"^### Scene .*$", plan.read_text(encoding="utf-8"), re.M)
+        assert heads == ["### Scene 1 - s1 - 8.2s", "### Scene 2 - s2 - 5s"], heads
+
+        # spoken_form: the voice gets the scene's "Spoken:" form, the caption text keeps the figures.
+        plan, out, work = setup(root, "spoken", plan_text([(9, "Cleanup frees 6.7 gigabytes.", "Cleanup frees six point seven gigabytes.")], "elevenlabs"))
+        voice = FakeVoice([2.5])
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=TakeRunner(voice), client=voice)
+        assert "six point seven" in voice.texts[0] and "6.7" not in voice.texts[0], voice.texts
+        report = json.loads((work / "narration.json").read_text(encoding="utf-8"))
+        assert report[0]["caption"] == "Cleanup frees 6.7 gigabytes.", report
+
+        # setup_stop: elevenlabs with no ELEVENLABS_API_KEY and no connector take stops naming the env var, before any call.
+        plan, out, work = setup(root, "nokey", plan_text([(5, "A line.", None)], "elevenlabs"))
+        tools = FakeKokoro({})
+        try:
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=tools, env={})
+        except SystemExit as e:
+            assert e.code != 0 and "ELEVENLABS_API_KEY" in str(e), e
+        else:
+            raise AssertionError("expected a setup stop")
+        assert tools.calls == [], tools.calls
+
+    print("ok")
+
+
+if __name__ == "__main__":
+    main()

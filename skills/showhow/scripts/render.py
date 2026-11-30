@@ -82,7 +82,8 @@ def run_cli(cmd: list[str]) -> tuple[int, str]:
 
 
 # The render is what ships, so it runs a pinned Hyperframes; keep in step with $Hyperframes in install.ps1.
-# shortcut: the agent's own `npx hyperframes check/snapshot/tts` calls still take npm's cached or latest
+# narrate.py's tts and transcribe use it too.
+# shortcut: the agent's own `npx hyperframes check/snapshot` calls still take npm's cached or latest
 # version; pin those too (a package.json in the output folder) if a version mismatch ever shows up.
 HYPERFRAMES = "hyperframes@0.9.85"
 
