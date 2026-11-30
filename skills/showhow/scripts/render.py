@@ -8,7 +8,7 @@ tail on failure.
 
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/render.py \
       <output-dir>/composition <output-dir>/<video-name>.mp4 --work <output-dir>/work --plan <output-dir>/showhow-plan.md \
-      [--stills] [--no-teaser] [--format <names>] [--poster-at <s>] [--no-fast-capture] [--no-loudnorm] [-- --docker --quality high]
+      [--stills] [--no-teaser] [--lang en,nl] [--format <names>] [--poster-at <s>] [--no-fast-capture] [--no-loudnorm] [-- --docker --quality high]
 
 --plan: the formats come from the plan (parse_plan in plan_gates.py; a plan that does not parse renders
 nothing). One format renders the composition as is to <video-name>.mp4 (its own size; log in <work>/render.log).
@@ -28,7 +28,8 @@ Settled moment of a scene: 0.1s after its last caption cue ends (captions.srt ne
 one still per teaser scene, 0.3s before its end (the teaser has no captions), to <work>/preview/teaser/<format>/scene-NN.png.
 
 Poster: after loudnorm each mp4 gets <same name>.jpg, its own frame at the settled moment of the first scene
-that holds without voice (no caption on screen; scene 1's, with a warning, when every scene talks to its end),
+that holds without voice (no caption of any scene on screen); when every scene talks to its end, scene 1 just before its
+first caption (frame 0 when that caption starts at once), with a WARNING,
 baked in as frame 0. --poster-at <s> picks another moment; when every mp4 is newer than every composition file,
 it only re-takes and re-bakes the poster, with no render. Without --plan or --poster-at there is no poster (it says so).
 
@@ -38,6 +39,12 @@ loudnormed, with its poster at frame 0 like the promo master. --no-teaser skips 
 
 --format: overrides the plan's formats, renders resized copies and always suffixes the name, so re-running one
 failed format lands next to the others. Without --plan and --format the composition renders as is.
+
+--lang en,nl: one render set per language; the formats multiply by the languages (2 languages x 2 formats with a teaser = 8 renders). Output
+names carry the language, <video-name>-<lang>-<format>.mp4 and <video-name>-<lang>-teaser-<format>.mp4, each language's work in
+<work>/<lang>/. The language of --plan (its "- languages:" line, en by default) renders the composition and plan as given; every other
+language L renders <composition>-L (and <composition>-L-teaser) from showhow-plan.L.md next to the plan, with captions.L.srt. A missing
+plan or composition stops the run naming it.
 
 --no-fast-capture: for compositions that tween layout (height, width, position,
 padding); fast drawelement capture drops those changes.
@@ -69,20 +76,24 @@ MEASURED = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
 
 
 def run_cli(cmd: list[str]) -> tuple[int, str]:
-    result = subprocess.run(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except FileNotFoundError as e:  # the tool is not installed: report it like a failed run
+        return 127, str(e)
     return result.returncode, result.stdout
 
 
 # The render is what ships, so it runs a pinned Hyperframes; keep in step with $Hyperframes in install.ps1.
-# shortcut: the agent's own `npx hyperframes check/snapshot/tts` calls still take npm's cached or latest
+# narrate.py's tts and transcribe use it too.
+# shortcut: the agent's own `npx hyperframes check/snapshot` calls still take npm's cached or latest
 # version; pin those too (a package.json in the output folder) if a version mismatch ever shows up.
 HYPERFRAMES = "hyperframes@0.9.85"
 
@@ -275,11 +286,15 @@ def render_formats(
 CUE = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)")
 
 
+def cue_times(srt_text: str) -> list[tuple[float, float]]:
+    return [(a[0] * 3600 + a[1] * 60 + a[2] + a[3] / 1000, a[4] * 3600 + a[5] * 60 + a[6] + a[7] / 1000)
+            for a in ([int(x) for x in m] for m in CUE.findall(srt_text))]
+
+
 def settled_times(scenes: list[dict], srt_text: str) -> list[float]:
     """Each scene's settled moment: 0.1s after its last caption cue ends (a cue belongs to the scene it starts in),
     at most 0.1s before the scene ends; 0.3s before the end for a scene without a cue."""
-    cues = [(a[0] * 3600 + a[1] * 60 + a[2] + a[3] / 1000, a[4] * 3600 + a[5] * 60 + a[6] + a[7] / 1000)
-            for a in ([int(x) for x in m] for m in CUE.findall(srt_text))]
+    cues = cue_times(srt_text)
     times = []
     for s in scenes:
         start, end = s["start"], s["start"] + s["secs"]
@@ -293,12 +308,13 @@ CLEAR = 0.3  # a poster moment this far before its scene's end has no caption an
 
 def poster_time(scenes: list[dict], srt_text: str) -> tuple[float, bool]:
     """The settled moment of the first scene that holds without voice (its last cue ends by CLEAR + 0.1s before the
-    scene does, or it has no cue), and True; scene 1's settled moment and False when every scene talks to its end."""
-    times = settled_times(scenes, srt_text)
-    for s, t in zip(scenes, times):
-        if t <= s["start"] + s["secs"] - CLEAR + 1e-6:
+    scene does, or it has no cue, and no cue of any scene is on screen then), and True. When every scene talks to its
+    end: a caption-free frame, scene 1 0.1s before its first cue (frame 0 when that cue starts within 0.1s), and False."""
+    cues = cue_times(srt_text)
+    for s, t in zip(scenes, settled_times(scenes, srt_text)):
+        if t <= s["start"] + s["secs"] - CLEAR + 1e-6 and not any(a <= t <= b + 0.05 for a, b in cues):
             return t, True
-    return times[0], False
+    return round(max(0.0, min((a for a, _ in cues), default=0.0) - 0.1), 2), False
 
 
 def rendered_after(composition: Path, mp4s: list[Path]) -> bool:
@@ -367,12 +383,29 @@ def parse(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment; promo: 0)")
     p.add_argument("--no-fast-capture", action="store_true")
     p.add_argument("--no-teaser", action="store_true", help="a promo's or update's teaser is not rendered")
+    p.add_argument("--lang", help="a comma list of language codes (en,nl): one render set per language, named <video-name>-<lang>-<format>.mp4")
     p.add_argument("--no-loudnorm", action="store_true", help="skip loudness normalisation")
     return p.parse_args(ours), extra
 
 
 def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, str]] = run_cli) -> None:
     a, extra = parse(sys.argv[1:] if argv is None else argv)
+    if not a.lang:
+        return render_one(a, extra, run)
+    if not a.plan:
+        raise SystemExit("--lang needs --plan: each language renders from its own plan")
+    source = parse_plan(a.plan.read_text(encoding="utf-8"))["audio"]["languages"][0]
+    for lang in [l.strip().lower() for l in a.lang.split(",") if l.strip()]:
+        one = argparse.Namespace(**{**vars(a), "output": a.output.with_name(f"{a.output.stem}-{lang}{a.output.suffix}"), "work": a.work / lang})
+        if lang != source:  # the source language is the composition and plan as given
+            one.composition = a.composition.with_name(f"{a.composition.name}-{lang}")
+            one.plan = a.plan.with_name(f"{a.plan.stem}.{lang}{a.plan.suffix}")
+            if not one.plan.is_file() or not one.composition.is_dir():
+                raise SystemExit(f"--lang {lang}: needs {one.plan} and {one.composition} (step-3-compose.md, one plan and composition per language)")
+        render_one(one, extra, run)
+
+
+def render_one(a: argparse.Namespace, extra: list[str], run: Callable[[list[str]], tuple[int, str]]) -> None:
     plan = parse_plan(a.plan.read_text(encoding="utf-8")) if a.plan else None
     if plan and plan["errors"]:
         raise SystemExit(f"{a.plan} does not parse (P-parse); fix it before rendering:\n" + "\n".join(plan["errors"]))
@@ -383,7 +416,8 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
     if plan and poster_at is None and plan["mode"] == "promo":
         poster_at = 0.0  # promo: the product is the thumbnail, so frame 0 stays the poster
     if plan and (a.stills or poster_at is None):
-        srt = a.plan.parent / "captions.srt"
+        per_lang = re.fullmatch(r"showhow-plan(\.[a-z]{2,3})\.md", a.plan.name)  # showhow-plan.nl.md -> captions.nl.srt
+        srt = a.plan.parent / (f"captions{per_lang[1]}.srt" if per_lang else "captions.srt")
         if not srt.is_file():
             raise SystemExit(f"no captions.srt next to {a.plan}: the settled moments come from it. Write it first (step-4-deliver.md), or pass --poster-at.")
         times = settled_times(plan["scenes"], srt.read_text(encoding="utf-8"))
@@ -392,8 +426,9 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
         if poster_at is None:
             poster_at, clear = poster_time(plan["scenes"], srt.read_text(encoding="utf-8"))
             if not clear:
-                print(f"poster at {poster_at:g}s may show a caption: every scene is voiced to its end. Pass --poster-at, or make "
-                      "a caption-hidden poster (step-4-deliver.md, \"Pick the poster frame\").")
+                print(f"WARNING: every scene is voiced to its end, so no settled moment is free of captions; the poster falls back to "
+                      f"{poster_at:g}s, scene 1 before its first caption. Look at it: pass --poster-at <s>, or make a caption-hidden "
+                      "poster (step-4-deliver.md, \"Pick the poster frame\").")
 
     teaser = bool(plan and has_teaser(plan) and not a.no_teaser)
     # One format from the plan (or no plan) renders the composition as is; --format always renders resized copies.

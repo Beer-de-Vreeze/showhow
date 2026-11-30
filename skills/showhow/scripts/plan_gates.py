@@ -18,22 +18,26 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   source   codebase | general: where screens and facts come from (## Source, required; None when missing, unknown or
            still the "[codebase / general]" placeholder)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
+  direction  the "## Style" section's "- Direction:" phrase ("" when absent or still the "[...]" placeholder)
   formats  format names in FORMATS order: a FORMATS_MODES plan's filled "## Formats" (a placeholder, empty or n/a one
            counts as absent; howto ignores it), else the one "## Format: <name> - WxH", else landscape, vertical,
            square for an explainer, landscape, feed, vertical for a promo and ["landscape"] otherwise
-  scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, visual, params};
+  scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, spoken, visual, params};
            start is the sum of the durations before it (seconds), line is the heading's line number,
-           counter is (k, of) or None (a quick-tip numbers its action scenes itself)
+           counter is (k, of) or None (a quick-tip numbers its action scenes itself), spoken is the optional
+           "Spoken:" form the voice reads instead of the narration ("" when absent; captions keep the narration)
   script   the "## Narration script" section text
   product, proof, cta, partner, teaser   the text of the "## Product", "## Proof", "## CTA", "## Partner" and "## Teaser"
            sections ("" when absent); has_teaser(plan) says whether a promo or update has a teaser to render
+  audio    the "## Audio" section as {tts, voice, model, music_model, music, track, sfx, languages, sent_to}; absent means the free
+           defaults: kokoro, bundled, bundled, ["en"]
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
 P-parse:  the modes removed in 3.0.0 are refused with their replacement: "## Mode general" (--mode howto --source
           general) and "## Mode promo-general" (--mode promo --source general); a written "## Teaser" in a howto or
           explainer is refused (teasers are for TEASER_MODES); the "## Source" line is codebase or general; every scene
           heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
-          line (no markup, each once per scene), a Counter reads as "Step 1 of 4" or none, a Preset is a known
+          line (no markup, each once per scene), a Counter reads as "Step 1 of 4" (or in the plan's language, "Stap 1 van 4") or none, a Preset is a known
           style and a format line names a known format.
 P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
           (howto 1-8 steps, update 2-5 changes).
@@ -41,7 +45,7 @@ P-action: each step does one thing; catches the usual joins in its Action line: 
           arrows, and "and click/press/select/type/open/choose/drag".
 P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the whole video stays
           under the hard limit (HARD_LIMIT: howto 180s, quick-tip 60s, update 120s).
-P-end:    a howto, whatever its source, ends on a "Now try it" scene, not a recap; a credits outro
+P-end:    a howto, whatever its source, ends on a "Now try it" scene (its name in the plan's language: TRY), not a recap; a credits outro
           after it is fine; quick-tip ends on the result.
 P-teaser: (update, only with a written "## Teaser" section; without it, or with "none", no verdict) the lines
           ("- <master scene> - <N>s: <line>") are the hook (first scene), one change (a scene with a Change counter)
@@ -51,6 +55,8 @@ P-described: every number and **bold label** in a scene's optional "On screen:" 
           scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
           and on outro, credit or end-card scenes (their credit line is not narrated).
+P-need:   (every mode) in a plan whose languages are not just en: no "[NEED" marker left in the scenes' action,
+          on-screen, narration and spoken text; a UI label with no localized string or doc stays "[NEED: ...]" until supplied.
 Explainer mode (no counters, so no P-steps or P-action; P-time has no step minimum):
 P-need:   no "[NEED" marker left in the narration (scenes or the "## Narration script" section).
 P-visual: every voiced scene has exactly one "Visual:" from VISUALS; parallax only on the first scene.
@@ -76,8 +82,14 @@ P-partner: only with a "## Partner" section (partner:, products:, status: only w
           has the trademark line and "Used with permission from <partner>" (Microsoft: "trademarks of the Microsoft group of
           companies") and no "Not affiliated."; a "<partner> partner" or "Solutions Partner" claim needs a "status:" line.
 P-words:  runs for every promo, whatever its style. P-described runs as in every mode.
-P-render: with --chapters, the rendered steps match the plan's count and each lasts the minimum; in explainer
+P-render: with --chapters, the rendered steps (chapters titled "Step N", "Change N" or the language's word: STEP_WORD,
+          CHANGE_WORD) match the plan's count and each lasts the minimum; in explainer
           mode there is one chapter per "### " section of the narration script (2-4 when it has none).
+P-audio:  the "## Audio" section ("- key: value" lines: tts, voice, model, music-model, music, track, sfx, languages, sent-to; a plan
+          without it passes on the free defaults): tts is kokoro or elevenlabs, music bundled, elevenlabs or suno, sfx
+          bundled or elevenlabs; a language other than en with kokoro fails naming "--tts elevenlabs"; tts elevenlabs needs a
+          model id, music elevenlabs a music-model id; any elevenlabs use needs the sent-to line (the script goes to ElevenLabs); music suno with no track
+          file yet reports "waiting for the Suno track" (not a pass; the run stops until the file is in the work folder).
 Exit code 1 when a gate fails.
 """
 
@@ -98,15 +110,26 @@ STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style work
 # The one list; it applies to the styles in P_WORD_STYLES and to every promo.
 BANNED_WORDS = ("seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge", "next-level")
 P_WORD_STYLES = ("hype",)
+TTS_ENGINES = ("kokoro", "elevenlabs")
+MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
+SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
 FORMATS_MODES = ("explainer", "promo", "update")  # the types that may list several formats under "## Formats"
 TEASER_MODES = ("promo", "update")  # the types that may have a "## Teaser"
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
-FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
+FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
 MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no steps
 HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
+# Counters ("Step 1 of 4", "Stap 1 van 4") and P-render's chapter titles ("Step 2: ...", "Wijziging 1: ...") in a
+# translated plan's words (en, nl, de, fr, es, it, pt); a new language is one word in each.
+STEP_WORD = r"step|stap|schritt|[ée]tape|paso|passo"
+CHANGE_WORD = r"change|wijziging|änderung|modification|cambio|modifica"
+OF_WORD = r"of|van|von|sur|de|di"
+# P-end: "Now try it" as a translated plan names it (en try, nl probeer, de probier, fr essayez/essaie, es prueba,
+# it/sv prova, pt experimente/tente); a new language is one word here.
+TRY = re.compile(r"\b(try|probeer|probier|essa[iy]|pru[eé]b|prova|experimente|tente)", re.I)
 PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 # The visual menu for explainer scenes; a new type is one entry here and one row in references/explainer.md.
 VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d")
@@ -172,7 +195,7 @@ def parse_plan(text: str) -> dict:
     for sc in scenes:
         f = sc.pop("fields")
         counter = f.get("Counter", "")
-        c = re.match(r"(?:(?:Step|Change)\s+)?(\d+)\s+of\s+(\d+)", counter.lstrip("[*`\" "), re.I)
+        c = re.match(rf"(?:(?:{STEP_WORD}|{CHANGE_WORD})\s+)?(\d+)\s+(?:{OF_WORD})\s+(\d+)", counter.lstrip("[*`\" "), re.I)
         if counter and not c and counter.strip("[]*`\" ").lower() not in ("none", "-", "n/a"):
             errors.append(f"line {sc['line']}: can't read the Counter of scene {sc['n']} ({counter!r}); write 'Step 1 of 4' or none")
         sc.update({
@@ -181,11 +204,13 @@ def parse_plan(text: str) -> dict:
             "action": f.get("Action", ""),
             "on_screen": f.get("On screen", ""),
             "narration": f.get("Narration", ""),
+            "spoken": f.get("Spoken", ""),
             "visual": f.get("Visual", "").strip("[]*` ").lower(),
             "params": f.get("Params", "").strip("`"),
             "source": f.get("Source", "").strip("[]*` ").lower(),
             "highlight": f.get("Highlight", "").strip("[]*` "),
             "transition": f.get("Transition", ""),
+            "audio": f.get("Audio", ""),
         })
         start += sc["secs"]
     if not scenes and not errors:
@@ -229,10 +254,21 @@ def parse_plan(text: str) -> dict:
     if mode not in TEASER_MODES and teaser_state(teaser) == "lines":
         errors.append("teasers are for promo and update; remove the '## Teaser' section")
 
+    kv = {k.lower().replace("-", "_"): v.strip().strip("`") for k, v in re.findall(r"^[-*]\s*([\w-]+):[ \t]*(.*)$", section(text, "Audio"), re.M)}
+    kv = {k: "" if v.startswith("[") else v for k, v in kv.items()}
+    # The voice line may say why the voice fits after the id ("<id> - calm and warm"); the id is its first word.
+    audio = {"tts": kv.get("tts") or "kokoro", "voice": (kv.get("voice", "").split() or [""])[0], "model": kv.get("model", ""),
+             "music_model": kv.get("music_model", ""),
+             "music": kv.get("music") or "bundled", "track": kv.get("track", ""), "sfx": kv.get("sfx") or "bundled",
+             "languages": [l.strip().lower() for l in (kv.get("languages") or "en").split(",") if l.strip()],
+             "sent_to": kv.get("sent_to", "")}
+
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    return {"mode": mode, "source": src, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
+    direction = re.search(r"^[-*]\s*Direction:[ \t]*([^\[\n].*)$", section(text, "Style"), re.M)
+    return {"mode": mode, "source": src, "style": style, "direction": direction[1].strip() if direction else "",
+            "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
-            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser}
+            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser, "audio": audio}
 
 
 def section(text: str, name: str) -> str:
@@ -294,8 +330,13 @@ def body_scenes(scenes: list[dict]) -> list[dict]:
     return [sc for sc in scenes if not re.search(r"outro|credit|end card", sc["name"], re.I)] or scenes
 
 
+def filled(value: str) -> bool:
+    """A field with content: not empty, none, - or n/a (an outro's "Narration: none" is unvoiced)."""
+    return value.strip("[]*` ").lower() not in ("", "none", "-", "n/a")
+
+
 def has_action(scene: dict) -> bool:
-    return bool(scene["action"]) and scene["action"].strip("[]*` ").lower() not in ("none", "-", "n/a")
+    return filled(scene["action"])
 
 
 def step_scenes(plan: dict) -> list[dict]:
@@ -314,7 +355,31 @@ def check_words(plan: dict) -> list[tuple[str, bool, str]]:
 
 def check_plan(plan: dict) -> list[tuple[str, bool, str]]:
     results = check_mode(plan)
-    return results if plan["errors"] else results + check_words(plan)
+    return results if plan["errors"] else results + check_words(plan) + [check_audio(plan["audio"])]
+
+
+def check_audio(audio: dict) -> tuple[str, bool, str]:
+    """P-audio: engine, model id, sources, languages and the sent-to line of the "## Audio" section."""
+    bad = []
+    for key, allowed in (("tts", TTS_ENGINES), ("music", MUSIC_SOURCES), ("sfx", SFX_SOURCES)):
+        if audio[key] not in allowed:
+            bad.append(f"{key} {audio[key]!r} is not one of {', '.join(allowed)}")
+    langs = audio["languages"]
+    if bad_langs := [l for l in langs if not re.fullmatch(r"[a-z]{2,3}", l)]:
+        bad.append(f"unknown language code {', '.join(bad_langs)} (two or three letters, e.g. en, nl)")
+    if audio["tts"] == "kokoro" and any(l != "en" for l in langs):
+        bad.append(f"Kokoro reads English only; languages {', '.join(langs)} need --tts elevenlabs")
+    if audio["tts"] == "elevenlabs" and not audio["model"]:
+        bad.append("tts elevenlabs needs an explicit model id (- model: ...)")
+    if audio["music"] == "elevenlabs" and not audio["music_model"]:
+        bad.append("music elevenlabs needs an explicit model id (- music-model: ...)")
+    if "elevenlabs" in (audio["tts"], audio["music"], audio["sfx"]) and not audio["sent_to"]:
+        bad.append("ElevenLabs is used but the sent-to line is missing (- sent-to: the script is sent to ElevenLabs)")
+    if bad:
+        return ("P-audio", False, "; ".join(bad))
+    if audio["music"] == "suno" and not audio["track"]:
+        return ("P-audio", False, "waiting for the Suno track: drop the file in the work folder's music folder and write it as '- track: <file>'")
+    return ("P-audio", True, f"tts {audio['tts']}, music {audio['music']}, sfx {audio['sfx']}, languages {','.join(langs)}")
 
 
 def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
@@ -354,13 +419,25 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
 
     if mode == "howto":
         body = body_scenes(scenes)
-        ok = "try" in body[-1]["name"].lower()
+        ok = bool(TRY.search(body[-1]["name"]))
         results.append(("P-end", ok, f"last scene is {body[-1]['name']!r}" + ("" if ok else "; end on 'Now try it' with a concrete example, not a recap")))
 
     if has_teaser(plan):
         product = plan["product"].splitlines()[0].strip("[]*` ") if plan["product"] else ""
         results.append(check_teaser(plan, product, "hook change get", update_role(scenes), ("hook", "change")))
-    return results + check_described(scenes)
+    return results + check_need(plan, []) + check_described(scenes)
+
+
+def check_need(plan: dict, own: list[str]) -> list[tuple[str, bool, str]]:
+    """P-need over the mode's own text, plus every scene's action, on-screen, narration and spoken text in a plan whose
+    languages are not just en (a translated plan has no label left to look up); no verdict when there is nothing to check."""
+    texts = list(own)
+    if plan["audio"]["languages"] != ["en"]:
+        texts += [f"{s['action']} {s['on_screen']} {s['narration']} {s['spoken']}" for s in plan["scenes"]]
+    if not texts:
+        return []
+    needs = list(dict.fromkeys(re.findall(r"\[NEED[^\]]*\]?", " ".join(texts))))
+    return [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
 
 
 def check_described(scenes: list[dict]) -> list[tuple[str, bool, str]]:
@@ -373,8 +450,7 @@ def check_described(scenes: list[dict]) -> list[tuple[str, bool, str]]:
 
 def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
     scenes = plan["scenes"]
-    needs = re.findall(r"\[NEED[^\]]*\]?", plan["script"] + " " + " ".join(s["narration"] for s in scenes))
-    results = [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
+    results = check_need(plan, [plan["script"], *(s["narration"] for s in scenes)])
 
     bad = []
     for s in scenes:
@@ -410,8 +486,7 @@ def role(scene: dict) -> str:
 def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
     scenes = plan["scenes"]
     texts = [s["narration"] + " " + s["on_screen"] for s in scenes]
-    needs = re.findall(r"\[NEED[^\]]*\]?", " ".join([plan["script"], plan["cta"], plan["proof"], plan["teaser"], *texts]))
-    results = [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
+    results = check_need(plan, [plan["script"], plan["cta"], plan["proof"], plan["teaser"], *texts])
 
     roles = [role(s) for s in scenes]
     shape = " ".join(roles)
@@ -594,7 +669,7 @@ def check_render(plan: dict, chapters: list[tuple[str, float]]) -> tuple[str, bo
         sections = len(re.findall(r"^### ", plan["script"], re.M))
         ok = len(chapters) == sections if sections else 2 <= len(chapters) <= 4
         return ("P-render", ok, f"{len(chapters)} chapters vs " + (f"{sections} sections in the narration script" if sections else "2-4 sections expected"))
-    word = r"^change\s*\d+" if mode == "update" else r"^step\s*\d+"
+    word = rf"^(?:{CHANGE_WORD if mode == 'update' else STEP_WORD})\s*\d+"
     steps = [(t, d) for t, d in chapters if re.match(word, t, re.I)]
     planned = max((s["counter"][1] for s in step_scenes(plan)), default=0)
     short = [f"{t!r} {d:.0f}s" for t, d in steps if d < MIN_STEP[mode]]

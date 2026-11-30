@@ -82,6 +82,9 @@ A promo's teaser, or an update's with a `## Teaser` (`<output-dir>/composition-t
 `--plan` is optional for a one-format render, but without it (and without `--poster-at`) there is no poster; the wrapper says so.
 Each file is loudness-normalised and gets its poster (below) as soon as it renders.
 A failing format is named in the error and exits non-zero; the formats that rendered stay on disk, finished, so re-run only the failed one with `--format <name>` (it always writes `<video-name>-<name>.mp4`, next to the others).
+**Languages.** With `--lang en,nl`, add the flag: `render.py <output-dir>/composition <output-dir>/<video-name>.mp4 --work <output-dir>/work --plan <output-dir>/showhow-plan.md --lang en,nl`.
+The language of `--plan` renders `composition` as given; every other language L renders `composition-L` (and `composition-L-teaser`) from `showhow-plan.L.md`, with `captions.L.srt` next to it, and a missing file stops the run naming it.
+Outputs are `<video-name>-<lang>-<format>.mp4` (`<video-name>-<lang>.mp4` for one format) and `<video-name>-<lang>-teaser-<format>.mp4`, each language's logs in `work/<lang>/`.
 Run the video gates once per file the wrapper wrote; `captions.srt` and `chapters.txt` are the same for all.
 
 Flags after `--` go to `hyperframes render` unchanged.
@@ -140,13 +143,13 @@ For instructional videos the best poster is the **title card** (how-to: the goal
 Pick a settled moment: text fully in, not mid-transition, and no caption on screen (half a sentence under the title looks broken as a thumbnail).
 
 The render wrapper makes it: for each mp4 it writes `<same name>.jpg` from that file's own frame, so a vertical or square file gets its own layout.
-The moment is the settled moment (0.1 s after the last caption cue ends) of the first scene that holds without voice, so no caption is on screen; usually scene 1, the title.
+The moment is the settled moment (0.1 s after the last caption cue ends) of the first scene that holds without voice and has no caption from any scene on screen; usually scene 1, the title.
 Then it bakes the jpg in as frame 0, after the loudness pass (the bake copies the audio), replacing only the first frame's pixels; duration, frame count and audio stay the same.
 For another moment (the finished result with the title), run the same render command with `--poster-at <seconds>`: when the composition has not changed since the render, it only re-takes and re-bakes the poster, with no new render.
 Look at each jpg.
 
-When every scene is voiced to its end, the wrapper warns that the poster may show a caption.
-Then make a caption-free poster from a copy with the captions hidden, and bake it over frame 0 (from `<output-dir>`):
+When every scene is voiced to its end, the wrapper prints a WARNING and falls back to scene 1 just before its first caption (frame 0 when that caption starts at once), which may catch the title mid-entrance.
+Look at it; if it is weak, make a caption-free poster from a copy with the captions hidden, and bake it over frame 0 (from `<output-dir>`):
 
 ```bash
 cp -r composition work/poster
@@ -201,6 +204,8 @@ uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --
 A FAIL is fixed and re-rendered, never argued; quote both lines in the delivery report.
 Adapted from motionmaxxing's G2 and G3 (Apache-2.0); mid-video holds aren't gated, because showhow holds results on purpose.
 
+**Per language.** With `--lang`, write `captions.<lang>.srt` for every non-source language (the wrapper reads it next to `showhow-plan.<lang>.md`), and translate `chapters.txt`, `showhow.md` and `share-copy.md` into `chapters.<lang>.txt`, `showhow.<lang>.md` and `share-copy.<lang>.md` from that language's plan; keep product names and UI labels as the plan's localized labels.
+
 ## Write chapters.txt
 
 One line per scene group, starting at `00:00`, in the YouTube chapter format (also works as a table of contents in a description):
@@ -218,7 +223,7 @@ An update names its changes `Change N - <what changed>` (`00:12 Change 1 - Searc
 
 ## Write credits.txt
 
-Write it only when a bundled or Incompetech music track is used, an image or sound license asks for attribution, or a third-party app's screens are rebuilt (its trademark line).
+Write it only when a bundled or Incompetech music track is used (a Suno track needs no line), an image or sound license asks for attribution, or a third-party app's screens are rebuilt (its trademark line).
 One line per source (title, author, license, URL); `audio.md` and `general.md` give the exact lines.
 The same credits appear on the outro credit line (step-3-compose.md, "Credit line").
 
@@ -324,7 +329,7 @@ After this step, `<output-dir>/` should contain:
   composition/
   work/
   <video-name>.mp4
-  <video-name>.jpg
+  <video-name>.jpg     (with --lang: <video-name>-<lang>-<format>.mp4 and .jpg per language, plus for every non-source language showhow-plan.<lang>.md, composition-<lang>/, captions.<lang>.srt, chapters.<lang>.txt, showhow.<lang>.md, share-copy.<lang>.md)
   captions.srt
   chapters.txt
   showhow.md

@@ -3,47 +3,55 @@
 ## Generate the narration first (unless `--no-voice`)
 
 The voice sets the timing, so generate it before building scenes.
-Generate **one clip per scene**, so each scene's length comes from its own audio and a rewrite of one line doesn't shift the rest:
+`narrate.py` turns the plan's voiced scenes into **one clip per scene** for the plan's `tts` engine, so each scene's length comes from its own audio:
 
 ```bash
-mkdir -p <output-dir>/composition/assets/voice
-npx hyperframes tts "<scene 1 narration>" --voice <voice> --output <output-dir>/composition/assets/voice/scene-01.wav
-npx hyperframes tts "<scene 2 narration>" --voice <voice> --output <output-dir>/composition/assets/voice/scene-02.wav
-# ...one per scene with narration
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/narrate.py <output-dir>/showhow-plan.md \
+    --out <output-dir>/composition/assets/voice --work <output-dir>/work
 ```
 
-`<voice>` is the plan's voice (`--voice`, default `af_heart`; `npx hyperframes tts --list` shows them all); use the same voice for every scene.
-See `media-use` for current TTS options.
+It writes `assets/voice/scene-NN.wav`, the word times of each clip in `work/tx/words-NN.json`, and `work/narration.json` (each scene's clip length, scene length, caption text and spoken text).
+The voice reads a scene's `Spoken:` line when it has one, else its `Narration:`; captions and on-screen text keep the narration ("6.7" shown, "six point seven" spoken).
+Markdown emphasis (`**Save**`) is stripped from both: the voice never hears it and `narration.json`'s caption text has none.
+A scene whose narration is `none`, `-` or `n/a` (an outro or credit scene) is unvoiced: no clip, no take text, no lengthening.
+Write a `Spoken:` line for any figure, symbol or abbreviation a voice could misread: Kokoro read "6.7" as "six, seven".
 
-Then measure each clip:
+- **kokoro**: one `hyperframes tts` call per scene with the plan's voice (the `## Audio` `- voice:`, else the `## Style` `- Voice:`, else `af_heart`; `npx hyperframes tts --list` shows them all), then `hyperframes transcribe` per clip.
+- **elevenlabs**: one take for the whole narration with a pause marker between scenes (a 1.5s `<break>`, or `[long pause]` for the v3 and v4 models, which ignore breaks), so the voice keeps one tone; the take is transcribed once and split at the pauses (the longest silences, confirmed by the word times: no word may run through a whole pause; words whisper smears into a pause move to just after it, because the silence is measured).
+  With `ELEVENLABS_API_KEY` set, the SDK generates the take: add `--group elevenlabs` after `uv run`.
+  Without a key, generate the take with the session's ElevenLabs connector from the text `narrate.py <plan> --script` prints (the plan's voice and model id), save it in the work folder and pass it as `--take <file>`; `--script` refuses a Kokoro plan.
+  Pass `--elevenlabs-plan <tier>` so the take's `work/sources.md` line (model, voice id, tier, date) names the plan.
+  A re-run with the same text, voice and model reuses `work/take.mp3` (or the `--take` file's extension) and makes no call; change a line and it makes a new take.
+  With neither, `narrate.py` stops naming `ELEVENLABS_API_KEY`; never fall back to Kokoro, and never ask for the key in chat.
+  ElevenLabs reads about 10% slower than Kokoro (43.0s against 38.9s in the Copilot Insights run), so expect scenes to grow.
 
-```bash
-ffprobe -v error -show_entries format=duration -of csv=p=0 <output-dir>/composition/assets/voice/scene-01.wav
-```
-
-Set each scene's duration to `clip length + 0.5-1.0s` (longer after a step's result, shorter in `quick-tip`), and `clip length + about 2s` for a scene that ends a subtask (marked in the plan).
+Each scene's length must be at least its clip plus 0.8s (0.3s before the voice starts, 0.5s after it ends); `narrate.py` lengthens a shorter scene in `showhow-plan.md` and prints which, and never shortens one.
+After lengthening it re-runs the plan gates and exits non-zero naming any gate the longer scenes broke (P-time over the hard limit, say); trim words, never steps, and narrate again.
+Lengthen by hand where the plan asks for more: up to `clip length + 1.0s` after a step's result, and `clip length + about 2s` for a scene that ends a subtask (marked in the plan).
 Start each clip about 0.3s after its scene starts, so the voice doesn't collide with the transition.
 Each clip is an `<audio id="voice-NN" data-start data-duration data-track-index data-volume src>` in the composition; an `<audio>` without an `id` renders silent, and `check` fails it as `media_missing_id`.
-Update the scene durations in `showhow-plan.md` to the measured values.
 
-**Listen for mispronunciations** of product names and labels: transcribe the clips (see `media-use` / `npx hyperframes transcribe`) and compare with the script.
-`npx hyperframes transcribe` writes `transcript.json` into its project directory (`-d`; without it, 0.9.85 wrote it next to the audio, inside the composition) and overwrites it on every run, so point it at `work/tx` and rename it right after each clip:
-
-```bash
-mkdir -p <output-dir>/work/tx
-for n in 01 02 03; do
-  npx hyperframes transcribe <output-dir>/composition/assets/voice/scene-$n.wav -d <output-dir>/work/tx && mv <output-dir>/work/tx/transcript.json <output-dir>/work/tx/words-$n.json
-done
-```
-Fix by respelling in the TTS input only (e.g. "Azure" -> "Azhure"); captions keep the correct spelling.
+**Listen for mispronunciations** of product names and labels, for both engines: compare each `work/tx/words-NN.json` with the scene's narration.
+Fix by respelling in the scene's `Spoken:` line (e.g. "Azure" -> "Azhure") and run `narrate.py` again; captions keep the correct spelling.
 Kokoro inline IPA markup (`[word](/ipa/)`) does not work here: `npx hyperframes tts` feeds the text to kokoro-onnx, which reads the markup aloud as symbols (checked 2026-11-27 on the kokoro-onnx phonemizer, not through the CLI itself), so respelling is the only fix; revisit if Hyperframes moves to misaki.
 
-Narration is English; if the user asks for another language, check `npx hyperframes tts --list` for a matching voice, and if there is none, offer English narration with captions in their language.
+**Teaser (`--teaser`).** A promo's teaser, or an update's with a `## Teaser`, has its own short lines (`- <scene> - Ns: <line>`) and its own take, never cuts of the master's clips.
+Run `narrate.py <plan> --teaser --out <output-dir>/composition-teaser/assets/voice --work <output-dir>/work`; with the connector, `narrate.py <plan> --script --teaser` prints the teaser take's text, and `--take <file>` passes it back.
+It writes `assets/voice/teaser-NN.wav` (one per teaser line, in order), `work/tx/teaser-words-NN.json` and `work/narration-teaser.json`, splitting the take with the same cut logic as the master, and keeps the take as `work/teaser-take.*`, apart from the master's.
+It never edits the plan: a clip plus 0.8s longer than its line's seconds is printed, so shorten that line and narrate the teaser again.
+
+Kokoro narration is English only; any other language needs `--tts elevenlabs` (P-audio fails it otherwise).
+
+**Per language (`--lang`).** Run `narrate.py` once per language plan, with that plan and its own folders: `narrate.py <output-dir>/showhow-plan.nl.md --out <output-dir>/composition-nl/assets/voice --work <output-dir>/work/nl`.
+For a language other than `en` it passes `-e whisper -m small -l <code>` to `hyperframes transcribe` (a multilingual model; the CLI's default `small.en` is English only), taking the code from the plan's `- languages:` line.
+Build one composition per language: `composition/` is the source language, `composition-<lang>/` copies it with the translated text and that language's clips, and a teaser's is `composition-<lang>-teaser`.
+Caption timing, the brief and the checks run per composition.
+Check that the longer text fits its scene and the caption plate before rendering; re-time the plan, not the audio.
 
 ## Caption timing
 
 Captions show the script text, not the transcription.
-Get word timings by transcribing each narration clip (`npx hyperframes transcribe`, see `media-use`) and align the script's phrases to them.
+Get word timings from `work/tx/words-NN.json` (written by `narrate.py` from the generated audio) and align the script's phrases to them.
 If transcription is unavailable, spread each scene's phrases evenly across its clip duration.
 Split phrases so every cue keeps the "Captions match the voice" law in SKILL.md (line length, line count, reading time); Step 4's G-captions gate checks it.
 Kokoro speaks about 3 words a second, faster than that reading time, so one-line cues that follow the voice phrase by phrase come out too short: put two phrases in one two-line cue, and let a scene's last cue run on into the hold.

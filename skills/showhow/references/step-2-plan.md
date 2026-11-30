@@ -57,6 +57,17 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## House style
 [the `~/.showhow/verdicts.md` rules that apply to this video, and any skipped because a teaching law wins; "none" when the file doesn't exist (house-style.md)]
 
+## Audio
+- tts: [kokoro / elevenlabs]
+- voice: [ElevenLabs voice id, then " - " and why it fits the style ("Audio planning"); omit for Kokoro]
+- model: [ElevenLabs model id, required with elevenlabs]
+- music: [bundled / elevenlabs / suno]
+- music-model: [ElevenLabs music model id such as music_v2_5, required with music: elevenlabs]
+- track: [written by suno_music.py once the Suno track is in work/music: work/music/<file>]
+- sfx: [bundled / elevenlabs]
+- languages: [this plan's language code, en by default; the source plan may list the whole set for --lang, its own language first (en,nl); a showhow-plan.<lang>.md carries only its own code; any language but en needs elevenlabs]
+- sent-to: [required when ElevenLabs is used: "the script is sent to ElevenLabs"]
+
 ## Script source (explainer only)
 [pasted / drafted]
 
@@ -88,7 +99,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 [one line per master scene: "- Hook - 3s: <short narration line>"; scene names as in the storyboard; promo: hook, one benefit, CTA, `none` only when the user opts out; update: the hook scene, one change scene, the last scene (omit the section without --teaser)]
 
 ## Render count (promo only)
-[videos to render: formats x (1 master + 1 teaser); shown at stop 1]
+[videos to render: languages x formats x (1 master + 1 teaser); shown at stop 1]
 
 ## Fictional data substitutions
 - [real kind of data] -> [stand-in used on screen]
@@ -113,11 +124,12 @@ Highlight: [the exact element that gets the ring / spotlight / zoom, and when]
 Action: [cursor click / typing "value" / select option / drag, or none]
 Result: [what visibly changes after the action]
 Narration: [the lines for this scene]
+Spoken: [optional: the narration as the voice should say it, figures and symbols in words ("six point seven" for "6.7"); captions and on-screen text keep the Narration; omit when the narration reads aloud as written]
 Visual: [explainer only: exactly one type from the visual menu in `references/explainer.md` (`VISUALS` in plan_gates.py)]
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
 On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
-Audio: [click / typing / none; music level]
+Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
 Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 
 ### Scene 2 - [name] - 8s
@@ -131,6 +143,26 @@ Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 ## Written companion (draft)
 [Numbered steps in text form; becomes showhow.md in Step 4.]
 ```
+
+## Languages (`--lang`)
+
+`--lang en,nl` renders one set of videos per language, in every type and both sources.
+Each language has its own plan, gated as today (`plan_gates.py`):
+
+- The source language keeps `showhow-plan.md`; every other language gets `showhow-plan.<lang>.md` next to it (`showhow-plan.nl.md`), with its own `## Audio` and `- languages: <lang>` (its one code).
+  The source plan's `- languages:` may list the whole set, its own language first (`en,nl`): the scripts read the first code as the plan's language.
+  With one language only (`--lang nl`), that language is the source: `showhow-plan.md` with `- languages: nl`.
+- Counters, chapter titles and the "Now try it" scene name are written in the plan's language ("Stap 1 van 4", "Stap 1: Instellingen openen", "Probeer het nu"); the gates read them in en, nl, de, fr, es, it and pt (`STEP_WORD`, `CHANGE_WORD` and `TRY` in `plan_gates.py`).
+- Write the source plan first and get it through its gates, then translate it scene by scene: narration, `Spoken:`, captions, on-screen text, chapters, CTA, the written companion and the share copy.
+  Keep the structure, counters and timing; only the words change.
+- **UI labels** in a codebase source come from the product's localized strings (the project's i18n files or resource bundles); in a general source from the vendor's localized docs, cited in `## Sources`.
+  A label found in neither is `[NEED: <label> in <language>]` and fails P-need (every mode, for a plan whose languages are not just `en`) until the user supplies it; never translate a label yourself and present it as the product's.
+- Any language but `en` needs `--tts elevenlabs` with a multilingual model id: P-audio fails Kokoro for it.
+- **Longer narration.** Dutch (and German, French) run longer than English: plan its scenes with slack, and let `narrate.py` lengthen scenes from the real clips (it never shortens).
+  A howto or update whose translated plan breaks a time limit trims words, not steps.
+- **One script approval per language.** A promo and an explainer already stop for the script; a howto or update gain a script stop only when a language other than the source language is rendered: show each non-source language's script and wait for approval before narrating it.
+  The source-language run is unchanged.
+- The render count is languages x formats x (1 master + 1 teaser where there is one): `--lang en,nl` with 2 formats and a promo teaser is 8 renders.
 
 ## Scene structure per mode
 
@@ -212,6 +244,12 @@ If a step's narration needs more than ~15s, the step is too big; split it.
 ## Audio planning
 
 - **Voice** leads. Everything else sits under it.
+- **Kokoro voice**: the `## Style` `- Voice:` id (`af_heart` by default; `npx hyperframes tts --list` shows them); `narrate.py` uses it unless `## Audio` names a voice.
+- **ElevenLabs voice** (`tts: elevenlabs`): pick one that fits the style and the language before Stop 1.
+  List the account's voices with the session's ElevenLabs connector (its list-voices tool), or with the SDK when `ELEVENLABS_API_KEY` is set:
+  `uv run --project <skill-dir>/scripts --group elevenlabs python -c "import os; from elevenlabs.client import ElevenLabs; [print(v.voice_id, v.name, v.labels) for v in ElevenLabs(api_key=os.environ['ELEVENLABS_API_KEY']).voices.search().voices]"`.
+  Prefer premade or the user's own voices (Voice Library voices carry their own terms, `docs/research/suno-elevenlabs.md`).
+  Write it as `- voice: <id> - <why it fits>`, the id first (calm and warm for `friendly`, crisp and even for `clean`, brighter for `release` and `hype`), and name the pick at Stop 1.
 - **Music**: none by default for `clean`, `friendly` and `quick-tip`, except in `explainer` mode, where it is on (SKILL.md); a quiet bed with `--music` (see `audio.md` for levels). `release` plans music louder on the hook, bridges and outro, ducked under the voice, with strong cues picked for the hook, change cards and outro.
 - **SFX (howto)**: mainly for visible actions - a soft click on each click, soft key ticks on typing, one gentle accent on the final result.
 - **SFX (update)**: plan them around the demos - a soft hit on the hook reveal, card sounds as each change card arrives, a tick for each "New"/"Fixed" tag, a payoff on the outro (a bell is fine). Inside the UI demo, clicks and typing only.

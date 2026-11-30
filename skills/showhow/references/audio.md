@@ -5,7 +5,7 @@ All SFX are CC0 (Kenney.nl, public domain).
 In an instructional video the **voice leads**.
 Music and SFX support it and must never compete with it.
 Action-matched SFX are on by default unless the user passes `--no-sfx` or the assets are missing.
-**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to stay at least 20 dB below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release`, `explainer` and `promo`.
+**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to sit `DUCK_DB` below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release`, `explainer` and `promo`.
 `--music` turns the bed on for any style; `--no-music` turns it off for any style and wins over `--music`.
 Clicks and typing stay in every style: they mark actions, and sound tied to an action doesn't hurt learning the way a bed does.
 
@@ -16,13 +16,14 @@ Levels with narration:
 | Layer | Volume | Notes |
 |---|---|---|
 | Narration | 1.0 | One clip per scene, own track |
-| Music under voice | about 0.035 (20 dB below the voice, measured as below) | Duck to this whenever a narration clip plays (WCAG 1.4.7) |
+| Music under voice | about 0.035 (`DUCK_DB` below the voice, measured as below) | Duck to this whenever a narration clip plays (WCAG 1.4.7) |
 | Music with no voice (title, outro, `--no-voice`) | 0.25-0.35 | `release` goes to 0.35-0.4 on the hook, change-to-change bridges and outro |
 | SFX (clicks, typing) | 0.35-0.55 | Soft; they confirm an action, they don't announce it |
 | SFX accents in `release` (reveals, change cards, payoffs) | 0.55-0.8 | Between narration lines, or at most 0.5 under the voice |
 | Final result accent | 0.5-0.65 | One per video |
 
-Check the 20 dB rule with numbers, not the table: measure a voice clip and the track (`ffmpeg -i <file> -af ebur128 -f null -`, the last `I:`), then pick the bed volume `10 ^ ((voice - music - 20) / 20)`.
+`DUCK_DB` is 20 dB (WCAG 1.4.7) and has one home, `scripts/audio_common.py`; `suno_music.py` applies it to a generated bed.
+Check it with numbers, not the table: measure a voice clip and the track (`ffmpeg -i <file> -af ebur128 -f null -`, the last `I:`), then pick the bed volume `10 ^ ((voice - music - DUCK_DB) / 20)`.
 Measured 2026-11-27: Kokoro `af_heart` clips sit near -22 LUFS and the bundled tracks near -14 LUFS, so a bed under the voice needs about 0.035 (0.08-0.14, the old table value, leaves only 12-16 dB).
 
 ---
@@ -285,7 +286,7 @@ Also credit it in the video itself, so the credit travels with the file: the sho
 
 The bundled tracks are all upbeat business music; when none fits the video's mood, pick an Incompetech track (below).
 If Incompetech is unreachable or has nothing that fits, use the closest bundled track and say so.
-The order is always the bundled track, then Incompetech (CC BY); no generated music, because the common open generators ship non-commercial weights.
+The default order is the bundled track, then Incompetech (CC BY); no generated music unless the user opts in with `--music suno` or `--music elevenlabs` (below), because the common open generators ship non-commercial weights.
 
 ### Incompetech (Kevin MacLeod)
 
@@ -308,6 +309,66 @@ Then run the beat analysis on it like a custom track.
 
 If the video is longer than the track, loop it with a crossfade at a phrase boundary or fade it out under the last narration; never let it cut off abruptly.
 
+A generated bed (Suno or ElevenLabs) is asked for at the video's length plus `BED_EXTRA` (2s, `scripts/audio_common.py`), so the trim has room for its fade-out.
+
+### Suno (`--music suno`, opt-in)
+
+showhow never calls Suno: no MCP server, no wrapper, no download on the user's behalf.
+The user needs a Suno plan that allows commercial use (Pro or above) and makes the track on suno.com; see `docs/research/suno-elevenlabs.md` for terms and risks.
+The run stops after the narration while the plan's `- track:` is empty (P-audio reports "waiting for the Suno track"):
+
+```bash
+uv run --project <skill-dir>/scripts python <skill-dir>/scripts/suno_music.py <output-dir> [--suno-plan Pro] [--start <s>]
+```
+
+1. With no file in `<output-dir>/work/music/` it prints one copy-ready block: title, style (the plan's direction, instrumental, a steady BPM for the style), instrumental on, exclude styles, Variety off and a length of the video plus `BED_EXTRA`.
+   Show it as printed and wait for the user to say "done" after dropping the file.
+   Keep artist, client and product names out of the style, because Suno trains on submissions.
+2. A track shorter than the video, even from 0s, gets one request for a longer take (a longer length, or Extend).
+   Never loop it.
+3. Otherwise the script strips any cover-art stream and picks where the bed starts.
+   A Suno intro can be beatless, so it starts at the first strong beat when the rest still holds the video plus the tail.
+   When the beat grid starts too late for that, it starts at the latest point that still fits and keeps part of the intro (a 72s track with its grid at 19.88s, for a 56.4s video, starts near 14.6s).
+   `--start <s>` overrides the choice; the output names the start and why.
+   It then trims to the video length plus a short tail with a fade-out and writes `composition/assets/music/suno-bed.mp3`.
+   It writes `- track: work/music/<file>` into the plan's `## Audio`, so P-audio passes; a `- track:` path outside `work/music/` is refused.
+   It runs the cue analysis (`analyze_music_cues.py`, or `npx hyperframes beats` when that cannot run) and writes `work/music/music.json` with `start_offset`, `tempo` and `duck_volume`.
+   `duck_volume` is the rule above applied to the measured voice clips in `composition/assets/voice/`, so run it after the narration exists, or pass `--voice <clip.wav>`; use it as the bed's `data-volume` under narration.
+4. It appends one Suno line to `work/sources.md` (track, plan, date) and writes no music line to `credits.txt` or the outro credit line: the Terms need no credit.
+   Say in the delivery notes that Suno gives no copyright guarantee.
+
+### ElevenLabs Music and sound effects (`music: elevenlabs`, `sfx: elevenlabs`, opt-in)
+
+Both go through `elevenlabs_audio.py`, which uses the same client as narration (`scripts/elevenlabs_client.py`), so one `ELEVENLABS_API_KEY` or one connector covers voice, music and effects.
+Terms, plan checks and the credit each plan needs: `docs/research/suno-elevenlabs.md`.
+
+**Cost estimate.** Show it at Stop 1 for every paid part the plan uses (a howto or update with no script stop shows it before the first paid call), and wait for a yes before any paid call (API prices from `docs/research/suno-elevenlabs.md`, checked 2026-11-30):
+
+| Part | Price | Estimate |
+|---|---|---|
+| Narration (`tts: elevenlabs`) | $0.08 per 1,000 characters (Multilingual v2, v3, v4); $0.04 for Flash and Turbo | characters of `narrate.py <plan> --script` (about 900 for a 60s narration), per language |
+| Music (`music: elevenlabs`) | $0.15 per minute | the video's length plus `BED_EXTRA` |
+| Effects (`sfx: elevenlabs`) | $0.12 per minute | the seconds of each `elevenlabs_audio.py --prompts` clip |
+
+Self-serve plans spend credits at their own rate instead; say which applies.
+A re-run spends nothing for what was already made: the narration take and the bed are reused while their text, voice, model, prompt and length are unchanged, and an effect already in `--sfx-out` is kept.
+
+```bash
+uv run --project <skill-dir>/scripts --group elevenlabs python <skill-dir>/scripts/elevenlabs_audio.py <plan> \
+    --work <output-dir>/work --sfx-out <output-dir>/composition/assets/sfx/fetched --music --sfx [--elevenlabs-plan Creator]
+```
+
+1. Music: one instrumental bed (`force_instrumental`) of the video's length plus `BED_EXTRA`, composed with the plan's explicit `- music-model:` id (`music_v2_5`; never rely on a default, `music_v1` is removed 2027-01-31).
+   The script is not sent with it.
+   It lands raw as `work/music/elevenlabs-bed.mp3`; then run `suno_music.py <output-dir>`, which trims it, fades it out, finds the beat grid and the duck level exactly as for a Suno track and writes `composition/assets/music/elevenlabs-bed.mp3`.
+2. Effects: one clip per distinct sound prompt in the scenes' `Audio:` lines (`click`, or `whoosh, 2s`; `none` and `music ...` parts are skipped).
+   Seconds are clamped to the API's 0.1-30s, and a clip already in `--sfx-out` is not generated again, so a re-render makes no calls.
+   Treat them like fetched SFX: single accent, 0.35 or lower, listen first.
+3. Sources: one line per music bed or effect in `work/sources.md` (vendor, model, prompt, plan tier from `--elevenlabs-plan`, date); `narrate.py` writes the narration take's line (model, voice id, tier, date).
+   Paid ElevenLabs output needs no credit line, so no `Music:` line goes in `credits.txt` or on the outro.
+   The free plan needs "Music: created in collaboration with ElevenLabs" and has no downloads, so block it.
+4. Connector instead of a key: run with `--prompts` to list each clip's file name, prompt and seconds, generate them with the connector, then pass `--music-file <bed>` and `--sfx-dir <folder with those file names>`.
+
 ### In a composition
 
 After copying files (see Asset paths above), reference them with relative paths from `composition/`:
@@ -321,7 +382,7 @@ Never above 0.4 for music in an instructional video.
 
 ### Ducking under the voice
 
-Keep the music at its bed level and duck it to the measured level (about 0.035, 20 dB below the voice) for each narration clip (0.2s ramp down just before the clip, 0.4s ramp up after), using the best Hyperframes-supported way to automate volume.
+Keep the music at its bed level and duck it to the measured level (about 0.035, `DUCK_DB` below the voice) for each narration clip (0.2s ramp down just before the clip, 0.4s ramp up after), using the best Hyperframes-supported way to automate volume.
 If ducking isn't possible, keep the music at that level for the whole video.
 
 If the music file doesn't exist, skip it and notify the user after rendering.
