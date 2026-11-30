@@ -218,7 +218,7 @@ An update names its changes `Change N - <what changed>` (`00:12 Change 1 - Searc
 
 ## Write credits.txt
 
-Write it only when a bundled or Incompetech music track is used, an image or sound license asks for attribution, or a third-party app's screens are rebuilt (its trademark line).
+Write it only when a bundled or Incompetech music track is used (a Suno track needs no line), an image or sound license asks for attribution, or a third-party app's screens are rebuilt (its trademark line).
 One line per source (title, author, license, URL); `audio.md` and `general.md` give the exact lines.
 The same credits appear on the outro credit line (step-3-compose.md, "Credit line").
 
