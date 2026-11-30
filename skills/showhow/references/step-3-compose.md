@@ -150,7 +150,8 @@ Your composition is never edited.
 Lay each format out for its frame with per-format CSS, not by cropping.
 Put it in `index.html`, written against the root element's id (`#root[data-format="vertical"] .stage { ... }` for the usual `<div id="root" data-composition-id="main">`): HyperFrames scopes a sub-composition's CSS under its own `[data-composition-id]`, and `data-format` sits on the root outside that scope, so the same rule inside a scene file never applies.
 The root id in the selector also out-ranks the scoped scene rules.
-Use JS that reads the root's `data-format` only if CSS can't do it.
+Use JS only if CSS can't do it.
+A script in `index.html` can read the root's `data-format`; a scene script in `compositions/*.html` can't see the main root, so it reads its own root's `data-width` and `data-height` (sized per format by the wrapper) and picks the layout from the aspect ratio.
 To snapshot one format yourself, snapshot its copy in `work/formats/<format>/` (`render.py ... --stills` writes the copies and the preview stills).
 A 3D canvas is sized in pixels, so size it with `fitToRoot` (the root's `data-width` and `data-height`) or `getComputedStyle(el).width`, never `clientWidth` (it is 0 for a scene that starts later, which is hidden at build time, and gives a blank screen), and pass the result to `createStage`; widen `viewHeight` on narrow frames so the object fits (`references/3d-scenes.md`).
 Vertical: keep captions clear of the right-hand app rail (`check` warns `outside_safe_zone`): a caption box inset more on the right than the left, about 38px type.
