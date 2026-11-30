@@ -18,7 +18,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   source   codebase | general: where screens and facts come from (## Source, required; None when missing or unknown)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
-           (other modes ignore "## Formats"), else landscape, vertical, square for an explainer, landscape, feed,
+           (howto ignores "## Formats"), else landscape, vertical, square for an explainer, landscape, feed,
            vertical for a promo and ["landscape"] otherwise
   scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, visual, params};
            start is the sum of the durations before it (seconds), line is the heading's line number,
@@ -189,7 +189,7 @@ def parse_plan(text: str) -> dict:
     formats = list(FORMATS[:3]) if mode == "explainer" else ["landscape", "feed", "vertical"] if mode == "promo" else ["landscape"]
     # An explainer's or promo's "## Formats" wins over the single "## Format: <name> - WxH" line; other modes read only that line,
     # so a howto that keeps the template's "## Formats" section (filled, empty or n/a) still renders one format.
-    many = mode in ("explainer", "promo") and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
+    many = mode in ("explainer", "promo", "update") and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
     source = many or re.search(r"^## Format:(.*)$", text, re.M)
     if source:
         where = f"line {text.count(chr(10), 0, source.start()) + 1}"
@@ -213,10 +213,14 @@ def parse_plan(text: str) -> dict:
     else:
         errors.append(f"no '## Source' section; write one line, {' or '.join(SOURCES)}")
 
+    teaser = section(text, "Teaser")
+    if mode in ("howto", "explainer") and teaser and not teaser.startswith("[") and teaser.strip("`* ").lower() != "none":
+        errors.append("teasers are for promo and update; remove the '## Teaser' section")
+
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return {"mode": mode, "source": src, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
-            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": section(text, "Teaser")}
+            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser}
 
 
 def section(text: str, name: str) -> str:
@@ -233,8 +237,8 @@ def teaser_lines(teaser: str) -> list[re.Match | None]:
 
 
 def has_teaser(plan: dict) -> bool:
-    """A promo whose "## Teaser" section is there and is not the "none" opt-out; render.py renders and previews it."""
-    return plan["mode"] == "promo" and plan["teaser"].strip("[]*` ").lower() not in ("", "none")
+    """A promo or update whose "## Teaser" section is there and is not the "none" opt-out; render.py renders and previews it."""
+    return plan["mode"] in ("promo", "update") and plan["teaser"].strip("[]*` ").lower() not in ("", "none")
 
 
 def gate_mode(plan: dict) -> str:
@@ -323,6 +327,9 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
         ok = "try" in body[-1]["name"].lower()
         results.append(("P-end", ok, f"last scene is {body[-1]['name']!r}" + ("" if ok else "; end on 'Now try it' with a concrete example, not a recap")))
 
+    if has_teaser(plan):
+        product = plan["product"].splitlines()[0].strip("[]*` ") if plan["product"] else ""
+        results.append(check_teaser(plan, product, "hook change get", update_role(scenes), ("hook", "change")))
     return results + check_described(scenes)
 
 
@@ -401,22 +408,7 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
     if not plan["teaser"]:
         results.append(("P-teaser", False, "no ## Teaser section (write the hook, benefit and CTA lines, or none)"))
     elif has_teaser(plan):
-        lines = teaser_lines(plan["teaser"])
-        picks = [(m.group(1), float(m.group(2))) for m in lines if m]
-        names = {s["name"].lower() for s in scenes}
-        bad = ["can't read teaser line (write '- Hook - 3s: <line>')"] if not lines or not all(lines) else []
-        shape = " ".join(role({"name": n}) for n, _ in picks)
-        if not bad and shape != "hook benefit cta":
-            bad.append(f"teaser runs {shape}; want one hook, one benefit, the cta, in that order")
-        bad += [f"{n!r} is not a scene of the master" for n, _ in picks if n.lower() not in names]
-        # The teaser skips the Promise scene, so its hook or benefit line names the product.
-        said = " ".join(m.group(3) for m in lines if m and role({"name": m.group(1)}) in ("hook", "benefit")).lower()
-        if product and product.lower() not in said:
-            bad.append(f"no hook or benefit line of the teaser names {product!r}")
-        total = sum(t for _, t in picks)
-        if total > TEASER_MAX:
-            bad.append(f"teaser totals {total:.0f}s (limit {TEASER_MAX:.0f}s)")
-        results.append(("P-teaser", not bad, "; ".join(bad) or f"teaser {shape}, {total:.0f}s"))
+        results.append(check_teaser(plan, product, "hook benefit cta", lambda sc: role(sc), ("hook", "benefit")))
     else:
         results.append(("P-teaser", True, "no teaser (none)"))
 
@@ -432,6 +424,37 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
     if plan["partner"]:
         results.append(check_partner(plan, texts))
     return results
+
+
+def check_teaser(plan: dict, product: str, want: str, role_of, naming: tuple[str, ...]) -> tuple[str, bool, str]:
+    """P-teaser: the lines name master scenes, run in the order `want` (roles from role_of), total at most TEASER_MAX,
+    and a line of a `naming` role says the product (or, for an update, a version)."""
+    scenes = plan["scenes"]
+    lines = teaser_lines(plan["teaser"])
+    by_name = {s["name"].lower(): s for s in scenes}
+    picks = [(m.group(1), float(m.group(2)), m.group(3)) for m in lines if m]
+    bad = ["can't read teaser line (write '- Hook - 3s: <line>')"] if not lines or not all(lines) else []
+    shape = " ".join(role_of(by_name.get(n.lower()) or {"name": n}) for n, _, _ in picks)
+    if not bad and shape != want:
+        bad.append(f"teaser runs {shape}; want {want}, in that order")
+    bad += [f"{n!r} is not a scene of the master" for n, _, _ in picks if n.lower() not in by_name]
+    said = " ".join(t for n, _, t in picks if role_of(by_name.get(n.lower()) or {"name": n}) in naming).lower()
+    if plan["mode"] == "update":
+        if not (product and product.lower() in said) and not re.search(r"\d+\.\d+", said):
+            bad.append("no hook or change line of the teaser names the product or the version")
+    elif product and product.lower() not in said:  # The promo teaser skips the Promise scene, so its hook or benefit line names the product.
+        bad.append(f"no hook or benefit line of the teaser names {product!r}")
+    total = sum(t for _, t, _ in picks)
+    if total > TEASER_MAX:
+        bad.append(f"teaser totals {total:.0f}s (limit {TEASER_MAX:.0f}s)")
+    return ("P-teaser", not bad, "; ".join(bad) or f"teaser {shape}, {total:.0f}s")
+
+
+def update_role(scenes: list[dict]):
+    """A scene's role in an update teaser: the first scene is the hook, one with a Change counter a change, the last
+    non-credit scene "how to get it"."""
+    last = body_scenes(scenes)[-1]
+    return lambda sc: "hook" if sc is scenes[0] else "change" if sc.get("counter") else "get" if sc is last else "?"
 
 
 def check_partner(plan: dict, texts: list[str]) -> tuple[str, bool, str]:

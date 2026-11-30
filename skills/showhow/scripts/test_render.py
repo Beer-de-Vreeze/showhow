@@ -422,6 +422,28 @@ def plan_driven() -> None:
         mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
         assert len([c for c in tools.calls if "render" in c]) == 4
 
+        # an update plan with a teaser renders like a promo's: 4 renders (2 teaser), teaser stills, teaser poster at 0;
+        # one without a teaser renders the masters only.
+        upd = root / "update" / "showhow-plan.md"
+        upd.parent.mkdir()
+        upd_text = (plan_text("landscape, feed", [2, 3]).replace("explainer", "update", 1).replace("## Storyboard", "## Teaser\n- S1 - 2s: line 1\n- S2 - 3s: line 2\n\n## Storyboard"))
+        upd.write_text(upd_text, encoding="utf-8")
+        (upd.parent / "captions.srt").write_text(srt([(0.3, 1.5), (2.3, 4.0)]), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(upd.parent / "video.mp4"), "--work", str(root / "uwork"), "--plan", str(upd)], run=tools)
+        names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
+        assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
+        assert sorted((c[c.index("-ss") + 1], Path(c[-1]).name) for c in tools.calls if "-frames:v" in c and "-teaser-" in c[c.index("-i") + 1]) == [
+            ("0", "video-teaser-feed.jpg"), ("0", "video-teaser-landscape.jpg")]
+        tools = FakeTools()
+        mod.main([str(comp), str(upd.parent / "video.mp4"), "--work", str(root / "uwork"), "--plan", str(upd), "--stills"], run=tools)
+        for f in ("landscape", "feed"):
+            assert sorted(p.name for p in (root / "uwork" / "preview" / "teaser" / f).iterdir()) == ["scene-01.png", "scene-02.png"]
+        upd.write_text(upd_text.replace("## Teaser\n- S1 - 2s: line 1\n- S2 - 3s: line 2\n\n", ""), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(upd.parent / "video.mp4"), "--work", str(root / "uwork"), "--plan", str(upd)], run=tools)
+        assert len([c for c in tools.calls if "render" in c]) == 2
+
         # poster_at_overrides: --poster-at picks the poster moment (the mp4 is made older than the composition, so it renders).
         os.utime(root / "video-vertical.mp4", (1, 1))
         tools = FakeTools()

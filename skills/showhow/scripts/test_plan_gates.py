@@ -322,6 +322,26 @@ def main() -> None:
     ok, msg = pv(promo(teaser=TEASER.replace("AI Workbench answers", "You get answers")))["P-teaser"]
     assert not ok and "AI Workbench" in msg, msg
 
+    # update teaser (ticket #44): the hook scene, exactly one change scene and the last ("how to get it") scene, in that
+    # order, named by scene name, within TEASER_MAX, with a line naming the version (or the product).
+    UT = "- Hook - 3s: Release 2.4 is here.\n- Change 1 - 8s: Reports now export in one click.\n- How to get it - 3s: Update to get it.\n"
+
+    def update_t(teaser: str | None = UT) -> str:
+        scenes = (scene(1, "Hook", 10, narration="Release 2.4 is here.") + scene(2, "Change 1", 12, "Change 1 of 2", "click **A**")
+                  + scene(3, "Change 2", 12, "Change 2 of 2", "click **B**") + scene(4, "How to get it", 5))
+        return plan("update", scenes).replace("## Storyboard", (f"## Teaser\n{teaser}\n" if teaser is not None else "") + "## Storyboard")
+    assert pv(update_t())["P-teaser"][0], pv(update_t())["P-teaser"]  # worked example: 3 + 8 + 3 = 14s
+    assert not pv(update_t(UT.replace("- How", "- Change 2 - 2s: Two.\n- How")))["P-teaser"][0]  # two change scenes
+    ok, msg = pv(update_t(UT.replace("Change 1 - 8s", "Change 1 - 12s")))["P-teaser"]  # 18s
+    assert not ok and "18" in msg, msg
+    assert not pv(update_t("\n".join(UT.splitlines()[:2])))["P-teaser"][0]  # no last scene
+    assert "P-teaser" not in pv(update_t(None))
+    assert "P-teaser" not in pv(update_t("none"))
+    # howto and explainer never get a teaser: the section is a P-parse failure with the reason.
+    for t in (good, expl()):
+        ok, msg = pv(t.replace("## Storyboard", "## Teaser\n" + UT + "\n## Storyboard"))["P-parse"]
+        assert not ok and "teasers are for promo and update" in msg, msg
+
     # P-described runs for promo too.
     assert not pv(promo(Hook_on="Save **40** hours"))["P-described"][0]
 
