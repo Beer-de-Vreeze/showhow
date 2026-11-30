@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from typing import Callable, Protocol
 
-from plan_gates import parse_plan
+from plan_gates import filled, parse_plan, section
 from render import HYPERFRAMES, run_cli
 
 KEY = "ELEVENLABS_API_KEY"
@@ -121,8 +121,13 @@ def voice_for(take: Path | None, env, music: Path | None = None, sfx_dir: Path |
                      "Not falling back to Kokoro.")
 
 
+def plain(text: str) -> str:
+    """Text without markdown emphasis or code marks ("**Save**" -> "Save"); snake_case words keep their underscores."""
+    return re.sub(r"[*`]|(?<!\w)_+|_+(?!\w)", "", text)
+
+
 def spoken(sc: dict) -> str:
-    return sc.get("spoken") or sc["narration"]
+    return plain(sc.get("spoken") or sc["narration"])
 
 
 def marker(model: str) -> str:
@@ -196,10 +201,16 @@ def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, cli
         (work / "tx" / f"words-{n:02d}.json").write_text(json.dumps(mine, indent=1), encoding="utf-8")
 
 
-def kokoro(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run) -> None:
+def kokoro_voice(text: str, audio: dict) -> str:
+    """The ## Audio voice, else the ## Style "- Voice:" id (the template's Kokoro voice), else KOKORO_VOICE."""
+    style = re.search(r"^[-*]\s*Voice:\s*`?([\w-]+)", section(text, "Style"), re.M)  # a "[...]" placeholder has no id
+    return audio["voice"] or (style and style[1]) or KOKORO_VOICE
+
+
+def kokoro(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, voice: str = KOKORO_VOICE) -> None:
     for sc in scenes:
         clip = out / f"scene-{sc['n']:02d}.wav"
-        checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "tts", spoken(sc), "--voice", audio["voice"] or KOKORO_VOICE, "--output", str(clip)], f"tts scene {sc['n']}")
+        checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "tts", spoken(sc), "--voice", voice, "--output", str(clip)], f"tts scene {sc['n']}")
         words = transcribe(run, clip, work / "tx")
         (work / "tx" / f"words-{sc['n']:02d}.json").write_text(json.dumps(words, indent=1), encoding="utf-8")
 
@@ -223,8 +234,10 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
     plan = parse_plan(text)
     if plan["errors"]:
         raise SystemExit("the plan doesn't parse; run plan_gates.py first:\n" + "\n".join(plan["errors"]))
-    audio, scenes = plan["audio"], [sc for sc in plan["scenes"] if spoken(sc).strip()]
+    audio, scenes = plan["audio"], [sc for sc in plan["scenes"] if filled(spoken(sc))]
     if args.script:
+        if audio["tts"] != "elevenlabs":
+            raise SystemExit(f"--script prints the take text for --tts elevenlabs; this plan uses {audio['tts']}, which narrate.py voices scene by scene")
         print(script(scenes, audio["model"]))
         return
     args.out.mkdir(parents=True, exist_ok=True)
@@ -232,7 +245,7 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
     if audio["tts"] == "elevenlabs":
         eleven(scenes, audio, args.out, args.work, run, client or voice_for(args.take, os.environ if env is None else env))
     else:
-        kokoro(scenes, audio, args.out, args.work, run)
+        kokoro(scenes, audio, args.out, args.work, run, kokoro_voice(text, audio))
     lines, report = text.splitlines(keepends=True), []
     for sc in scenes:
         clip = args.out / f"scene-{sc['n']:02d}.wav"
@@ -242,7 +255,7 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
             secs = math.ceil((took + HOLD) * 10 - 1e-6) / 10
             # The heading is "### Scene N - name - Ns" (P-parse); only the seconds change.
             lines[sc["line"] - 1] = re.sub(r"\d+(?:\.\d+)?(?=[ \t]*s\s*$)", f"{secs:g}", lines[sc["line"] - 1])
-        report.append({"scene": sc["n"], "clip": clip.name, "length": round(took, 2), "secs": secs, "caption": sc["narration"], "spoken": spoken(sc)})
+        report.append({"scene": sc["n"], "clip": clip.name, "length": round(took, 2), "secs": secs, "caption": plain(sc["narration"]), "spoken": spoken(sc)})
         print(f"scene {sc['n']}: clip {took:.2f}s, scene {sc['secs']:g}s" + (f" -> {secs:g}s (lengthened in the plan)" if secs != sc["secs"] else ""))
     args.plan.write_text("".join(lines), encoding="utf-8")
     (args.work / "narration.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")

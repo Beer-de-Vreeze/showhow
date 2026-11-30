@@ -317,8 +317,13 @@ def body_scenes(scenes: list[dict]) -> list[dict]:
     return [sc for sc in scenes if not re.search(r"outro|credit|end card", sc["name"], re.I)] or scenes
 
 
+def filled(value: str) -> bool:
+    """A field with content: not empty, none, - or n/a (an outro's "Narration: none" is unvoiced)."""
+    return value.strip("[]*` ").lower() not in ("", "none", "-", "n/a")
+
+
 def has_action(scene: dict) -> bool:
-    return bool(scene["action"]) and scene["action"].strip("[]*` ").lower() not in ("none", "-", "n/a")
+    return filled(scene["action"])
 
 
 def step_scenes(plan: dict) -> list[dict]:

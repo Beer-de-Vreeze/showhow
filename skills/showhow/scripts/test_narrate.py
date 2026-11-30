@@ -87,12 +87,13 @@ class FakeKokoro:
         return 0, ""
 
 
-def plan_text(scenes: list[tuple[float, str, str | None]], tts: str = "kokoro", lang: str = "en") -> str:
-    audio = "- tts: elevenlabs\n- voice: v1\n- model: eleven_multilingual_v2\n- sent-to: the script is sent to ElevenLabs\n" if tts == "elevenlabs" else "- tts: kokoro\n"
+def plan_text(scenes: list[tuple[float, str, str | None]], tts: str = "kokoro", lang: str = "en", style: str = "", audio: str = "") -> str:
+    audio = ("- tts: elevenlabs\n- voice: v1\n- model: eleven_multilingual_v2\n- sent-to: the script is sent to ElevenLabs\n" if tts == "elevenlabs" else "- tts: kokoro\n") + audio
     audio += f"- languages: {lang}\n"
+    audio = (f"## Style\n{style}\n\n" if style else "") + "## Audio\n" + audio
     body = "".join(f"### Scene {i} - s{i} - {secs:g}s\nNarration: {said}\n" + (f"Spoken: {spoken}\n" if spoken else "") + "Visual: card\n\n"
                    for i, (secs, said, spoken) in enumerate(scenes, 1))
-    return f"## Mode\nexplainer\n\n## Source\ncodebase\n\n## Audio\n{audio}\n## Storyboard\n\n{body}"
+    return f"## Mode\nexplainer\n\n## Source\ncodebase\n\n{audio}\n## Storyboard\n\n{body}"
 
 
 def duration(path: Path) -> float:
@@ -164,6 +165,50 @@ def main() -> None:
         with contextlib.redirect_stdout(io.StringIO()):
             narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=runner, client=voice)
         assert all("-l" not in c and "-m" not in c for c in runner.calls if "transcribe" in c), runner.calls
+
+        # style_voice: a Kokoro plan reads the "## Style" "- Voice:" id (am_michael); an "## Audio" voice wins; af_heart only with neither.
+        plan, out, work = setup(root, "stylevoice", plan_text([(5, "A line.", None)], style="- Preset: clean\n- Voice: am_michael"))
+        tools = FakeKokoro({})
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=tools)
+        assert [c[c.index("--voice") + 1] for c in tools.calls if "tts" in c] == ["am_michael"], tools.calls
+        plan, out, work = setup(root, "audiovoice", plan_text([(5, "A line.", None)], style="- Voice: am_michael", audio="- voice: bf_emma\n"))
+        tools = FakeKokoro({})
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=tools)
+        assert [c[c.index("--voice") + 1] for c in tools.calls if "tts" in c] == ["bf_emma"], tools.calls
+
+        # unvoiced: a scene whose narration is "none", "-" or "n/a" (an outro) gets no clip, no take text and keeps its length.
+        plan, out, work = setup(root, "quiet", plan_text([(5, "First line.", None), (4, "none", None), (3, "-", None), (3, "n/a", None)]))
+        tools = FakeKokoro({})
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=tools)
+        assert [c[c.index("tts") + 1] for c in tools.calls if "tts" in c] == ["First line."], tools.calls
+        assert [r["scene"] for r in json.loads((work / "narration.json").read_text(encoding="utf-8"))] == [1]
+        plan, out, work = setup(root, "quiet11", plan_text([(9, "First line.", None), (9, "Second line.", None), (4, "none", None)], "elevenlabs"))
+        voice = FakeVoice([2.0, 2.0])
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=TakeRunner(voice), client=voice)
+        assert "none" not in voice.texts[0] and len(list(out.glob("scene-*.wav"))) == 2, (voice.texts, list(out.glob("*")))
+
+        # markdown: "**Save**" in a narration with no Spoken: line reaches the voice and the caption without the markup.
+        plan, out, work = setup(root, "md", plan_text([(5, "Click **Save** and `Done`.", None)]))
+        tools = FakeKokoro({})
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=tools)
+        assert [c[c.index("tts") + 1] for c in tools.calls if "tts" in c] == ["Click Save and Done."], tools.calls
+        report = json.loads((work / "narration.json").read_text(encoding="utf-8"))
+        assert report[0]["caption"] == report[0]["spoken"] == "Click Save and Done.", report
+
+        # script_kokoro: --script prints ElevenLabs take text; on a Kokoro plan it stops with a clear message instead.
+        plan, _, _ = setup(root, "kscript", plan_text([(5, "A line.", None), (5, "Another.", None)]))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                narrate.main([str(plan), "--script"])
+        except SystemExit as e:
+            assert "elevenlabs" in str(e) and "kokoro" in str(e), e
+        else:
+            raise AssertionError("expected --script to stop on a kokoro plan")
 
         # setup_stop: elevenlabs with no ELEVENLABS_API_KEY and no connector take stops naming the env var, before any call.
         plan, out, work = setup(root, "nokey", plan_text([(5, "A line.", None)], "elevenlabs"))
