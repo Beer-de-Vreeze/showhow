@@ -46,7 +46,7 @@ If a real brand value is rejected (`oklch()`, a space-separated `rgb()`), write 
 Make no video.
 
 **From a repo.**
-Follow `references/step-1-inspect.md`, "Always read" (styles, and icon and logo components), and its "What to skip" rule: the `:root` colours and fonts of the default theme, logos from shared components.
+Follow `references/step-1-inspect.md`, "Source: codebase" (styles, and icon and logo components), and its "What to skip" rule: the `:root` colours and fonts of the default theme, logos from shared components.
 Do not copy those rules here.
 
 **From a website.**

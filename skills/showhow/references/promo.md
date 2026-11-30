@@ -58,7 +58,7 @@ How each part persuades (`docs/research/promo-craft.md`):
 - **Promise:** product name plus what the buyer gets, one sentence.
 - **Benefit:** before, one action, after, on one real screen: the starting state, the one thing you do, and the result.
   It ends on one result (a number, a file, a state) that is both on screen and spoken.
-  Hold each real screen 5-7 seconds and enlarge or isolate the one control or result that matters (not on partner screens, see "Partner products").
+  Hold each real screen 5-7 seconds and push in on the one control or result that matters ("Motion and layout"; not on partner screens, see "Partner products").
   One job per benefit; two strong benefits beat three thin ones.
 - **Proof:** one sourced metric or a short quote that names a result, spoken, in 3-5 seconds; a logo never stands alone.
 - **CTA:** one action, said plainly, with the URL on screen.
@@ -69,6 +69,25 @@ How each part persuades (`docs/research/promo-craft.md`):
 - **Hype** changes pace, cuts and music energy, never the claims.
 
 Before Stop 1, check the script against these failure modes and fix any hit: a feature list instead of results, a logo-first intro, jargon the buyer would not say, a benefit with no visible result, more than one ask, a number without a source.
+
+## Motion and layout
+
+A promo shows off; it doesn't point.
+Before building any of this by hand, look it up in `references/motion-blocks.md` (block names, the search command and the layout menu).
+
+- **Layouts:** one layout per scene from the menu in `motion-blocks.md`, never the same one twice in a row, 5-7 different ones in a minute.
+  Plan it per scene: a hook in kinetic type (no screen), the promise as the device hero, a benefit with one number as a big-number scene, a change as a before-and-after, the CTA as a glimpse grid, the end card as a logo sting.
+- **Focus:** no highlight rings or boxes; those are how-to language.
+  Push in 1.5-2x on the region the voice names, eased and landing on a beat, with the rest of the screen dimmed or softly blurred.
+  The push-in lands on a real, readable region, never on an empty dimmed area.
+- **Numbers:** a figure the voice says counts up to its value with a small scale pop, ending when the word is spoken, drawn over the real screen's figure in its font.
+- **One 3D moment:** the promise's device hero may tilt up to about 12 degrees and settles flat before anything on it is read; once per video.
+- **Hook:** builds word by word on the beat and is fully readable by 3 seconds; frame 0 (the poster) shows the whole line.
+- **Transitions:** whip-pans or slides on the beat between benefit scenes (0.35-0.45 seconds, motion blur allowed); a wipe inside a before-and-after; never a flash or strobe (no more than three flashes in any second).
+- **Captions:** kinetic, in the brand's type, with the spoken word highlighted; still within the caption gate (G-captions), inside the safe zones and never over the focused region.
+- **Sound design:** a short whoosh under each push-in or whip, a riser into the CTA, a final hit for the logo sting; none masks a spoken word.
+- **End:** the logo builds on the final hit (under a second), then holds with the end-card lines.
+- **Partner screens** keep their own rule: no zoom or overlay on them (see "Partner products"); the motion happens around them.
 
 ## Proof and permission
 
@@ -84,7 +103,8 @@ When it is missing, write `[NEED: CTA]` in the plan's `## CTA` section and stop 
 
 ## Screen sources
 
-`promo` shows a product whose code is in this project, so its screens follow the "Show the real product" law in `SKILL.md`, in that order:
+With `--source codebase` (the product's code is in this project) the screens follow the "Show the real product" law in `SKILL.md`, in that order; with `--source general` they follow `references/general.md`.
+The codebase order:
 
 1. Render the project's own components with fictional data.
 2. Screenshot the running app with fictional data (dev server, never production), only when the components can't render on their own.
@@ -93,16 +113,12 @@ When it is missing, write `[NEED: CTA]` in the plan's `## CTA` section and stop 
 Fictional data replaces every client, customer, colleague and tenant name, and every real number, on screen and in the files the build reads; list each substitution in the plan.
 Never frames from existing product videos: they are low resolution and carry real names.
 
-## promo-general
+## Source
 
-`--mode promo-general` is the same promo for a product whose code is not here: a partner product, a product in another repo, or one with no code at all.
-Shape, copy, craft, teaser, approval stops and gates are the same as `promo`; only the screens differ, and they follow `references/general.md` for sourcing:
-
-1. Screenshots of the running test build with fictional data.
-2. Screenshots the user supplies.
-3. Screens rebuilt from the product's own how-to documents and exact copy.
-
-A partner product's screens also follow "Partner products" below.
+A promo takes `--source codebase|general` like every type.
+For a product whose code is not here (a partner product, a product in another repo, or one with no code at all), the screens follow `references/general.md` for sourcing.
+Shape, copy, craft, teaser, approval stops and gates are the same whatever the source.
+A partner product's screens also follow "Partner products" below, with either source.
 
 ## Style, formats and sound
 
@@ -153,5 +169,5 @@ P-partner checks the plan text; it runs only when the section exists.
 - Use the partner's name less prominently than your own brand, as an adjective before a noun, with the full product name.
 - Partner logos and badges come only from the brand kit, unmodified, with the full designation name ("Microsoft Solutions Partner for Security", never "Microsoft Solutions Partner" or "MSP").
 - A claim like "Microsoft partner" needs `status:` in the Partner section; without it the claim is cut.
-- Never the general-mode line "Not affiliated." for a partner product; the trademark and permission lines replace it.
+- Never the `--source general` line "Not affiliated." for a partner product; the trademark and permission lines replace it.
 - A reseller agreement may override the screenshot terms: check it, and record it in the Partner section.

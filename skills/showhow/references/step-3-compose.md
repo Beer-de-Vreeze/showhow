@@ -54,13 +54,15 @@ With `--no-voice`, time the captions by reading speed (about 0.35s per word, min
 
 ## Create the composition brief
 
+Effects, layouts, transitions and caption styles come from ready-made blocks first: `references/motion-blocks.md` lists them by job and says how to search and install more.
+
 Write `<output-dir>/composition-brief.md` before creating the composition.
 
 ```markdown
 # Hyperframes Composition Brief: [Title]
 
 ## Objective
-[howto: Teach [audience] how to [task] in [product]. / update: Show [audience] what's new in [product] [version]. / general: Teach [audience] how to [task or process], or explain [topic] point by point. / explainer: Explain [topic] to [audience].]
+[howto: Teach [audience] how to [task] in [product]. / update: Show [audience] what's new in [product] [version]. (with `--source general` the task or process may be outside the project) / explainer: Explain [topic] to [audience].]
 
 ## Output
 - Composition directory: `<output-dir>/composition/`
@@ -70,18 +72,18 @@ Write `<output-dir>/composition-brief.md` before creating the composition.
 - Duration: [sum of measured scene durations]
 
 ## Source Material
-- Project root: [path, or none for general and explainer]
-- Files the screens come from: [components, routes, style files; general: the screenshots of the real pages; explainer: none]
+- Project root: [path, or none for `--source general`]
+- Files the screens come from: [components, routes, style files; `--source general`: the screenshots of the real pages]
 - Product name and version: [...]
 - Exact UI labels used in the steps: [list]
 - Fictional data to show: [list from the plan]
-- Sources (general, explainer): `work/sources.md`, with each picture's license
+- Sources (`--source general`, explainer): `work/sources.md`, with each picture's license
 
 ## Teaching Direction
-- Mode: [howto / update / general / explainer]
+- Mode: [howto / update / explainer]; Source: [codebase / general]
 - Style preset and direction: [...]
 - Goal line: [...]
-- Step or change list: [numbered, one line each; general topic: the points; explainer: the sections, each with its sentence scenes and their `Visual:`]
+- Step or change list: [numbered, one line each; explainer: the sections, each with its sentence scenes and their `Visual:`]
 - Avoid:
   - Marketing language and invented claims
   - Abstract filler visuals where a real screen exists
@@ -103,7 +105,7 @@ Scene summary:
 2. [...]
 
 ## Teaching elements
-- Step counter: [position, format "Step 2 of 4" / "Change 2 of 3" / "Point 2 of 5"], same place in every step scene; none in a quick-tip or an explainer
+- Step counter: [position, format "Step 2 of 4" / "Change 2 of 3"], same place in every step scene; none in a quick-tip or an explainer
 - Highlight: [ring / spotlight / zoom], accent color [value], one target at a time; explainer: none, the scene's `Visual:` carries it
 - Cursor: [system-like arrow], smooth 0.5-0.8s moves, rests 0.2-0.3s on the target before it clicks, a quick press (the kit's `ripple`: a 2-frame squash, a 3-frame spring back), and the target answers (pressed state, menu opening) a frame after the press; explainer: none
 - Captions: [band position], within the "Captions match the voice" law in SKILL.md, high contrast plate, never over the highlight
@@ -122,7 +124,7 @@ Load `hyperframes` (the contract, `references/motion.md`, `references/format.md`
 Prefer native Hyperframes conventions over anything in `/showhow`.
 
 Requirements:
-- Every step is shown on the real product UI (rendered components, screenshots of the running app, or a faithful rebuild from the project's styles and copy); a general video uses the rebuilt screens and pictures from `work/sources.md`.
+- Every step is shown on the real product UI (rendered components, screenshots of the running app, or a faithful rebuild from the project's styles and copy); a `--source general` video uses the rebuilt screens and pictures from `work/sources.md`.
 - For every step: orient -> point (highlight + narration names the label) -> act (cursor/typing) -> result held until the narration ends.
 - Explainer: each sentence scene plays its one `Visual:` from the plan (`references/explainer.md`, Visual menu), its picture entering on the scene's first frame.
 - Within one screen, move between steps with camera moves (zoom/pan), not fades.
@@ -193,7 +195,8 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
    Give rings, ripples and the cursor `data-layout-ignore`.
    Ids must be unique across the whole video, so with more than one scene prefix them per scene (`#s2-cursor`, `#s2-count-1`) and pass `cursor: "#s2-cursor"` and `countPrefix: "#s2-count-"` to `showhowKit`.
    Keep the counter inside the 80% title-safe box.
-5. Call the kit after fonts load, then register the timeline:
+5. Call the kit after fonts load, then register the timeline.
+   In a scene file (`compositions/*.html`), pass the scene root by its composition id, `root: '[data-composition-id="<scene-id>"]'`: HyperFrames drops the scene root's `id` when it inlines the scene, so `#root` finds only the main root, or nothing, and the kit throws "not inside a positioned".
 
 ```html
 <div class="sh-counter"><span id="sh-count-1">Step 1 of 2</span><span id="sh-count-2">Step 2 of 2</span></div>
@@ -204,7 +207,7 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
   const tl = gsap.timeline({ paused: true });
   document.fonts.ready.then(() => {
     // defaults: cursor "#sh-cursor", countPrefix "#sh-count-", cursorStart [0, 0], tip [8, 5] (arrow tip offset)
-    const kit = showhowKit(tl, { root: "#root", cursorStart: [960, 900] });
+    const kit = showhowKit(tl, { root: '[data-composition-id="<scene-id>"]', cursorStart: [960, 900] });
     kit.move(0.8, "#btn-new");                    // arrives at 1.4s; call moves in time order
     kit.ring(1.4, "#btn-new", "#ring-01", 1.4);   // { pad, dy, fadeIn, fadeOut }
     kit.ripple(1.65, "#btn-new", "#ripple-01");   // rests 0.25s first; { dy, duration, press: true }: press = 2-frame squash, 3-frame spring back

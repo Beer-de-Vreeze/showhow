@@ -33,10 +33,13 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 # Showhow Plan: [Title]
 
 ## Mode
-[howto / update / general / explainer / promo / promo-general] - [task, topic, release and range, or product]
+[howto / update / explainer / promo] - [task, topic, release and range, or product]
+
+## Source
+[codebase / general]
 
 ## Goal
-[howto and general: "After this video you can ..." (or "... you know how ..." for a topic) / update: "What's new in [version]: ..."]
+[howto: "After this video you can ..." / update: "What's new in [version]: ..."]
 
 ## Audience
 [who, what they already know]
@@ -57,14 +60,14 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Script source (explainer only)
 [pasted / drafted]
 
-## Formats (explainer and promo only)
-[explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical (the default); one name renders only that format; other modes ignore this section]
+## Formats (explainer, promo and update only)
+[explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical (the default); one name renders only that format; an update may list formats (default landscape); howto ignores this section]
 
 ## Format: [landscape / vertical / square / feed] - [width]x[height]
-[howto, update and general: replace the placeholder with one format, e.g. "## Format: landscape - 1920x1080"; an explainer or promo uses "## Formats" above instead]
+[howto and update: replace the placeholder with one format, e.g. "## Format: landscape - 1920x1080"; an explainer or promo uses "## Formats" above instead]
 ## Target duration: [seconds, from the script word count]
 
-## Visual identity (from the project; general mode: from the preset)
+## Visual identity (from the project; `--source general`: from the preset)
 - Background / surface / text / muted / accent / border: [exact values]
 - Display font / body font: [names]
 - Theme: [theme id, e.g. `light`] - background [value], accent [value] (brand/default theme, not a fixture's)
@@ -81,8 +84,8 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Partner (promo only, partner products)
 [omit unless the product is a partner's: `- partner: <name>`, `- products: <exact product names>`, `- status: <designation with its solution area>` only when the user states it (references/promo.md, "Partner products")]
 
-## Teaser (promo only)
-[one line per master scene, in order hook, one benefit, CTA: "- Hook - 3s: <short narration line>"; scene names as in the storyboard; `none` only when the user opts out]
+## Teaser (promo; update with --teaser)
+[one line per master scene: "- Hook - 3s: <short narration line>"; scene names as in the storyboard; promo: hook, one benefit, CTA, `none` only when the user opts out; update: the hook scene, one change scene, the last scene (omit the section without --teaser)]
 
 ## Render count (promo only)
 [videos to render: formats x (1 master + 1 teaser); shown at stop 1]
@@ -90,8 +93,8 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Fictional data substitutions
 - [real kind of data] -> [stand-in used on screen]
 
-## Sources (outside steps and general mode only)
-- [step or point] - [URL, user file or screenshot], read [date]
+## Sources (outside steps and `--source general` only)
+- [step or section] - [URL, user file or screenshot], read [date]
 - Images: [file] - [author, license, URL]; attribution needed: [yes/no]
 
 ## Unverified
@@ -105,7 +108,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ### Scene 1 - [name] - 4s
 Source: [code / outside]
 Screen: [which real screen / component is shown, and its state]
-Counter: ["Step 1 of 4" (howto), "Change 1 of 3" (update), "Point 2 of 5" (general topic), or none; none in a quick-tip]
+Counter: ["Step 1 of 4" (howto), "Change 1 of 3" (update), or none; none in a quick-tip]
 Highlight: [the exact element that gets the ring / spotlight / zoom, and when]
 Action: [cursor click / typing "value" / select option / drag, or none]
 Result: [what visibly changes after the action]
@@ -160,6 +163,14 @@ The shape, copy and proof rules are in `references/promo.md`; P-shape, P-hook, P
 | Hook + title | The most visual change already moving with "What's new in [product] [version]" as on-screen text within 3s, then the change list as a preview. Must read with the sound off. | 3-5s |
 | Change 1..N | What is new (one line) -> where it lives (navigate there) -> show it in 1-2 actions -> why it matters. | 10-20s each |
 | How to get it | Update prompt, restart, or "it's already there". Plus where to learn more. | 3-5s |
+
+**Teaser (`--teaser`, opt-in):** an update video gets a short teaser only when asked.
+Write a `## Teaser` section with three lines, named by master scene name: the hook scene, exactly one change scene (the one with a Change counter) and the last non-credit scene ("how to get it"), in that order: `- Hook - 3s: <line>`.
+A hook or change line names the product or the version.
+P-teaser checks the order and the length (`TEASER_MAX` in `plan_gates.py`, the same limit as a promo's); an update without the section gets no P-teaser verdict.
+The render wrapper renders, previews (`--stills`) and posters it as it does a promo's teaser (`references/promo.md`, "Teaser"); `--no-teaser` skips it.
+Its poster is frame 0, so the hook has "What's new in [version]" on screen from frame 0 (a reveal on the strong cue can settle it, not bring it in); a title that rises in leaves an empty poster.
+A `## Teaser` in a howto or explainer plan fails P-parse: teasers are for promo and update.
 
 ## Showing the product
 

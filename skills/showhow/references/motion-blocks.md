@@ -1,0 +1,61 @@
+# Motion blocks
+
+Ready-made HyperFrames blocks for layouts, focus, numbers, transitions, captions and logos.
+Read this before hand-building any effect: most of what a promo or update needs already exists as editable source.
+The block library is the installed `hyperframes-registry` skill (next to this one, `../hyperframes-registry/SKILL.md`); read it for how items mount, take variables and pick up the theme.
+
+## Find and install
+
+Search by what the beat should do, in English, then install into the composition project:
+
+```
+npx hyperframes catalog --query "<what the beat should do>" --json
+npx hyperframes add <name> --json
+```
+
+- `add` prints the written files and the mount snippet; dependencies install first.
+- Narrow a search with `--type block|component` or `--tag <tag>`.
+- When nothing fits, say so before hand-building (the catalog prints a `report_gap` line).
+- After installing, set the block's colours and fonts from the video's theme or brand kit (`references/brand-kits.md`), never the block's defaults.
+
+## Blocks by job
+
+Names checked against the registry manifest on 2026-11-30; `catalog` is the source of truth when a name has moved.
+
+| Job | Blocks |
+|---|---|
+| Kinetic type (hook, word by word) | `kinetic-center-build`, `per-word-rise`, `headline-slam` |
+| Product reveal, the one 3D moment | `browser-device-stage`, `ui-3d-reveal`, `parallax-device-dive`, `gloss-sweep` |
+| Focus on a real screen region | `ui-focus-zoom`, `push-in`, `cursor-zoom-follow`, `vignette` |
+| Numbers | `count-up`, `mk-progress-stat`, `number-wheel` |
+| Before and after, change | `before-after-wipe`, `strikethrough-replace`, `comparison-split` |
+| Recap grid, CTA | `mk-placeholder-grid`, `grid-card-assemble`, `cta-close` |
+| Logo | `logo-sting`, `logo-brand-close` |
+| Transitions | `whip-pan-cut`, `whip-pan` (shader), `pull-back-reveal`, `spring-stack-shuffle`, `beat-accent` |
+| Captions | `caption-pill-karaoke`, `caption-editorial-emphasis`, `lt-clean-bar` |
+| Texture and ground | `grain-overlay`, `aurora-drift` |
+| Busy openers | `overwhelm-surround` |
+
+Wrong fit for showhow: `vfx-iphone-device` and `app-showcase` (phone models, fixed 15s).
+
+## Layout menu
+
+Each scene gets one layout; a promo never uses the same layout twice in a row, and a minute holds 5-7 different ones.
+The same layout is used for a scene in every format, recomposed for 16:9, 4:5 and 9:16 inside the safe zones.
+
+| Layout | What it is | Suits |
+|---|---|---|
+| L1 Full-bleed | The real screen fills the frame, a headline floats over a calm area | benefit |
+| L2 Split | Screen on one side, headline and figure on the other | benefit, proof |
+| L3 Big number | The figure fills the frame; a small real crop proves it | benefit with one number, proof |
+| L4 Device hero | The real screen in a browser frame, tilted in 3D, settling flat; product name large behind it | promise |
+| L5 Fan of cards | Several real screens fanning in as cards | promise, recap |
+| L6 Kinetic type | Type only, word by word, no screen | hook, a one-line claim |
+| L7 Before and after | Two states with a wipe between them; the figure counts from one to the other | change, adoption, update |
+| L8 Zoomed detail | A 2x crop of the region that matters, pushed in with the rest dimmed, a rail with the figures | benefit with two figures |
+| L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA |
+| L10 Logo sting | The logo builds on the final hit, then holds | end card |
+| L11 Pull-back | Start on a detail, pull back to the whole screen | benefit, reveal |
+| L12 Overwhelm | Many small fragments around the hook, then one clean answer | hook (alternative) |
+
+Research, examples and per-scene reasoning: `docs/research/promo-layouts.md` in the showhow repo.

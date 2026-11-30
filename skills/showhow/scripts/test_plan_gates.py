@@ -5,7 +5,7 @@
 import re
 from pathlib import Path
 
-from plan_gates import FIELDS, SCENE3D_KINDS, VISUALS, check_plan, check_render, parse_chapters, parse_plan
+from plan_gates import FIELDS, SCENE3D_KINDS, VISUALS, check_plan, check_render, has_teaser, parse_chapters, parse_plan
 
 SKILL = Path(__file__).resolve().parent.parent
 
@@ -15,8 +15,8 @@ def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "
     return f"### Scene {n} - {name} - {secs}s\nCounter: {counter}\nAction: {action}\nResult: x\n{extra}\n"
 
 
-def plan(mode: str, scenes: str, preset: str = "clean") -> str:
-    return f"# Showhow Plan: t\n\n## Mode\n{mode} - task\n\n## Style\n- Preset: {preset}\n\n## Storyboard\n\n{scenes}## Chapters\n00:00 x\n"
+def plan(mode: str, scenes: str, preset: str = "clean", source: str = "codebase") -> str:
+    return f"# Showhow Plan: t\n\n## Mode\n{mode} - task\n\n## Source\n{source}\n\n## Style\n- Preset: {preset}\n\n## Storyboard\n\n{scenes}## Chapters\n00:00 x\n"
 
 
 def verdicts(text: str) -> dict:
@@ -50,13 +50,30 @@ def main() -> None:
                + scene(3, "Export", 6, "2 of 2", "click **Export**") + scene(4, "Get it", 4), preset="release")
     assert verdicts(upd) == {"P-steps": True, "P-action": True, "P-time": False}, verdicts(upd)
 
-    # A credits outro after "Now try it" is fine; a general topic video (no actions) ends on its recap.
+    # A credits outro after "Now try it" is fine.
     outro = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**")
                  + scene(3, "Now try it", 4) + scene(4, "Outro", 3))
     assert verdicts(outro)["P-end"], check_plan(parse_plan(outro))
-    topic = plan("general", scene(1, "Outcome", 4) + scene(2, "Wire", 9, "Point 1 of 2") + scene(3, "Motor", 9, "2 of 2")
-                 + scene(4, "Recap", 5))
-    assert all(verdicts(topic).values()), check_plan(parse_plan(topic))
+    # general is no longer a mode (#42): the failure names the replacement.
+    gone = plan("general", scene(1, "Outcome", 4) + scene(2, "Open", 8, "Step 1 of 1", "click **Open**") + scene(3, "Now try it", 4))
+    name, ok, msg = check_plan(parse_plan(gone))[0]
+    assert name == "P-parse" and not ok and "--mode howto --source general" in msg, msg
+    # A former general task, rewritten as howto + Source general, passes the step gates.
+    former = plan("howto", scene(1, "Outcome", 4) + scene(2, "Wire", 8, "Step 1 of 2", "press **Start**")
+                  + scene(3, "Motor", 8, "Step 2 of 2", "press **Stop**") + scene(4, "Now try it", 4), source="general")
+    assert all(verdicts(former).values()), check_plan(parse_plan(former))
+    # No topic branch: a howto with no action scenes fails P-steps, whatever its source.
+    topic = plan("howto", scene(1, "Outcome", 4) + scene(2, "Wire", 9) + scene(3, "Motor", 9) + scene(4, "Recap", 5), source="general")
+    assert not verdicts(topic)["P-steps"], check_plan(parse_plan(topic))
+    # "Point 2 of 5" is no longer a readable counter.
+    pt = plan("howto", scene(1, "Outcome", 4) + scene(2, "Wire", 9, "Point 2 of 5", "press **Go**"), source="general")
+    name, ok, msg = check_plan(parse_plan(pt))[0]
+    assert name == "P-parse" and not ok and "Counter" in msg, msg
+    # quick-tip howto with Source general keeps the quick-tip limits (5s steps, 60s limit).
+    gtip = plan("howto", scene(1, "Tip", 5, "none", "press **Ctrl+K**") + scene(2, "Result", 3), preset="quick-tip", source="general")
+    assert all(verdicts(gtip).values()), check_plan(parse_plan(gtip))
+    long_tip = plan("howto", scene(1, "Tip", 70, "none", "press **Ctrl+K**") + scene(2, "Result", 3), preset="quick-tip", source="general")
+    assert not verdicts(long_tip)["P-time"], check_plan(parse_plan(long_tip))
 
     # Rendered chapters: the real connect-confluence chapters.txt (84.5s video).
     chapters = parse_chapters(
@@ -213,7 +230,7 @@ def main() -> None:
     pf = parse_plan(good_e + "## Formats\nfeed\n")
     assert pf["formats"] == ["feed"] and not pf["errors"], pf["errors"]
     assert check_plan(parse_plan(good_e + "## Formats\nportrait\n"))[0][0] == "P-parse"
-    # "## Formats" counts only in explainer mode: a howto that keeps the template's section, filled, empty or n/a,
+    # "## Formats" never counts in a howto: one that keeps the template's section, filled, empty or n/a,
     # renders its own "## Format:" line (review finding 1).
     def howto_with(section: str, line: str = "## Format: vertical - 1080x1920") -> dict:
         return parse_plan(good.replace("## Storyboard", f"{section}\n{line}\n\n## Storyboard"))
@@ -225,6 +242,16 @@ def main() -> None:
     assert len(p["errors"]) == 1 and "placeholder" in p["errors"][0], p["errors"]
     p = howto_with("", "## Format: landscape, vertical - 1920x1080")
     assert len(p["errors"]) == 1 and "one format" in p["errors"][0], p["errors"]
+    # An update reads "## Formats" only when it names formats: the template's placeholder, empty or n/a falls back to
+    # its "## Format:" line (or landscape without one), not every format named in the placeholder.
+    upd = plan("update", scene(1, "Hook", 10) + scene(2, "Change 1", 12, "Change 1 of 2", "click **A**") + scene(3, "Change 2", 12, "Change 2 of 2", "click **B**"))
+    placeholder = "## Formats (explainer, promo and update only)\n[explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical]\n"
+    for kept in (placeholder, "## Formats\nn/a\n", "## Formats\n\n"):
+        p = parse_plan(upd.replace("## Storyboard", f"{kept}\n## Format: vertical - 1080x1920\n\n## Storyboard"))
+        assert (p["formats"], p["errors"]) == (["vertical"], []), (kept, p["formats"], p["errors"])
+        p = parse_plan(upd.replace("## Storyboard", f"{kept}\n## Storyboard"))
+        assert (p["formats"], p["errors"]) == (["landscape"], []), (kept, p["formats"], p["errors"])
+    assert parse_plan(upd.replace("## Storyboard", "## Formats\nvertical, square\n\n## Storyboard"))["formats"] == ["vertical", "square"]
 
     # hype: an opt-in style that parses in every mode; P-words fails a banned hype word and names it.
     hype = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**", narration="Click Save to supercharge your inbox.")
@@ -252,12 +279,15 @@ def main() -> None:
     good_p = promo()
     assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
     assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
-    # promo-general: a product without a codebase here; same shape, gates and formats as promo.
+    # promo-general is gone: P-parse FAIL naming the replacement.
     gen_p = good_p.replace("## Mode\npromo -", "## Mode\npromo-general -")
-    assert parse_plan(gen_p)["mode"] == "promo-general"
-    assert pv(gen_p) == pv(good_p), pv(gen_p)
-    assert parse_plan(gen_p)["formats"] == ["landscape", "feed", "vertical"]
-    assert not pv(gen_p.replace("Line 4.", "Line 4 is seamless."))["P-words"][0]
+    ok, msg = pv(gen_p)["P-parse"]
+    assert not ok and "--mode promo --source general" in msg, (ok, msg)
+    # A promo with Source general gates exactly like one with Source codebase.
+    src_p = good_p.replace("## Source\ncodebase", "## Source\ngeneral")
+    assert parse_plan(src_p)["source"] == "general" and pv(src_p) == pv(good_p), pv(src_p)
+    assert parse_plan(src_p)["formats"] == ["landscape", "feed", "vertical"]
+    assert not pv(src_p.replace("Line 4.", "Line 4 is seamless."))["P-words"][0]
     assert parse_plan(good_p + "## Formats\nfeed\n")["formats"] == ["feed"]
     assert "outside 30-60s" not in pv(good_p)["P-time"][1]
     B = ("Benefit 1", 13), ("Benefit 2", 13)
@@ -302,6 +332,46 @@ def main() -> None:
     ok, msg = pv(promo(teaser=TEASER.replace("AI Workbench answers", "You get answers")))["P-teaser"]
     assert not ok and "AI Workbench" in msg, msg
 
+    # update teaser (ticket #44): the hook scene, exactly one change scene and the last ("how to get it") scene, in that
+    # order, named by scene name, within TEASER_MAX, with a line naming the version (or the product).
+    UT = "- Hook - 3s: Release 2.4 is here.\n- Change 1 - 8s: Reports now export in one click.\n- How to get it - 3s: Update to get it.\n"
+
+    def update_t(teaser: str | None = UT) -> str:
+        scenes = (scene(1, "Hook", 10, narration="Release 2.4 is here.") + scene(2, "Change 1", 12, "Change 1 of 2", "click **A**")
+                  + scene(3, "Change 2", 12, "Change 2 of 2", "click **B**") + scene(4, "How to get it", 5))
+        return plan("update", scenes).replace("## Storyboard", (f"## Teaser\n{teaser}\n" if teaser is not None else "") + "## Storyboard")
+    assert pv(update_t())["P-teaser"][0], pv(update_t())["P-teaser"]  # worked example: 3 + 8 + 3 = 14s
+    assert not pv(update_t(UT.replace("- How", "- Change 2 - 2s: Two.\n- How")))["P-teaser"][0]  # two change scenes
+    ok, msg = pv(update_t(UT.replace("Change 1 - 8s", "Change 1 - 12s")))["P-teaser"]  # 18s
+    assert not ok and "18" in msg, msg
+    assert not pv(update_t("\n".join(UT.splitlines()[:2])))["P-teaser"][0]  # no last scene
+    assert "P-teaser" not in pv(update_t(None))
+    assert "P-teaser" not in pv(update_t("none"))
+    # The template's bracketed Teaser placeholder is no teaser: no P-teaser verdict, nothing for render.py to render.
+    tmpl_teaser = '[one line per master scene: "- Hook - 3s: <short narration line>"]'
+    assert "P-teaser" not in pv(update_t(tmpl_teaser)) and not has_teaser(parse_plan(update_t(tmpl_teaser)))
+    # A promo that keeps the placeholder has not written its teaser.
+    assert not pv(promo(teaser=tmpl_teaser))["P-teaser"][0]
+    # A howto or explainer that keeps the placeholder is not refused.
+    assert "P-parse" not in pv(good.replace("## Storyboard", f"## Teaser\n{tmpl_teaser}\n\n## Storyboard"))
+    # When the last scene has a Change counter, it is still the "how to get it" scene.
+    def update_last_counted(teaser: str) -> str:
+        scenes = (scene(1, "Hook", 10, narration="Release 2.4 is here.") + scene(2, "Change 1", 12, "Change 1 of 2", "click **A**")
+                  + scene(3, "Change 2", 12, "Change 2 of 2", "click **B**"))
+        return plan("update", scenes).replace("## Storyboard", f"## Teaser\n{teaser}\n## Storyboard")
+    ok, msg = pv(update_last_counted("- Hook - 3s: Release 2.4 is here.\n- Change 1 - 8s: One click.\n- Change 2 - 3s: Update to get it.\n"))["P-teaser"]
+    assert ok, msg
+    # "Names the version" needs a version, not any decimal; the product name works too.
+    ok, msg = pv(update_t(UT.replace("Release 2.4 is here.", "It saves 6.5 hours.")))["P-teaser"]
+    assert not ok and "version" in msg, msg
+    for said in ("showhow 3.0", "Meet v2.4 today.", "2.4.0 lands today.", "Showhow3.0 is here."):
+        ok, msg = pv(update_t(UT.replace("Release 2.4 is here.", said)))["P-teaser"]
+        assert ok, (said, msg)
+    # howto and explainer never get a teaser: the section is a P-parse failure with the reason.
+    for t in (good, expl()):
+        ok, msg = pv(t.replace("## Storyboard", "## Teaser\n" + UT + "\n## Storyboard"))["P-parse"]
+        assert not ok and "teasers are for promo and update" in msg, msg
+
     # P-described runs for promo too.
     assert not pv(promo(Hook_on="Save **40** hours"))["P-described"][0]
 
@@ -318,6 +388,7 @@ def main() -> None:
                 + scene(6, "Outro", 4, on_screen=end))
         return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\nAI Workbench\n\n{sec}## Teaser\nnone\n\n## Storyboard")
     assert all(ok for ok, _ in pv(partner()).values()) and "P-partner" in pv(partner()), pv(partner())
+    assert pv(partner().replace("## Source\ncodebase", "## Source\ngeneral"))["P-partner"][0] is True
     assert "P-partner" not in pv(good_p)
     assert not pv(partner(hl="ring on **Save**"))["P-partner"][0]
     assert not pv(partner(tr="zoom-out"))["P-partner"][0]
@@ -327,12 +398,35 @@ def main() -> None:
     assert pv(partner(status="Microsoft Solutions Partner for Security", narr="We are a Microsoft partner."))["P-partner"][0]
     assert not pv(partner(end=ms_card + " Not affiliated."))["P-partner"][0]
 
-    # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
-    # exactly the fields the parser knows.
+    # ## Source (ticket #41): every type parses with both sources and returns it; missing or unknown is P-parse.
+    def typed(mode: str, source: str) -> str:
+        if mode == "howto":
+            return plan("howto", scene(1, "Outcome", 4) + scene(2, "Open", 8, "Step 1 of 1", "click **Open**") + scene(3, "Now try it", 4), source=source)
+        if mode == "update":
+            return plan("update", scene(1, "Hook", 10) + scene(2, "Change", 12, "Change 1 of 2", "click **A**") + scene(3, "Change", 12, "Change 2 of 2", "click **B**"), source=source)
+        return (expl() if mode == "explainer" else promo()).replace("## Source\ncodebase", f"## Source\n{source}")
+    for mode in ("howto", "update", "explainer", "promo"):
+        for src in ("codebase", "general"):
+            sp = parse_plan(typed(mode, src))
+            assert sp["source"] == src and not sp["errors"], (mode, src, sp["errors"])
+    name, ok, msg = check_plan(parse_plan(good.replace("## Source\ncodebase\n\n", "")))[0]
+    assert name == "P-parse" and not ok and "codebase" in msg and "general" in msg, msg
+    docs = good.replace("## Source\ncodebase", "## Source\ndocs")
+    name, ok, msg = check_plan(parse_plan(docs))[0]
+    line = docs.splitlines().index("## Source") + 2
+    assert name == "P-parse" and not ok and f"line {line}" in msg and "docs" in msg and "codebase" in msg and "general" in msg, msg
+
+    # The Source placeholder "[codebase / general]" is no Source.
+    name, ok, msg = check_plan(parse_plan(good.replace("## Source\ncodebase", "## Source\n[codebase / general]")))[0]
+    assert name == "P-parse" and not ok and "no '## Source' section" in msg, msg
+
+    # The template agents copy parses as shipped (its errors: the format and source placeholders still to fill in), and
+    # uses exactly the fields the parser knows.
     doc = (SKILL / "references" / "step-2-plan.md").read_text(encoding="utf-8")
     template = re.search(r"```markdown\n(.*?)```", doc, re.S).group(1)
     t = parse_plan(template)
-    assert len(t["errors"]) == 1 and "placeholder" in t["errors"][0] and len(t["scenes"]) == 2 and t["scenes"][0]["counter"] == (1, 4), t
+    assert len(t["errors"]) == 2 and "placeholder" in t["errors"][0] and "no '## Source' section" in t["errors"][1], t["errors"]
+    assert len(t["scenes"]) == 2 and t["scenes"][0]["counter"] == (1, 4), t
     assert [s["start"] for s in t["scenes"]] == [0.0, 4.0], t
     used = set(re.findall(r"^([A-Z][A-Za-z ]*):", template.split("## Storyboard")[1].split("## Chapters")[0], re.M))
     assert used == set(FIELDS), used ^ set(FIELDS)

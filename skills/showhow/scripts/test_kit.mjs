@@ -50,6 +50,19 @@ const [x, y, w, h] = kit.R("#btn", 6);
 if (x !== 4 || y !== 14 || w !== 112 || h !== 52) throw new Error(`R measured ${[x, y, w, h]}`);
 expectThrow(() => kit.ring(1, "#hidden", "#ring", 1), "has no size");
 expectThrow(() => kit.ring(1, "#orphan", "#ring", 1), "not inside a positioned");
+// A later scene's host is display:none at build time: R shows it for the measurement, then hides it again.
+{
+  const props = {};
+  const host = { nodeType: 1, parentElement: null, style: { getPropertyValue: (k) => props[k]?.[0] || "", getPropertyPriority: (k) => props[k]?.[1] || "",
+    setProperty: (k, v, pr) => { props[k] = v ? [v, pr] : undefined; } } };
+  globalThis.getComputedStyle = (n) => ({ display: n === host && !props.display ? "none" : "block" });
+  const late = node("#late", nodes["#root"]);
+  Object.assign(late, { nodeType: 1, parentElement: host });
+  Object.defineProperty(late, "offsetWidth", { get: () => (props.display ? 100 : 0) });
+  const r = kit.R("#late", 0);
+  if (r[2] !== 100) throw new Error(`R measured a hidden scene as ${r}`);
+  if (props.display) throw new Error("R left the hidden host shown");
+}
 expectThrow(() => kit.counter(1, 1), "must be 2 or more");
 expectThrow(() => kit.move(1, "#btn"), "no element #sh-cursor");
 kit.counter(2, 2);

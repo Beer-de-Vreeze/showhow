@@ -78,7 +78,7 @@ uv run --project <skill-dir>/scripts <skill-dir>/scripts/render.py <output-dir>/
 
 With one format, the wrapper renders the composition as is to `<video-name>.mp4` and logs to `work/render.log`.
 With several, it renders each from a resized copy in `work/formats/<format>/`, with its own `work/<format>/render.log`, to `<video-name>-landscape.mp4`, `-vertical.mp4`, `-square.mp4` and `-feed.mp4`.
-A promo's teaser (`<output-dir>/composition-teaser`) renders the same way, to `<video-name>-teaser-<format>.mp4` (`<video-name>-teaser.mp4` for one format), unless you pass `--no-teaser`; see `references/promo.md`.
+A promo's teaser, or an update's with a `## Teaser` (`<output-dir>/composition-teaser`), renders the same way, to `<video-name>-teaser-<format>.mp4` (`<video-name>-teaser.mp4` for one format), unless you pass `--no-teaser`; see `references/promo.md`.
 `--plan` is optional for a one-format render, but without it (and without `--poster-at`) there is no poster; the wrapper says so.
 Each file is loudness-normalised and gets its poster (below) as soon as it renders.
 A failing format is named in the error and exits non-zero; the formats that rendered stay on disk, finished, so re-run only the failed one with `--format <name>` (it always writes `<video-name>-<name>.mp4`, next to the others).
@@ -214,7 +214,7 @@ One line per scene group, starting at `00:00`, in the YouTube chapter format (al
 ```
 
 Use the measured scene start times from the render.
-An update names its changes `Change N - <what changed>` (`00:12 Change 1 - Search by invoice number`), and a general task video its steps `Step N` or `Point N`; `plan_gates.py --chapters` counts those titles.
+An update names its changes `Change N - <what changed>` (`00:12 Change 1 - Search by invoice number`), and a howto its steps `Step N`; `plan_gates.py --chapters` counts those titles.
 
 ## Write credits.txt
 

@@ -318,7 +318,7 @@ def main() -> None:
 
 
 def plan_text(formats: str | None, secs: list[float], mode: str = "explainer") -> str:
-    head = f"## Mode\n{mode}\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
+    head = f"## Mode\n{mode}\n\n## Source\ncodebase\n\n" + (f"## Formats\n{formats}\n\n" if formats else "## Format: landscape - 1920x1080\n\n")
     return head + "## Storyboard\n\n" + "".join(f"### Scene {i} - S{i} - {s}s\nNarration: line {i}\n\n" for i, s in enumerate(secs, 1))
 
 
@@ -416,11 +416,34 @@ def plan_driven() -> None:
         tools = FakeTools()
         mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan), "--no-teaser"], run=tools)
         assert len([c for c in tools.calls if "render" in c]) == 2
-        # promo-general renders its teaser like promo.
-        promo_plan.write_text(promo_plan.read_text(encoding="utf-8").replace("promo", "promo-general", 1), encoding="utf-8")
+        # a promo with Source general renders its teaser like one with Source codebase.
+        promo_plan.write_text(promo_plan.read_text(encoding="utf-8").replace("## Source\ncodebase", "## Source\ngeneral", 1), encoding="utf-8")
         tools = FakeTools()
         mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
-        assert len([c for c in tools.calls if "render" in c]) == 4
+        names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
+        assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
+
+        # an update plan with a teaser renders like a promo's: 4 renders (2 teaser), teaser stills, teaser poster at 0;
+        # one without a teaser renders the masters only.
+        upd = root / "update" / "showhow-plan.md"
+        upd.parent.mkdir()
+        upd_text = (plan_text("landscape, feed", [2, 3]).replace("explainer", "update", 1).replace("## Storyboard", "## Teaser\n- S1 - 2s: line 1\n- S2 - 3s: line 2\n\n## Storyboard"))
+        upd.write_text(upd_text, encoding="utf-8")
+        (upd.parent / "captions.srt").write_text(srt([(0.3, 1.5), (2.3, 4.0)]), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(upd.parent / "video.mp4"), "--work", str(root / "uwork"), "--plan", str(upd)], run=tools)
+        names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
+        assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
+        assert sorted((c[c.index("-ss") + 1], Path(c[-1]).name) for c in tools.calls if "-frames:v" in c and "-teaser-" in c[c.index("-i") + 1]) == [
+            ("0", "video-teaser-feed.jpg"), ("0", "video-teaser-landscape.jpg")]
+        tools = FakeTools()
+        mod.main([str(comp), str(upd.parent / "video.mp4"), "--work", str(root / "uwork"), "--plan", str(upd), "--stills"], run=tools)
+        for f in ("landscape", "feed"):
+            assert sorted(p.name for p in (root / "uwork" / "preview" / "teaser" / f).iterdir()) == ["scene-01.png", "scene-02.png"]
+        upd.write_text(upd_text.replace("## Teaser\n- S1 - 2s: line 1\n- S2 - 3s: line 2\n\n", ""), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(upd.parent / "video.mp4"), "--work", str(root / "uwork"), "--plan", str(upd)], run=tools)
+        assert len([c for c in tools.calls if "render" in c]) == 2
 
         # poster_at_overrides: --poster-at picks the poster moment (the mp4 is made older than the composition, so it renders).
         os.utime(root / "video-vertical.mp4", (1, 1))
@@ -476,7 +499,7 @@ def plan_driven() -> None:
 
         # promo_poster_at_zero: a promo plan bakes its poster from frame 0 (the product), with no captions.srt needed.
         # howto_poster_unchanged: a howto plan keeps today's rule (worked example above: scene 2's 4.1).
-        for mode, want in (("promo", ["0"]), ("promo-general", ["0"]), ("howto", ["4.1"])):
+        for mode, want in (("promo", ["0"]), ("howto", ["4.1"])):
             m = root / f"poster-{mode}"  # root / "promo" is the teaser case's folder
             m.mkdir()
             (m / "showhow-plan.md").write_text(plan_text(None, [2, 3], mode), encoding="utf-8")

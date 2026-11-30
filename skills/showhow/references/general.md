@@ -1,11 +1,15 @@
-# Outside steps and general mode
+# Source rule for `--source general`
+
+This file is the source rule for `--source general`, for every type: the sourcing order, "Shown as of", the credit line, photo licensing and physical tasks below apply whenever the plan's `## Source` is `general`.
+The codebase rule is the "Show the real product" law in `SKILL.md`.
+A topic without steps is an `explainer --source general` (`references/explainer.md`); `--mode general` no longer exists.
 
 An **outside step** is one this project's code can't show: a process ("file an expense claim"), a third-party app ("create an API token in Atlassian"), or a physical task ("set up the meeting-room screen").
-Outside steps can appear in every mode:
+Outside steps can appear with either source:
 
 - **Mixed:** most tasks with an integration start outside. "How to connect Confluence" is: create an API token on the Atlassian account page (outside), then paste it into the product's connector settings (code).
   The mode stays `howto` (or `update`); only the outside steps follow this file.
-- **`general` mode:** every step is outside.
+- **`--source general`:** every step is outside.
   There is no product theme, so the design system below applies too.
 
 Everything else in /showhow still applies: the howto rubric, script rules, teaching laws, audio, captions, deliverables and the secrets rule.
@@ -45,13 +49,12 @@ Also screenshot the doc images you relied on, for reference.
 
 Use the howto shape from SKILL.md; it follows the `hyperframes` explainer shape (one concrete example worked through): 3-6 steps on one consistent stage, one move each, the object being acted on carried from step to step.
 For a concept the viewer needs before the steps make sense, add one short "why" scene after the outcome, no more.
-A topic without steps ("how a train gets its power") uses the points shape: Outcome (what you'll understand) -> Name the parts -> 3-6 points, one idea and one visual each, with a "2 of 5" counter -> Recap. Same length limits as howto.
-**Name the parts** is one short scene before the causal story: the 2-4 parts the explanation uses, each labelled on one picture with what it does in a few words ("pantograph: picks up power from the wire"). Knowing the parts first makes the how much easier to follow (pre-training, Mayer, Mathias & Wetzell 2002).
+A topic without steps ("how a train gets its power") is not a howto: make it an `explainer --source general` (`references/explainer.md`).
 For a **physical task**, ask the user for photos or clips taken from the doer's view: first-person or over the shoulder, hands visible, close enough to see the part being handled. First-person footage teaches assembly tasks better than a front view (Fiorella et al. 2017).
 Read `../hyperframes/references/types/explainer.md` (sibling skill) for hook and clarity techniques; keep /showhow's script rules where they differ.
 
 In `showhow-plan.md`, tag each step `code` or `outside`, and add "Sources" (what each outside step is based on, with URLs) and "Unverified" sections.
-In `general` mode, also set **Mode** to `general` and replace "Visual identity (from the project)" with "Visual identity (preset)".
+With `--source general`, set **Source** to `general` and replace "Visual identity (from the project)" with "Visual identity (preset)".
 
 ## Step 3: Visuals
 
@@ -74,7 +77,7 @@ Pick per outside step, in this order:
 4. **An invented visual** where nothing real exists to show: a step card (big number, verb, the one thing to look for), a simple diagram, an icon with a label, a checklist that ticks off.
    Before hand-building any named look, run `npx hyperframes catalog --query "<the look in plain English>" --json` and use a block that fits.
 
-**Mechanisms get a schematic.** When a point explains how something works (power flowing from the wire to the motor), show it as a simplified diagram, not only as a photo: schematic visuals teach mechanisms better than realistic ones (Scheiter et al. 2009). A real photo may come first, for a moment, to anchor what the diagram stands for; then the diagram carries the explanation.
+**Mechanisms get a schematic.** When a step or section explains how something works (power flowing from the wire to the motor), show it as a simplified diagram, not only as a photo: schematic visuals teach mechanisms better than realistic ones (Scheiter et al. 2009). A real photo may come first, for a moment, to anchor what the diagram stands for; then the diagram carries the explanation.
 
 **3D when the shape is the point.** When understanding needs depth (how parts stack or fit together, an exploded view, a physical object turned to show its other side), build that one object in three.js through HyperFrames: `../hyperframes/references/types/3d.md` for camera, light and determinism, `../hyperframes/references/runtimes.md` for loading three.js and the seek protocol, and `npx hyperframes catalog --query "3d <what it shows>" --json` for a ready block first.
 - Keep it schematic: one object, simple materials, parts labelled with their real names, a dive or an exploded view rather than an orbit, camera moves of 0.8s or slower.
@@ -87,13 +90,12 @@ A bar's label shows the value the bar is drawn at, on every frame (`kit.bar`, `m
 
 The teaching laws still hold: point before acting means the thing being talked about gets the ring, spotlight or zoom while the voice names it.
 Keep one stage across consecutive steps (same diagram growing, same card position) so the steps read as one flow.
-In a topic without steps, each point gets its own picture (a different photo, crop or part of the diagram); never show the same view for two points.
 State carries forward across the switch: the token copied on the outside page is the one pasted into the product (same fictional value).
 
-## Design system (general mode)
+## Design system (`--source general`)
 
 Mixed videos keep the product's theme; rebuilt third-party screens keep their own look inside it.
-In `general` mode there is no product theme to read. Unless the user names brand colors or fonts:
+With `--source general` there is no product theme to read. Unless the user names brand colors or fonts:
 
 1. Browse `assets/frame-presets/` here and `../hyperframes/assets/frame-presets/` (the lookup order is in `SKILL.md`; the table in `../hyperframes/references/look.md`) and pick the preset that fits the topic and audience (`blue-professional` -> calm and neutral, `capsule` -> warm).
 2. Stage the composition with it: `stage.py composition --theme <name>` (`step-3-compose.md`).
