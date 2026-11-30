@@ -26,6 +26,8 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   script   the "## Narration script" section text
   product, proof, cta, partner, teaser   the text of the "## Product", "## Proof", "## CTA", "## Partner" and "## Teaser"
            sections (promo; "" when absent)
+  audio    the "## Audio" section as {tts, voice, model, music, track, sfx, languages, sent_to}; absent means the free
+           defaults: kokoro, bundled, bundled, ["en"]
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
 P-parse:  "## Mode general" is refused with the replacement (--mode howto --source general); the "## Source" line is codebase or general; every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
@@ -70,6 +72,11 @@ P-partner: only with a "## Partner" section (partner:, products:, status: only w
 P-words:  runs for every promo, whatever its style. P-described runs as in every mode.
 P-render: with --chapters, the rendered steps match the plan's count and each lasts the minimum; in explainer
           mode there is one chapter per "### " section of the narration script (2-4 when it has none).
+P-audio:  the "## Audio" section ("- key: value" lines: tts, voice, model, music, track, sfx, languages, sent-to; a plan
+          without it passes on the free defaults): tts is kokoro or elevenlabs, music bundled, elevenlabs or suno, sfx
+          bundled or elevenlabs; a language other than en with kokoro fails naming "--tts elevenlabs"; tts elevenlabs needs a
+          model id; any elevenlabs use needs the sent-to line (the script goes to ElevenLabs); music suno with no track
+          file yet reports "waiting for the Suno track" (not a pass; the run stops until the file is in the work folder).
 Exit code 1 when a gate fails.
 """
 
@@ -90,6 +97,9 @@ STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style work
 # The one list; it applies to the styles in P_WORD_STYLES and to every promo.
 BANNED_WORDS = ("seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge", "next-level")
 P_WORD_STYLES = ("hype",)
+TTS_ENGINES = ("kokoro", "elevenlabs")
+MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
+SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
 FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
@@ -217,10 +227,17 @@ def parse_plan(text: str) -> dict:
     if mode in ("howto", "explainer") and teaser and not teaser.startswith("[") and teaser.strip("`* ").lower() != "none":
         errors.append("teasers are for promo and update; remove the '## Teaser' section")
 
+    kv = {k.lower().replace("-", "_"): v.strip().strip("`") for k, v in re.findall(r"^[-*]\s*([\w-]+):[ \t]*(.*)$", section(text, "Audio"), re.M)}
+    kv = {k: "" if v.startswith("[") else v for k, v in kv.items()}
+    audio = {"tts": kv.get("tts") or "kokoro", "voice": kv.get("voice", ""), "model": kv.get("model", ""),
+             "music": kv.get("music") or "bundled", "track": kv.get("track", ""), "sfx": kv.get("sfx") or "bundled",
+             "languages": [l.strip().lower() for l in (kv.get("languages") or "en").split(",") if l.strip()],
+             "sent_to": kv.get("sent_to", "")}
+
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return {"mode": mode, "source": src, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
-            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser}
+            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser, "audio": audio}
 
 
 def section(text: str, name: str) -> str:
@@ -284,7 +301,29 @@ def check_words(plan: dict) -> list[tuple[str, bool, str]]:
 
 def check_plan(plan: dict) -> list[tuple[str, bool, str]]:
     results = check_mode(plan)
-    return results if plan["errors"] else results + check_words(plan)
+    return results if plan["errors"] else results + check_words(plan) + [check_audio(plan["audio"])]
+
+
+def check_audio(audio: dict) -> tuple[str, bool, str]:
+    """P-audio: engine, model id, sources, languages and the sent-to line of the "## Audio" section."""
+    bad = []
+    for key, allowed in (("tts", TTS_ENGINES), ("music", MUSIC_SOURCES), ("sfx", SFX_SOURCES)):
+        if audio[key] not in allowed:
+            bad.append(f"{key} {audio[key]!r} is not one of {', '.join(allowed)}")
+    langs = audio["languages"]
+    if bad_langs := [l for l in langs if not re.fullmatch(r"[a-z]{2,3}", l)]:
+        bad.append(f"unknown language code {', '.join(bad_langs)} (two or three letters, e.g. en, nl)")
+    if audio["tts"] == "kokoro" and any(l != "en" for l in langs):
+        bad.append(f"Kokoro reads English only; languages {', '.join(langs)} need --tts elevenlabs")
+    if audio["tts"] == "elevenlabs" and not audio["model"]:
+        bad.append("tts elevenlabs needs an explicit model id (- model: ...)")
+    if "elevenlabs" in (audio["tts"], audio["music"], audio["sfx"]) and not audio["sent_to"]:
+        bad.append("ElevenLabs is used but the sent-to line is missing (- sent-to: the script is sent to ElevenLabs)")
+    if bad:
+        return ("P-audio", False, "; ".join(bad))
+    if audio["music"] == "suno" and not audio["track"]:
+        return ("P-audio", False, "waiting for the Suno track: drop the file in the work folder's music folder and write it as '- track: <file>'")
+    return ("P-audio", True, f"tts {audio['tts']}, music {audio['music']}, sfx {audio['sfx']}, languages {','.join(langs)}")
 
 
 def check_mode(plan: dict) -> list[tuple[str, bool, str]]:

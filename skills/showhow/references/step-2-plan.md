@@ -57,6 +57,16 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## House style
 [the `~/.showhow/verdicts.md` rules that apply to this video, and any skipped because a teaching law wins; "none" when the file doesn't exist (house-style.md)]
 
+## Audio
+- tts: [kokoro / elevenlabs]
+- voice: [ElevenLabs voice id, and why it fits the style; omit for Kokoro]
+- model: [ElevenLabs model id, required with elevenlabs]
+- music: [bundled / elevenlabs / suno]
+- track: [the Suno track file in work/music once it exists]
+- sfx: [bundled / elevenlabs]
+- languages: [en, or a comma list such as en,nl; any language but en needs elevenlabs]
+- sent-to: [required when ElevenLabs is used: "the script is sent to ElevenLabs"]
+
 ## Script source (explainer only)
 [pasted / drafted]
 
