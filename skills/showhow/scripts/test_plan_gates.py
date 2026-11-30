@@ -5,7 +5,7 @@
 import re
 from pathlib import Path
 
-from plan_gates import FIELDS, SCENE3D_KINDS, VISUALS, check_plan, check_render, parse_chapters, parse_plan
+from plan_gates import FIELDS, SCENE3D_KINDS, VISUALS, check_plan, check_render, has_teaser, parse_chapters, parse_plan
 
 SKILL = Path(__file__).resolve().parent.parent
 
@@ -230,7 +230,7 @@ def main() -> None:
     pf = parse_plan(good_e + "## Formats\nfeed\n")
     assert pf["formats"] == ["feed"] and not pf["errors"], pf["errors"]
     assert check_plan(parse_plan(good_e + "## Formats\nportrait\n"))[0][0] == "P-parse"
-    # "## Formats" counts only in explainer mode: a howto that keeps the template's section, filled, empty or n/a,
+    # "## Formats" never counts in a howto: one that keeps the template's section, filled, empty or n/a,
     # renders its own "## Format:" line (review finding 1).
     def howto_with(section: str, line: str = "## Format: vertical - 1080x1920") -> dict:
         return parse_plan(good.replace("## Storyboard", f"{section}\n{line}\n\n## Storyboard"))
@@ -242,6 +242,16 @@ def main() -> None:
     assert len(p["errors"]) == 1 and "placeholder" in p["errors"][0], p["errors"]
     p = howto_with("", "## Format: landscape, vertical - 1920x1080")
     assert len(p["errors"]) == 1 and "one format" in p["errors"][0], p["errors"]
+    # An update reads "## Formats" only when it names formats: the template's placeholder, empty or n/a falls back to
+    # its "## Format:" line (or landscape without one), not every format named in the placeholder.
+    upd = plan("update", scene(1, "Hook", 10) + scene(2, "Change 1", 12, "Change 1 of 2", "click **A**") + scene(3, "Change 2", 12, "Change 2 of 2", "click **B**"))
+    placeholder = "## Formats (explainer, promo and update only)\n[explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical]\n"
+    for kept in (placeholder, "## Formats\nn/a\n", "## Formats\n\n"):
+        p = parse_plan(upd.replace("## Storyboard", f"{kept}\n## Format: vertical - 1080x1920\n\n## Storyboard"))
+        assert (p["formats"], p["errors"]) == (["vertical"], []), (kept, p["formats"], p["errors"])
+        p = parse_plan(upd.replace("## Storyboard", f"{kept}\n## Storyboard"))
+        assert (p["formats"], p["errors"]) == (["landscape"], []), (kept, p["formats"], p["errors"])
+    assert parse_plan(upd.replace("## Storyboard", "## Formats\nvertical, square\n\n## Storyboard"))["formats"] == ["vertical", "square"]
 
     # hype: an opt-in style that parses in every mode; P-words fails a banned hype word and names it.
     hype = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**", narration="Click Save to supercharge your inbox.")
@@ -337,6 +347,26 @@ def main() -> None:
     assert not pv(update_t("\n".join(UT.splitlines()[:2])))["P-teaser"][0]  # no last scene
     assert "P-teaser" not in pv(update_t(None))
     assert "P-teaser" not in pv(update_t("none"))
+    # The template's bracketed Teaser placeholder is no teaser: no P-teaser verdict, nothing for render.py to render.
+    tmpl_teaser = '[one line per master scene: "- Hook - 3s: <short narration line>"]'
+    assert "P-teaser" not in pv(update_t(tmpl_teaser)) and not has_teaser(parse_plan(update_t(tmpl_teaser)))
+    # A promo that keeps the placeholder has not written its teaser.
+    assert not pv(promo(teaser=tmpl_teaser))["P-teaser"][0]
+    # A howto or explainer that keeps the placeholder is not refused.
+    assert "P-parse" not in pv(good.replace("## Storyboard", f"## Teaser\n{tmpl_teaser}\n\n## Storyboard"))
+    # When the last scene has a Change counter, it is still the "how to get it" scene.
+    def update_last_counted(teaser: str) -> str:
+        scenes = (scene(1, "Hook", 10, narration="Release 2.4 is here.") + scene(2, "Change 1", 12, "Change 1 of 2", "click **A**")
+                  + scene(3, "Change 2", 12, "Change 2 of 2", "click **B**"))
+        return plan("update", scenes).replace("## Storyboard", f"## Teaser\n{teaser}\n## Storyboard")
+    ok, msg = pv(update_last_counted("- Hook - 3s: Release 2.4 is here.\n- Change 1 - 8s: One click.\n- Change 2 - 3s: Update to get it.\n"))["P-teaser"]
+    assert ok, msg
+    # "Names the version" needs a version, not any decimal; the product name works too.
+    ok, msg = pv(update_t(UT.replace("Release 2.4 is here.", "It saves 6.5 hours.")))["P-teaser"]
+    assert not ok and "version" in msg, msg
+    for said in ("showhow 3.0", "Meet v2.4 today.", "2.4.0 lands today.", "Showhow3.0 is here."):
+        ok, msg = pv(update_t(UT.replace("Release 2.4 is here.", said)))["P-teaser"]
+        assert ok, (said, msg)
     # howto and explainer never get a teaser: the section is a P-parse failure with the reason.
     for t in (good, expl()):
         ok, msg = pv(t.replace("## Storyboard", "## Teaser\n" + UT + "\n## Storyboard"))["P-parse"]
@@ -409,12 +439,17 @@ def main() -> None:
     ok, msg = p_audio(audio("tts: elevenlabs", "model: eleven_multilingual_v2"))
     assert not ok and "sent-to" in msg, msg
 
-    # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
-    # exactly the fields the parser knows.
+    # The Source placeholder "[codebase / general]" is no Source.
+    name, ok, msg = check_plan(parse_plan(good.replace("## Source\ncodebase", "## Source\n[codebase / general]")))[0]
+    assert name == "P-parse" and not ok and "no '## Source' section" in msg, msg
+
+    # The template agents copy parses as shipped (its errors: the format and source placeholders still to fill in), and
+    # uses exactly the fields the parser knows.
     doc = (SKILL / "references" / "step-2-plan.md").read_text(encoding="utf-8")
     template = re.search(r"```markdown\n(.*?)```", doc, re.S).group(1)
     t = parse_plan(template)
-    assert len(t["errors"]) == 1 and "placeholder" in t["errors"][0] and len(t["scenes"]) == 2 and t["scenes"][0]["counter"] == (1, 4), t
+    assert len(t["errors"]) == 2 and "placeholder" in t["errors"][0] and "no '## Source' section" in t["errors"][1], t["errors"]
+    assert len(t["scenes"]) == 2 and t["scenes"][0]["counter"] == (1, 4), t
     assert [s["start"] for s in t["scenes"]] == [0.0, 4.0], t
     used = set(re.findall(r"^([A-Z][A-Za-z ]*):", template.split("## Storyboard")[1].split("## Chapters")[0], re.M))
     assert used == set(FIELDS), used ^ set(FIELDS)

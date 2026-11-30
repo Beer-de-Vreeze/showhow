@@ -15,22 +15,26 @@ only changes the step limits of a howto.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
   mode     howto | update | explainer | promo
-  source   codebase | general: where screens and facts come from (## Source, required; None when missing or unknown)
+  source   codebase | general: where screens and facts come from (## Source, required; None when missing, unknown or
+           still the "[codebase / general]" placeholder)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
-  formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
-           (howto ignores "## Formats"), else landscape, vertical, square for an explainer, landscape, feed,
-           vertical for a promo and ["landscape"] otherwise
+  formats  format names in FORMATS order: a FORMATS_MODES plan's filled "## Formats" (a placeholder, empty or n/a one
+           counts as absent; howto ignores it), else the one "## Format: <name> - WxH", else landscape, vertical,
+           square for an explainer, landscape, feed, vertical for a promo and ["landscape"] otherwise
   scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, visual, params};
            start is the sum of the durations before it (seconds), line is the heading's line number,
            counter is (k, of) or None (a quick-tip numbers its action scenes itself)
   script   the "## Narration script" section text
   product, proof, cta, partner, teaser   the text of the "## Product", "## Proof", "## CTA", "## Partner" and "## Teaser"
-           sections (promo; "" when absent)
+           sections ("" when absent); has_teaser(plan) says whether a promo or update has a teaser to render
   audio    the "## Audio" section as {tts, voice, model, music, track, sfx, languages, sent_to}; absent means the free
            defaults: kokoro, bundled, bundled, ["en"]
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
-P-parse:  "## Mode general" is refused with the replacement (--mode howto --source general); the "## Source" line is codebase or general; every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
+P-parse:  the modes removed in 3.0.0 are refused with their replacement: "## Mode general" (--mode howto --source
+          general) and "## Mode promo-general" (--mode promo --source general); a written "## Teaser" in a howto or
+          explainer is refused (teasers are for TEASER_MODES); the "## Source" line is codebase or general; every scene
+          heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
           line (no markup, each once per scene), a Counter reads as "Step 1 of 4" or none, a Preset is a known
           style and a format line names a known format.
 P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
@@ -41,6 +45,10 @@ P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the wh
           under the hard limit (HARD_LIMIT: howto 180s, quick-tip 60s, update 120s).
 P-end:    a howto, whatever its source, ends on a "Now try it" scene, not a recap; a credits outro
           after it is fine; quick-tip ends on the result.
+P-teaser: (update, only with a written "## Teaser" section; without it, or with "none", no verdict) the lines
+          ("- <master scene> - <N>s: <line>") are the hook (first scene), one change (a scene with a Change counter)
+          and the last non-credit scene, in that order, totalling at most TEASER_MAX; the hook or change line names
+          the ## Product or a version (VERSION: "v2.4", "release 2.4", "2.4.0", "showhow 3.0", not "6.5 hours").
 P-described: every number and **bold label** in a scene's optional "On screen:" line is also in that
           scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
@@ -61,7 +69,7 @@ P-hook:   the first scene is the hook and has an "On screen:" text (up from 0s);
           narration or on-screen text of a scene that starts by PROMO_NAME_BY seconds.
 P-teaser: the "## Teaser" lines ("- <master scene> - <N>s: <line>") are one hook, one benefit and the cta of the master, in
           that order, totalling at most TEASER_MAX, and the hook or benefit line names the ## Product; "none" opts out,
-          and a promo with no "## Teaser" section fails.
+          and a promo with no "## Teaser" section (or only the template placeholder) fails.
 P-time:   total within HARD_LIMIT["promo"]; a total outside PROMO_TARGET passes with a warning.
 P-proof:  every entry in the "## Proof" section has "source:", and "permission: yes" unless it is a number; a proof
           scene needs an entry. Skipped when there is no proof beat and no entry.
@@ -101,6 +109,8 @@ TTS_ENGINES = ("kokoro", "elevenlabs")
 MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
 SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
+FORMATS_MODES = ("explainer", "promo", "update")  # the types that may list several formats under "## Formats"
+TEASER_MODES = ("promo", "update")  # the types that may have a "## Teaser"
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
 FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
 MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no steps
@@ -125,10 +135,10 @@ def parse_plan(text: str) -> dict:
     mode = mode_line.group(1).lower()
     errors: list[str] = []
     if mode == "general":
-        errors.append("'## Mode general' was removed in 3.0.0; write '## Mode howto' (or explainer) and '## Source general' (--mode howto --source general)")
+        errors.append("'general' was removed in 3.0.0; write '## Mode howto' (or explainer) and '## Source general' (--mode howto --source general)")
         mode = "howto"  # so the rest of the plan still parses
-    elif mode == "promo-general":  # removed in 3.0.0; keep gating as a promo so the one P-parse failure names the fix
-        errors.append("'promo-general' is not a mode; write '## Mode' promo and '## Source' general (--mode promo --source general)")
+    elif mode == "promo-general":  # keep gating as a promo so the one P-parse failure names the fix
+        errors.append("'promo-general' was removed in 3.0.0; write '## Mode promo' and '## Source general' (--mode promo --source general)")
         mode = "promo"
     elif mode not in MODES:
         raise SystemExit(f"unknown mode {mode!r} in the plan")
@@ -197,9 +207,11 @@ def parse_plan(text: str) -> dict:
             sc["counter"] = (k, len(acts))
 
     formats = list(FORMATS[:3]) if mode == "explainer" else ["landscape", "feed", "vertical"] if mode == "promo" else ["landscape"]
-    # An explainer's or promo's "## Formats" wins over the single "## Format: <name> - WxH" line; other modes read only that line,
-    # so a howto that keeps the template's "## Formats" section (filled, empty or n/a) still renders one format.
-    many = mode in ("explainer", "promo", "update") and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
+    # In FORMATS_MODES a filled "## Formats" wins over the single "## Format: <name> - WxH" line; a "## Formats" that is
+    # still the template placeholder, empty or n/a counts as absent, and a howto reads only the single line.
+    many = re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S) if mode in FORMATS_MODES else None
+    if many and unfilled(many.group(1)):
+        many = None
     source = many or re.search(r"^## Format:(.*)$", text, re.M)
     if source:
         where = f"line {text.count(chr(10), 0, source.start()) + 1}"
@@ -215,7 +227,7 @@ def parse_plan(text: str) -> dict:
 
     # After the storyboard check, so a plan with no scenes still stops with its own message.
     src = None
-    if m := re.search(r"^## Source\s*\n+\s*\[?(\w[\w-]*)", text, re.M):
+    if m := re.search(r"^## Source\s*\n+\s*(\w[\w-]*)", text, re.M):  # the "[codebase / general]" placeholder is no Source
         src = m.group(1).lower()
         if src not in SOURCES:
             errors.append(f"line {text[:m.start(1)].count(chr(10)) + 1}: unknown Source {src!r} (allowed: {', '.join(SOURCES)})")
@@ -224,7 +236,7 @@ def parse_plan(text: str) -> dict:
         errors.append(f"no '## Source' section; write one line, {' or '.join(SOURCES)}")
 
     teaser = section(text, "Teaser")
-    if mode in ("howto", "explainer") and teaser and not teaser.startswith("[") and teaser.strip("`* ").lower() != "none":
+    if mode not in TEASER_MODES and teaser_state(teaser) == "lines":
         errors.append("teasers are for promo and update; remove the '## Teaser' section")
 
     kv = {k.lower().replace("-", "_"): v.strip().strip("`") for k, v in re.findall(r"^[-*]\s*([\w-]+):[ \t]*(.*)$", section(text, "Audio"), re.M)}
@@ -245,7 +257,25 @@ def section(text: str, name: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def unfilled(text: str) -> bool:
+    """A section left empty, n/a or as the template's "[...]" placeholder."""
+    text = text.strip()
+    return not text or text.startswith("[") or text.strip("`* ").lower() in ("n/a", "-")
+
+
+def teaser_state(teaser: str) -> str:
+    """The one teaser rule: "lines" when the "## Teaser" section is written, "none" for the opt-out, "missing" when it
+    is absent, empty or still the template placeholder."""
+    if teaser.strip("`* ").lower() == "none":
+        return "none"
+    return "missing" if unfilled(teaser) else "lines"
+
+
 TEASER_LINE = re.compile(r"[-*]\s*(.+?)\s+-\s+(\d+(?:\.\d+)?)\s*s\s*:\s*(.*)")
+UNKNOWN_ROLE = "unknown"  # a teaser or promo scene whose role can't be told
+# A version as an update teaser says it: v2.4 or showhow3.0, 2.4.0, "release 2.4", or 2.4 not followed by a word
+# ("showhow 3.0", "in 2.4."); a figure such as "6.5 hours" is not a version.
+VERSION = re.compile(r"[a-z]\d+\.\d+|\b\d+\.\d+\.\d+|\b(?:version|release|update)\s+\d+\.\d+|\b\d+\.\d+(?![\d.]*\s*[a-z%])", re.I)
 
 
 def teaser_lines(teaser: str) -> list[re.Match | None]:
@@ -254,8 +284,8 @@ def teaser_lines(teaser: str) -> list[re.Match | None]:
 
 
 def has_teaser(plan: dict) -> bool:
-    """A promo or update whose "## Teaser" section is there and is not the "none" opt-out; render.py renders and previews it."""
-    return plan["mode"] in ("promo", "update") and plan["teaser"].strip("[]*` ").lower() not in ("", "none")
+    """A promo or update with a written "## Teaser" section; render.py renders and previews it."""
+    return plan["mode"] in TEASER_MODES and teaser_state(plan["teaser"]) == "lines"
 
 
 def gate_mode(plan: dict) -> str:
@@ -413,7 +443,7 @@ def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
 
 def role(scene: dict) -> str:
     m = re.match(r"(hook|promise|benefit|proof|cta|call to action|outro|credits?|end card)\b", scene["name"].strip(), re.I)
-    return {"call to action": "cta", "credit": "outro", "credits": "outro", "end card": "outro"}.get(m.group(1).lower(), m.group(1).lower()) if m else "?"
+    return {"call to action": "cta", "credit": "outro", "credits": "outro", "end card": "outro"}.get(m.group(1).lower(), m.group(1).lower()) if m else UNKNOWN_ROLE
 
 
 def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
@@ -444,10 +474,11 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
         msg += f"; warning: outside {PROMO_TARGET[0]}-{PROMO_TARGET[1]}s"
     results.append(("P-time", total <= HARD_LIMIT["promo"], msg))
 
-    if not plan["teaser"]:
+    state = teaser_state(plan["teaser"])
+    if state == "missing":
         results.append(("P-teaser", False, "no ## Teaser section (write the hook, benefit and CTA lines, or none)"))
-    elif has_teaser(plan):
-        results.append(check_teaser(plan, product, "hook benefit cta", lambda sc: role(sc), ("hook", "benefit")))
+    elif state == "lines":
+        results.append(check_teaser(plan, product, "hook benefit cta", role, ("hook", "benefit")))
     else:
         results.append(("P-teaser", True, "no teaser (none)"))
 
@@ -472,14 +503,16 @@ def check_teaser(plan: dict, product: str, want: str, role_of, naming: tuple[str
     lines = teaser_lines(plan["teaser"])
     by_name = {s["name"].lower(): s for s in scenes}
     picks = [(m.group(1), float(m.group(2)), m.group(3)) for m in lines if m]
+    roles = [role_of(by_name.get(n.lower()) or {"name": n}) for n, _, _ in picks]
     bad = ["can't read teaser line (write '- Hook - 3s: <line>')"] if not lines or not all(lines) else []
-    shape = " ".join(role_of(by_name.get(n.lower()) or {"name": n}) for n, _, _ in picks)
+    shape = " ".join(roles)
     if not bad and shape != want:
         bad.append(f"teaser runs {shape}; want {want}, in that order")
     bad += [f"{n!r} is not a scene of the master" for n, _, _ in picks if n.lower() not in by_name]
-    said = " ".join(t for n, _, t in picks if role_of(by_name.get(n.lower()) or {"name": n}) in naming).lower()
+    said_lines = [t for (_, _, t), r in zip(picks, roles) if r in naming]
+    said = " ".join(said_lines).lower()
     if plan["mode"] == "update":
-        if not (product and product.lower() in said) and not re.search(r"\d+\.\d+", said):
+        if not (product and product.lower() in said) and not any(VERSION.search(t) for t in said_lines):
             bad.append("no hook or change line of the teaser names the product or the version")
     elif product and product.lower() not in said:  # The promo teaser skips the Promise scene, so its hook or benefit line names the product.
         bad.append(f"no hook or benefit line of the teaser names {product!r}")
@@ -493,7 +526,8 @@ def update_role(scenes: list[dict]):
     """A scene's role in an update teaser: the first scene is the hook, one with a Change counter a change, the last
     non-credit scene "how to get it"."""
     last = body_scenes(scenes)[-1]
-    return lambda sc: "hook" if sc is scenes[0] else "change" if sc.get("counter") else "get" if sc is last else "?"
+    # The last scene is "get" even with a Change counter, so a counter never shadows it.
+    return lambda sc: "hook" if sc is scenes[0] else "get" if sc is last else "change" if sc.get("counter") else UNKNOWN_ROLE
 
 
 def check_partner(plan: dict, texts: list[str]) -> tuple[str, bool, str]:
