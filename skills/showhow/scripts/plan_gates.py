@@ -44,7 +44,7 @@ P-action: each step does one thing; catches the usual joins in its Action line: 
           arrows, and "and click/press/select/type/open/choose/drag".
 P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the whole video stays
           under the hard limit (HARD_LIMIT: howto 180s, quick-tip 60s, update 120s).
-P-end:    a howto, whatever its source, ends on a "Now try it" scene, not a recap; a credits outro
+P-end:    a howto, whatever its source, ends on a "Now try it" scene (its name in the plan's language: TRY), not a recap; a credits outro
           after it is fine; quick-tip ends on the result.
 P-teaser: (update, only with a written "## Teaser" section; without it, or with "none", no verdict) the lines
           ("- <master scene> - <N>s: <line>") are the hook (first scene), one change (a scene with a Change counter)
@@ -54,7 +54,7 @@ P-described: every number and **bold label** in a scene's optional "On screen:" 
           scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
           and on outro, credit or end-card scenes (their credit line is not narrated).
-P-need:   (howto and update) only in a plan whose languages are not just en: no "[NEED" marker left in the scenes' action,
+P-need:   (every mode) in a plan whose languages are not just en: no "[NEED" marker left in the scenes' action,
           on-screen, narration and spoken text; a UI label with no localized string or doc stays "[NEED: ...]" until supplied.
 Explainer mode (no counters, so no P-steps or P-action; P-time has no step minimum):
 P-need:   no "[NEED" marker left in the narration (scenes or the "## Narration script" section).
@@ -120,6 +120,9 @@ MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no 
 HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
+# P-end: "Now try it" as a translated plan names it (en try, nl probeer, de probier, fr essayez/essaie, es prueba,
+# it/sv prova, pt experimente/tente); a new language is one word here.
+TRY = re.compile(r"\b(try|probeer|probier|essa[iy]|pru[eé]b|prova|experimente|tente)", re.I)
 PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 # The visual menu for explainer scenes; a new type is one entry here and one row in references/explainer.md.
 VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d")
@@ -406,16 +409,25 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
 
     if mode == "howto":
         body = body_scenes(scenes)
-        ok = "try" in body[-1]["name"].lower()
+        ok = bool(TRY.search(body[-1]["name"]))
         results.append(("P-end", ok, f"last scene is {body[-1]['name']!r}" + ("" if ok else "; end on 'Now try it' with a concrete example, not a recap")))
 
     if has_teaser(plan):
         product = plan["product"].splitlines()[0].strip("[]*` ") if plan["product"] else ""
         results.append(check_teaser(plan, product, "hook change get", update_role(scenes), ("hook", "change")))
-    if plan["audio"]["languages"] != ["en"]:  # a translated plan has no label left to look up ([NEED: ...])
-        needs = re.findall(r"\[NEED[^\]]*\]?", " ".join(f"{s['action']} {s['on_screen']} {s['narration']} {s['spoken']}" for s in scenes))
-        results.append(("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs)))
-    return results + check_described(scenes)
+    return results + check_need(plan, []) + check_described(scenes)
+
+
+def check_need(plan: dict, own: list[str]) -> list[tuple[str, bool, str]]:
+    """P-need over the mode's own text, plus every scene's action, on-screen, narration and spoken text in a plan whose
+    languages are not just en (a translated plan has no label left to look up); no verdict when there is nothing to check."""
+    texts = list(own)
+    if plan["audio"]["languages"] != ["en"]:
+        texts += [f"{s['action']} {s['on_screen']} {s['narration']} {s['spoken']}" for s in plan["scenes"]]
+    if not texts:
+        return []
+    needs = list(dict.fromkeys(re.findall(r"\[NEED[^\]]*\]?", " ".join(texts))))
+    return [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
 
 
 def check_described(scenes: list[dict]) -> list[tuple[str, bool, str]]:
@@ -428,8 +440,7 @@ def check_described(scenes: list[dict]) -> list[tuple[str, bool, str]]:
 
 def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
     scenes = plan["scenes"]
-    needs = re.findall(r"\[NEED[^\]]*\]?", plan["script"] + " " + " ".join(s["narration"] for s in scenes))
-    results = [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
+    results = check_need(plan, [plan["script"], *(s["narration"] for s in scenes)])
 
     bad = []
     for s in scenes:
@@ -465,8 +476,7 @@ def role(scene: dict) -> str:
 def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
     scenes = plan["scenes"]
     texts = [s["narration"] + " " + s["on_screen"] for s in scenes]
-    needs = re.findall(r"\[NEED[^\]]*\]?", " ".join([plan["script"], plan["cta"], plan["proof"], plan["teaser"], *texts]))
-    results = [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
+    results = check_need(plan, [plan["script"], plan["cta"], plan["proof"], plan["teaser"], *texts])
 
     roles = [role(s) for s in scenes]
     shape = " ".join(roles)

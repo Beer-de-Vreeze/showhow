@@ -438,6 +438,21 @@ def main() -> None:
     assert not need["P-need"][0] and "label for Settings" in need["P-need"][1], need
     nl_ok = {name: ok for name, ok, _ in check_plan(parse_plan(audio(*nl_audio).replace("**Settings**", "**Instellingen**")))}
     assert nl_ok["P-need"] and nl_ok["P-audio"], nl_ok
+    # P-need per language runs in every type: an nl promo or explainer with a [NEED: ...] label in On screen or Spoken fails.
+    nl_block = "## Audio\n" + "".join(f"- {l}\n" for l in nl_audio) + "\n## Storyboard"
+    nl_promo = good_p.replace("## Storyboard", nl_block)
+    assert pv(nl_promo)["P-need"][0], pv(nl_promo)
+    ok, msg = pv(nl_promo.replace("Narration: Line 3.", "On screen: **[NEED: Instellingen label]**\nNarration: Line 3 Instellingen label."))["P-need"]
+    assert not ok and "Instellingen label" in msg, msg
+    ok, msg = pv(nl_promo.replace("Narration: Line 3.", "Narration: Line 3.\nSpoken: [NEED: uitspraak]"))["P-need"]
+    assert not ok and "uitspraak" in msg, msg
+    nl_expl = expl().replace("## Storyboard", nl_block)
+    assert verdicts(nl_expl)["P-need"], check_plan(parse_plan(nl_expl))
+    assert not verdicts(nl_expl.replace("Visual: chart", "On screen: [NEED: label]\nVisual: chart", 1))["P-need"]
+    # P-end in a Dutch howto: "Probeer het nu" is the "Now try it" scene; a recap still fails.
+    nl_howto = audio(*nl_audio).replace("**Settings**", "**Instellingen**")
+    assert verdicts(nl_howto.replace("Now try it", "Probeer het nu"))["P-end"], check_plan(parse_plan(nl_howto.replace("Now try it", "Probeer het nu")))
+    assert not verdicts(nl_howto.replace("Now try it", "Samenvatting"))["P-end"]
     # nl with Kokoro: P-audio fails and names elevenlabs.
     ok, msg = p_audio(audio("tts: kokoro", "languages: nl").replace("**Settings**", "**Instellingen**"))
     assert not ok and "--tts elevenlabs" in msg, msg
