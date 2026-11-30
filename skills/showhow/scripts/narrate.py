@@ -2,26 +2,31 @@
 """Turn a plan's scenes into one narration clip per voiced scene, for the plan's tts engine.
 
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/narrate.py showhow-plan.md \
-      --out <output-dir>/composition/assets/voice --work <output-dir>/work [--take <file>] [--script]
+      --out <output-dir>/composition/assets/voice --work <output-dir>/work [--take <file>] [--script] [--elevenlabs-plan <tier>]
 
 With the ElevenLabs SDK: uv run --project <skill-dir>/scripts --group elevenlabs ... (key from ELEVENLABS_API_KEY).
 
-Each voiced scene (a "Narration:" line) is voiced from its "Spoken:" line when it has one, else from the narration;
-captions keep the narration as written ("6.7" shown, "six point seven" spoken).
+Each voiced scene (a "Narration:" line other than none, - or n/a) is voiced from its "Spoken:" line when it has one,
+else from the narration, without markdown emphasis; captions keep the narration as written ("6.7" shown, "six point
+seven" spoken), also without the emphasis marks.
 
-kokoro      one `hyperframes tts` call per scene, then `hyperframes transcribe` per clip.
+kokoro      one `hyperframes tts` call per scene with the ## Audio voice, else the ## Style "- Voice:", else
+            KOKORO_VOICE, then `hyperframes transcribe` per clip.
 elevenlabs  one take for the whole narration with a pause marker between scenes, transcribed once, split at the
             pauses (the longest silences ffmpeg's silencedetect finds, confirmed by the transcript: no word may
             straddle a cut and every clip has words). The take comes from the SDK when ELEVENLABS_API_KEY is set, or
             from --take <file> when the agent generated it with its ElevenLabs connector (print the text to send with
-            --script). With neither, the run stops; it never falls back to Kokoro.
+            --script; a Kokoro plan is refused). With neither, the run stops; it never falls back to Kokoro.
+            A take made from the same text, voice and model is reused (no call); a new take adds one line to
+            <work>/sources.md (model, voice id, --elevenlabs-plan tier, date).
 
-The plan's language is its "- languages:" line (one code per language plan, showhow-plan.<lang>.md): a language other than en
-transcribes with a multilingual whisper model and -l <code>, never the CLI's English-only default.
+The plan's language is the first code of its "- languages:" line (a language plan, showhow-plan.<lang>.md, has one):
+a language other than en transcribes with a multilingual whisper model and -l <code>, never the CLI's English-only default.
 
 Writes <out>/scene-NN.wav, <work>/tx/words-NN.json (word times per clip, for captions and the mispronunciation
 check) and <work>/narration.json ([{scene, clip, length, secs, caption, spoken}]). A scene whose clip plus HOLD is
-longer than the scene is lengthened in the plan's heading, never shortened.
+longer than the scene is lengthened in the plan's heading, never shortened; the plan gates then re-run, and the run
+exits non-zero naming any gate the lengthening broke.
 """
 
 from __future__ import annotations

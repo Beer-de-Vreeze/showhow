@@ -12,16 +12,21 @@ uv run --project <skill-dir>/scripts <skill-dir>/scripts/narrate.py <output-dir>
 
 It writes `assets/voice/scene-NN.wav`, the word times of each clip in `work/tx/words-NN.json`, and `work/narration.json` (each scene's clip length, scene length, caption text and spoken text).
 The voice reads a scene's `Spoken:` line when it has one, else its `Narration:`; captions and on-screen text keep the narration ("6.7" shown, "six point seven" spoken).
+Markdown emphasis (`**Save**`) is stripped from both: the voice never hears it and `narration.json`'s caption text has none.
+A scene whose narration is `none`, `-` or `n/a` (an outro or credit scene) is unvoiced: no clip, no take text, no lengthening.
 Write a `Spoken:` line for any figure, symbol or abbreviation a voice could misread: Kokoro read "6.7" as "six, seven".
 
-- **kokoro**: one `hyperframes tts` call per scene with the plan's voice (`--voice`, default `af_heart`; `npx hyperframes tts --list` shows them all), then `hyperframes transcribe` per clip.
+- **kokoro**: one `hyperframes tts` call per scene with the plan's voice (the `## Audio` `- voice:`, else the `## Style` `- Voice:`, else `af_heart`; `npx hyperframes tts --list` shows them all), then `hyperframes transcribe` per clip.
 - **elevenlabs**: one take for the whole narration with a pause marker between scenes (a 1.5s `<break>`, or `[long pause]` for the v3 and v4 models, which ignore breaks), so the voice keeps one tone; the take is transcribed once and split at the pauses (the longest silences, confirmed by the word times: no word may run through a cut).
   With `ELEVENLABS_API_KEY` set, the SDK generates the take: add `--group elevenlabs` after `uv run`.
-  Without a key, generate the take with the session's ElevenLabs connector from the text `narrate.py <plan> --script` prints (the plan's voice and model id), save it in the work folder and pass it as `--take <file>`.
+  Without a key, generate the take with the session's ElevenLabs connector from the text `narrate.py <plan> --script` prints (the plan's voice and model id), save it in the work folder and pass it as `--take <file>`; `--script` refuses a Kokoro plan.
+  Pass `--elevenlabs-plan <tier>` so the take's `work/sources.md` line (model, voice id, tier, date) names the plan.
+  A re-run with the same text, voice and model reuses `work/take.audio` and makes no call; change a line and it makes a new take.
   With neither, `narrate.py` stops naming `ELEVENLABS_API_KEY`; never fall back to Kokoro, and never ask for the key in chat.
   ElevenLabs reads about 10% slower than Kokoro (43.0s against 38.9s in the Copilot Insights run), so expect scenes to grow.
 
 Each scene's length must be at least its clip plus 0.8s (0.3s before the voice starts, 0.5s after it ends); `narrate.py` lengthens a shorter scene in `showhow-plan.md` and prints which, and never shortens one.
+After lengthening it re-runs the plan gates and exits non-zero naming any gate the longer scenes broke (P-time over the hard limit, say); trim words, never steps, and narrate again.
 Lengthen by hand where the plan asks for more: up to `clip length + 1.0s` after a step's result, and `clip length + about 2s` for a scene that ends a subtask (marked in the plan).
 Start each clip about 0.3s after its scene starts, so the voice doesn't collide with the transition.
 Each clip is an `<audio id="voice-NN" data-start data-duration data-track-index data-volume src>` in the composition; an `<audio>` without an `id` renders silent, and `check` fails it as `media_missing_id`.

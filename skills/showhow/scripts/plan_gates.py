@@ -250,7 +250,8 @@ def parse_plan(text: str) -> dict:
 
     kv = {k.lower().replace("-", "_"): v.strip().strip("`") for k, v in re.findall(r"^[-*]\s*([\w-]+):[ \t]*(.*)$", section(text, "Audio"), re.M)}
     kv = {k: "" if v.startswith("[") else v for k, v in kv.items()}
-    audio = {"tts": kv.get("tts") or "kokoro", "voice": kv.get("voice", ""), "model": kv.get("model", ""),
+    # The voice line may say why the voice fits after the id ("<id> - calm and warm"); the id is its first word.
+    audio = {"tts": kv.get("tts") or "kokoro", "voice": (kv.get("voice", "").split() or [""])[0], "model": kv.get("model", ""),
              "music_model": kv.get("music_model", ""),
              "music": kv.get("music") or "bundled", "track": kv.get("track", ""), "sfx": kv.get("sfx") or "bundled",
              "languages": [l.strip().lower() for l in (kv.get("languages") or "en").split(",") if l.strip()],

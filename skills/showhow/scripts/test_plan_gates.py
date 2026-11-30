@@ -438,6 +438,8 @@ def main() -> None:
     assert not need["P-need"][0] and "label for Settings" in need["P-need"][1], need
     nl_ok = {name: ok for name, ok, _ in check_plan(parse_plan(audio(*nl_audio).replace("**Settings**", "**Instellingen**")))}
     assert nl_ok["P-need"] and nl_ok["P-audio"], nl_ok
+    # The voice line carries the id and why it fits; the id is its first word.
+    assert parse_plan(audio("tts: elevenlabs", "voice: 21m00Tcm4TlvDq8ikWAM - calm and warm, fits friendly"))["audio"]["voice"] == "21m00Tcm4TlvDq8ikWAM"
     # P-need per language runs in every type: an nl promo or explainer with a [NEED: ...] label in On screen or Spoken fails.
     nl_block = "## Audio\n" + "".join(f"- {l}\n" for l in nl_audio) + "\n## Storyboard"
     nl_promo = good_p.replace("## Storyboard", nl_block)
