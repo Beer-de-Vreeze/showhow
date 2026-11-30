@@ -79,7 +79,7 @@
   <script>
     const tl = gsap.timeline({ paused: true });
     document.fonts.ready.then(() => {
-      const kit = showhowKit(tl, { root: "#root", cursorStart: [960, 900] });
+      const kit = showhowKit(tl, { root: '[data-composition-id="demo"]', cursorStart: [960, 900] });
       kit.move(0.8, "#btn-new");
       kit.ring(1.4, "#btn-new", "#ring-01", 1.4);
       kit.ripple(1.65, "#btn-new", "#ripple-01");

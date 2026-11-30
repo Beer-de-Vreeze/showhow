@@ -57,7 +57,7 @@
   <script>
     const tl = gsap.timeline({ paused: true });
     document.fonts.ready.then(() => {
-      const kit = showhowKit(tl, { root: "#root" });
+      const kit = showhowKit(tl, { root: '[data-composition-id="demo"]' });
       const stage = (n, t) => {
         tl.fromTo("#st-" + n, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, t);
         if (n < 5) tl.fromTo("#st-" + n, { opacity: 1 }, { opacity: 0, duration: 0.2, immediateRender: false }, t + 1.8);

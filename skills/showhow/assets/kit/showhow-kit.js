@@ -28,6 +28,17 @@
 
     // Layout box [x, y, w, h] of a target in root pixels, padded by p, ignoring transforms.
     function R(sel, p = 6) {
+      // A scene that starts later sits in a host HyperFrames hides with display:none while the kit builds;
+      // show those ancestors for the measurement only, or every target there has no size.
+      const undo = [];
+      for (let n = el(sel); n && n.nodeType === 1; n = n.parentElement)
+        if (getComputedStyle(n).display === "none") {
+          undo.push([n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
+          n.style.setProperty("display", "block", "important");
+        }
+      try { return box(sel, p); } finally { for (const [n, v, pr] of undo) n.style.setProperty("display", v, pr); }
+    }
+    function box(sel, p) {
       let e = el(sel);
       const w = e.offsetWidth, h = e.offsetHeight;
       // display:none (or not yet laid out) gives a 0x0 box at 0,0: a ring there points at nothing.
