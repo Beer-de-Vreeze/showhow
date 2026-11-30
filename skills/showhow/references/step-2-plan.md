@@ -169,6 +169,7 @@ Write a `## Teaser` section with three lines, named by master scene name: the ho
 A hook or change line names the product or the version.
 P-teaser checks the order and the length (`TEASER_MAX` in `plan_gates.py`, the same limit as a promo's); an update without the section gets no P-teaser verdict.
 The render wrapper renders, previews (`--stills`) and posters it as it does a promo's teaser (`references/promo.md`, "Teaser"); `--no-teaser` skips it.
+Its poster is frame 0, so the hook has "What's new in [version]" on screen from frame 0 (a reveal on the strong cue can settle it, not bring it in); a title that rises in leaves an empty poster.
 A `## Teaser` in a howto or explainer plan fails P-parse: teasers are for promo and update.
 
 ## Showing the product
