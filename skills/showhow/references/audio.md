@@ -112,7 +112,7 @@ Prefer low/medium HF risk for polished and repeated moments; reserve high-risk f
 
 ### When nothing here fits
 
-For a sound the library lacks (a camera shutter, a door, a train horn in a general video), fetch one with media-use: CC0 or CC BY from Openverse, else its bundled offline set.
+For a sound the library lacks (a camera shutter, a door, a train horn in a `--source general` video), fetch one with media-use: CC0 or CC BY from Openverse, else its bundled offline set.
 
 ```bash
 npx hyperframes media-use resolve --type sfx --intent "<concrete sound, e.g. camera shutter>" --project <output-dir>/composition --json

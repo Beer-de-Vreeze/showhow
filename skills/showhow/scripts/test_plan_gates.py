@@ -50,7 +50,7 @@ def main() -> None:
                + scene(3, "Export", 6, "2 of 2", "click **Export**") + scene(4, "Get it", 4), preset="release")
     assert verdicts(upd) == {"P-steps": True, "P-action": True, "P-time": False}, verdicts(upd)
 
-    # A credits outro after "Now try it" is fine; a general topic video (no actions) ends on its recap.
+    # A credits outro after "Now try it" is fine.
     outro = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**")
                  + scene(3, "Now try it", 4) + scene(4, "Outro", 3))
     assert verdicts(outro)["P-end"], check_plan(parse_plan(outro))

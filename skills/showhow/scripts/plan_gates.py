@@ -11,10 +11,10 @@ This module owns the plan format (the template in references/step-2-plan.md; a t
 Parsing is strict: a "### Scene" heading or a storyboard field it can't read is a P-parse failure naming the line,
 and the other gates wait until the plan parses. A field runs from "Field:" at the start of a line up to the next
 field line, so narration may span lines. Mode (## Mode) and style (- Preset:) are independent; the quick-tip style
-only changes the step limits of a howto or general video.
+only changes the step limits of a howto.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
-  mode     howto | update | general | explainer | promo | promo-general
+  mode     howto | update | explainer | promo | promo-general
   source   codebase | general: where screens and facts come from (## Source, required; None when missing or unknown)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
@@ -28,7 +28,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
            sections (promo; "" when absent)
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
-P-parse:  the "## Source" line is codebase or general; every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
+P-parse:  "## Mode general" is refused with the replacement (--mode howto --source general); the "## Source" line is codebase or general; every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
           line (no markup, each once per scene), a Counter reads as "Step 1 of 4" or none, a Preset is a known
           style and a format line names a known format.
 P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
@@ -36,9 +36,9 @@ P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
 P-action: each step does one thing; catches the usual joins in its Action line: "then", ";",
           arrows, and "and click/press/select/type/open/choose/drag".
 P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the whole video stays
-          under the hard limit (HARD_LIMIT: howto and general 180s, quick-tip 60s, update 120s).
-P-end:    a howto (and a general task) ends on a "Now try it" scene, not a recap; a credits outro
-          after it is fine; quick-tip ends on the result and a general topic video on its recap.
+          under the hard limit (HARD_LIMIT: howto 180s, quick-tip 60s, update 120s).
+P-end:    a howto, whatever its source, ends on a "Now try it" scene, not a recap; a credits outro
+          after it is fine; quick-tip ends on the result.
 P-described: every number and **bold label** in a scene's optional "On screen:" line is also in that
           scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
