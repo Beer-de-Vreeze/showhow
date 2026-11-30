@@ -18,7 +18,7 @@ Options (flags or plain language):
 | `--tts kokoro\|elevenlabs` | `kokoro` (free, local, English only); `elevenlabs` works in any language, needs a model id in the plan and says the script is sent to ElevenLabs. Written to `## Audio`, checked by P-audio; a house-style default is allowed |
 | `--music bundled\|elevenlabs\|suno` | `bundled` (the bundled tracks and Incompetech); `elevenlabs` composes a bed of the video's length; `suno` stops after the narration for a track you drop in the work folder (showhow never calls Suno). Not to be confused with the `--music` / `--no-music` bed switch below. A house-style default is allowed |
 | `--sfx bundled\|elevenlabs` | `bundled`; `elevenlabs` generates the effects the plan's Audio lines name. A house-style default is allowed |
-| `--lang <code>[,<code>...]` | `en`; every language but `en` needs `--tts elevenlabs`, else P-audio fails. Works in every type and both sources; a house-style default is allowed |
+| `--lang <code>[,<code>...]` | `en`; every language but `en` needs `--tts elevenlabs`, else P-audio fails. One plan, composition and set of videos per language (`references/step-2-plan.md`, "Languages"); one script approval per language. Works in every type and both sources; a house-style default is allowed |
 | `--style <name>` (alias `--tone`; see Styles) or freeform | `clean` for howto, `release` for update and promo, `friendly` for explainer |
 | `--format landscape\|vertical\|square\|feed` | landscape (1920x1080; vertical 1080x1920, square 1080x1080, feed 1080x1350), 30fps; `--format all` or a comma list (`landscape,vertical`) renders several; explainer defaults to landscape, vertical and square, promo to landscape, feed and vertical |
 | `--audience <who>` | inferred |

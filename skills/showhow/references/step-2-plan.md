@@ -98,7 +98,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 [one line per master scene: "- Hook - 3s: <short narration line>"; scene names as in the storyboard; promo: hook, one benefit, CTA, `none` only when the user opts out; update: the hook scene, one change scene, the last scene (omit the section without --teaser)]
 
 ## Render count (promo only)
-[videos to render: formats x (1 master + 1 teaser); shown at stop 1]
+[videos to render: languages x formats x (1 master + 1 teaser); shown at stop 1]
 
 ## Fictional data substitutions
 - [real kind of data] -> [stand-in used on screen]
@@ -142,6 +142,23 @@ Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 ## Written companion (draft)
 [Numbered steps in text form; becomes showhow.md in Step 4.]
 ```
+
+## Languages (`--lang`)
+
+`--lang en,nl` renders one set of videos per language, in every type and both sources.
+Each language has its own plan, gated as today (`plan_gates.py`):
+
+- The source language keeps `showhow-plan.md`; every other language gets `showhow-plan.<lang>.md` next to it (`showhow-plan.nl.md`), with its own `## Audio` and `- languages: <lang>` (one code per plan).
+- Write the source plan first and get it through its gates, then translate it scene by scene: narration, `Spoken:`, captions, on-screen text, chapters, CTA, the written companion and the share copy.
+  Keep the structure, counters and timing; only the words change.
+- **UI labels** in a codebase source come from the product's localized strings (the project's i18n files or resource bundles); in a general source from the vendor's localized docs, cited in `## Sources`.
+  A label found in neither is `[NEED: <label> in <language>]` and fails P-need (every mode, for a plan whose languages are not just `en`) until the user supplies it; never translate a label yourself and present it as the product's.
+- Any language but `en` needs `--tts elevenlabs` with a multilingual model id: P-audio fails Kokoro for it.
+- **Longer narration.** Dutch (and German, French) run longer than English: plan its scenes with slack, and let `narrate.py` lengthen scenes from the real clips (it never shortens).
+  A howto or update whose translated plan breaks a time limit trims words, not steps.
+- **One script approval per language.** A promo and an explainer already stop for the script; a howto or update gain a script stop only when a language other than the source language is rendered: show each non-source language's script and wait for approval before narrating it.
+  The source-language run is unchanged.
+- The render count is languages x formats x (1 master + 1 teaser where there is one): `--lang en,nl` with 2 formats and a promo teaser is 8 renders.
 
 ## Scene structure per mode
 

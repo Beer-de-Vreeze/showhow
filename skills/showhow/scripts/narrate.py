@@ -16,6 +16,9 @@ elevenlabs  one take for the whole narration with a pause marker between scenes,
             from --take <file> when the agent generated it with its ElevenLabs connector (print the text to send with
             --script). With neither, the run stops; it never falls back to Kokoro.
 
+The plan's language is its "- languages:" line (one code per language plan, showhow-plan.<lang>.md): a language other than en
+transcribes with a multilingual whisper model and -l <code>, never the CLI's English-only default.
+
 Writes <out>/scene-NN.wav, <work>/tx/words-NN.json (word times per clip, for captions and the mispronunciation
 check) and <work>/narration.json ([{scene, clip, length, secs, caption, spoken}]). A scene whose clip plus HOLD is
 longer than the scene is lengthened in the plan's heading, never shortened.
@@ -41,6 +44,7 @@ KOKORO_VOICE = "af_heart"
 HOLD = 0.8  # 0.3s before the voice starts plus 0.5s after it ends (references/step-3-compose.md)
 PAUSE = 1.5  # seconds between scenes in a take; a cut needs a silence well over a breath
 MIN_GAP = 0.5  # silencedetect's shortest silence
+WHISPER_MULTI = "small"  # multilingual whisper model (hyperframes transcribe --help, 0.9.85)
 PAD = 0.05  # kept on each side of a clip so a cut never clips a consonant
 
 Run = Callable[[list[str]], tuple[int, str]]
@@ -112,10 +116,12 @@ def length(run: Run, path: Path) -> float:
     return float(checked(run, [shutil.which("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], f"ffprobe {path}"))
 
 
-def transcribe(run: Run, audio: Path, tx: Path) -> list[dict]:
+def transcribe(run: Run, audio: Path, tx: Path, lang: str = "en") -> list[dict]:
     tx.mkdir(parents=True, exist_ok=True)
+    # The CLI's default model, small.en, is English only; any other language needs a multilingual whisper model and -l.
+    flags = [] if lang == "en" else ["-e", "whisper", "-m", WHISPER_MULTI, "-l", lang]
     # transcribe overwrites transcript.json in -d on every run; callers rename or slice it right away.
-    checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "transcribe", str(audio), "-d", str(tx)], f"transcribe {audio.name}")
+    checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "transcribe", str(audio), "-d", str(tx), *flags], f"transcribe {audio.name}")
     return json.loads((tx / "transcript.json").read_text(encoding="utf-8"))
 
 
@@ -152,7 +158,7 @@ def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, cli
     take = work / "take.audio"
     client.take(script(scenes, audio["model"]), audio["voice"], audio["model"], take)
     total = length(run, take)
-    words = transcribe(run, take, work / "tx")
+    words = transcribe(run, take, work / "tx", audio["languages"][0])
     for sc, (s, e) in zip(scenes, cuts(silences(run, take, total), words, total, len(scenes))):
         n = sc["n"]
         checked(run, [shutil.which("ffmpeg") or "ffmpeg", "-y", "-v", "error", "-i", str(take), "-ss", f"{s:.3f}", "-to", f"{e:.3f}", str(out / f"scene-{n:02d}.wav")], f"cut scene {n}")

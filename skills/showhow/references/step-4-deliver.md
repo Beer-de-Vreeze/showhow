@@ -82,6 +82,9 @@ A promo's teaser, or an update's with a `## Teaser` (`<output-dir>/composition-t
 `--plan` is optional for a one-format render, but without it (and without `--poster-at`) there is no poster; the wrapper says so.
 Each file is loudness-normalised and gets its poster (below) as soon as it renders.
 A failing format is named in the error and exits non-zero; the formats that rendered stay on disk, finished, so re-run only the failed one with `--format <name>` (it always writes `<video-name>-<name>.mp4`, next to the others).
+**Languages.** With `--lang en,nl`, add the flag: `render.py <output-dir>/composition <output-dir>/<video-name>.mp4 --work <output-dir>/work --plan <output-dir>/showhow-plan.md --lang en,nl`.
+The language of `--plan` renders `composition` as given; every other language L renders `composition-L` (and `composition-L-teaser`) from `showhow-plan.L.md`, with `captions.L.srt` next to it, and a missing file stops the run naming it.
+Outputs are `<video-name>-<lang>-<format>.mp4` (`<video-name>-<lang>.mp4` for one format) and `<video-name>-<lang>-teaser-<format>.mp4`, each language's logs in `work/<lang>/`.
 Run the video gates once per file the wrapper wrote; `captions.srt` and `chapters.txt` are the same for all.
 
 Flags after `--` go to `hyperframes render` unchanged.
@@ -200,6 +203,8 @@ uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --
 
 A FAIL is fixed and re-rendered, never argued; quote both lines in the delivery report.
 Adapted from motionmaxxing's G2 and G3 (Apache-2.0); mid-video holds aren't gated, because showhow holds results on purpose.
+
+**Per language.** With `--lang`, write `captions.<lang>.srt` for every non-source language (the wrapper reads it next to `showhow-plan.<lang>.md`), and translate `chapters.txt`, `showhow.md` and `share-copy.md` into `chapters.<lang>.txt`, `showhow.<lang>.md` and `share-copy.<lang>.md` from that language's plan; keep product names and UI labels as the plan's localized labels.
 
 ## Write chapters.txt
 
@@ -324,7 +329,7 @@ After this step, `<output-dir>/` should contain:
   composition/
   work/
   <video-name>.mp4
-  <video-name>.jpg
+  <video-name>.jpg     (with --lang: <video-name>-<lang>-<format>.mp4 and .jpg per language, plus for every non-source language showhow-plan.<lang>.md, composition-<lang>/, captions.<lang>.srt, chapters.<lang>.txt, showhow.<lang>.md, share-copy.<lang>.md)
   captions.srt
   chapters.txt
   showhow.md

@@ -8,7 +8,7 @@ tail on failure.
 
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/render.py \
       <output-dir>/composition <output-dir>/<video-name>.mp4 --work <output-dir>/work --plan <output-dir>/showhow-plan.md \
-      [--stills] [--no-teaser] [--format <names>] [--poster-at <s>] [--no-fast-capture] [--no-loudnorm] [-- --docker --quality high]
+      [--stills] [--no-teaser] [--lang en,nl] [--format <names>] [--poster-at <s>] [--no-fast-capture] [--no-loudnorm] [-- --docker --quality high]
 
 --plan: the formats come from the plan (parse_plan in plan_gates.py; a plan that does not parse renders
 nothing). One format renders the composition as is to <video-name>.mp4 (its own size; log in <work>/render.log).
@@ -38,6 +38,12 @@ loudnormed, with its poster at frame 0 like the promo master. --no-teaser skips 
 
 --format: overrides the plan's formats, renders resized copies and always suffixes the name, so re-running one
 failed format lands next to the others. Without --plan and --format the composition renders as is.
+
+--lang en,nl: one render set per language; the formats multiply by the languages (2 languages x 2 formats with a teaser = 8 renders). Output
+names carry the language, <video-name>-<lang>-<format>.mp4 and <video-name>-<lang>-teaser-<format>.mp4, each language's work in
+<work>/<lang>/. The language of --plan (its "- languages:" line, en by default) renders the composition and plan as given; every other
+language L renders <composition>-L (and <composition>-L-teaser) from showhow-plan.L.md next to the plan, with captions.L.srt. A missing
+plan or composition stops the run naming it.
 
 --no-fast-capture: for compositions that tween layout (height, width, position,
 padding); fast drawelement capture drops those changes.
@@ -368,12 +374,29 @@ def parse(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     p.add_argument("--poster-at", type=float, help="poster moment in seconds (default: scene 1's settled moment; promo: 0)")
     p.add_argument("--no-fast-capture", action="store_true")
     p.add_argument("--no-teaser", action="store_true", help="a promo's or update's teaser is not rendered")
+    p.add_argument("--lang", help="a comma list of language codes (en,nl): one render set per language, named <video-name>-<lang>-<format>.mp4")
     p.add_argument("--no-loudnorm", action="store_true", help="skip loudness normalisation")
     return p.parse_args(ours), extra
 
 
 def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, str]] = run_cli) -> None:
     a, extra = parse(sys.argv[1:] if argv is None else argv)
+    if not a.lang:
+        return render_one(a, extra, run)
+    if not a.plan:
+        raise SystemExit("--lang needs --plan: each language renders from its own plan")
+    source = parse_plan(a.plan.read_text(encoding="utf-8"))["audio"]["languages"][0]
+    for lang in [l.strip().lower() for l in a.lang.split(",") if l.strip()]:
+        one = argparse.Namespace(**{**vars(a), "output": a.output.with_name(f"{a.output.stem}-{lang}{a.output.suffix}"), "work": a.work / lang})
+        if lang != source:  # the source language is the composition and plan as given
+            one.composition = a.composition.with_name(f"{a.composition.name}-{lang}")
+            one.plan = a.plan.with_name(f"{a.plan.stem}.{lang}{a.plan.suffix}")
+            if not one.plan.is_file() or not one.composition.is_dir():
+                raise SystemExit(f"--lang {lang}: needs {one.plan} and {one.composition} (step-3-compose.md, one plan and composition per language)")
+        render_one(one, extra, run)
+
+
+def render_one(a: argparse.Namespace, extra: list[str], run: Callable[[list[str]], tuple[int, str]]) -> None:
     plan = parse_plan(a.plan.read_text(encoding="utf-8")) if a.plan else None
     if plan and plan["errors"]:
         raise SystemExit(f"{a.plan} does not parse (P-parse); fix it before rendering:\n" + "\n".join(plan["errors"]))
@@ -384,7 +407,8 @@ def main(argv: list[str] | None = None, run: Callable[[list[str]], tuple[int, st
     if plan and poster_at is None and plan["mode"] == "promo":
         poster_at = 0.0  # promo: the product is the thumbnail, so frame 0 stays the poster
     if plan and (a.stills or poster_at is None):
-        srt = a.plan.parent / "captions.srt"
+        per_lang = re.fullmatch(r"showhow-plan(\.[a-z]{2,3})\.md", a.plan.name)  # showhow-plan.nl.md -> captions.nl.srt
+        srt = a.plan.parent / (f"captions{per_lang[1]}.srt" if per_lang else "captions.srt")
         if not srt.is_file():
             raise SystemExit(f"no captions.srt next to {a.plan}: the settled moments come from it. Write it first (step-4-deliver.md), or pass --poster-at.")
         times = settled_times(plan["scenes"], srt.read_text(encoding="utf-8"))

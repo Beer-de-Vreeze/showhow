@@ -423,6 +423,18 @@ def plan_driven() -> None:
         names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
         assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
 
+        # --lang en,nl: every language renders its own composition (composition-nl, composition-nl-teaser) from its own plan
+        # (showhow-plan.nl.md next to the source plan), named <video>-<lang>-<format>.mp4: 2 languages x 2 formats x (master + teaser) = 8.
+        for suffix in ("-nl", "-nl-teaser"):
+            shutil.copytree(comp, root / f"composition{suffix}")
+        (promo_plan.parent / "showhow-plan.nl.md").write_text(promo_plan.read_text(encoding="utf-8"), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "lwork"), "--plan", str(promo_plan), "--lang", "en,nl"], run=tools)
+        names = sorted(Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c)
+        want = sorted(f"video-{lang}{t}-{f}.mp4" for lang in ("en", "nl") for t in ("", "-teaser") for f in ("landscape", "feed"))
+        assert names == want, names
+        assert len({c[3] for c in tools.calls if "render" in c}) == 8, "each render needs its own work copy"
+
         # an update plan with a teaser renders like a promo's: 4 renders (2 teaser), teaser stills, teaser poster at 0;
         # one without a teaser renders the masters only.
         upd = root / "update" / "showhow-plan.md"

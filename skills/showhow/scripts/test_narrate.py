@@ -87,8 +87,9 @@ class FakeKokoro:
         return 0, ""
 
 
-def plan_text(scenes: list[tuple[float, str, str | None]], tts: str = "kokoro") -> str:
+def plan_text(scenes: list[tuple[float, str, str | None]], tts: str = "kokoro", lang: str = "en") -> str:
     audio = "- tts: elevenlabs\n- voice: v1\n- model: eleven_multilingual_v2\n- sent-to: the script is sent to ElevenLabs\n" if tts == "elevenlabs" else "- tts: kokoro\n"
+    audio += f"- languages: {lang}\n"
     body = "".join(f"### Scene {i} - s{i} - {secs:g}s\nNarration: {said}\n" + (f"Spoken: {spoken}\n" if spoken else "") + "Visual: card\n\n"
                    for i, (secs, said, spoken) in enumerate(scenes, 1))
     return f"## Mode\nexplainer\n\n## Source\ncodebase\n\n## Audio\n{audio}\n## Storyboard\n\n{body}"
@@ -147,6 +148,22 @@ def main() -> None:
         assert "six point seven" in voice.texts[0] and "6.7" not in voice.texts[0], voice.texts
         report = json.loads((work / "narration.json").read_text(encoding="utf-8"))
         assert report[0]["caption"] == "Cleanup frees 6.7 gigabytes.", report
+
+        # language: a Dutch plan transcribes with a multilingual whisper model and language nl (the CLI's small.en is English only);
+        # an English plan passes neither flag.
+        plan, out, work = setup(root, "nl", plan_text([(9, "Eerste regel.", None)], "elevenlabs", "nl"))
+        voice = FakeVoice([2.5])
+        runner = TakeRunner(voice)
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=runner, client=voice)
+        tx = [c for c in runner.calls if "transcribe" in c]
+        assert tx and all(c[c.index("-l") + 1] == "nl" and c[c.index("-e") + 1] == "whisper" and c[c.index("-m") + 1] == "small" for c in tx), tx
+        plan, out, work = setup(root, "en", plan_text([(9, "First line.", None)], "elevenlabs"))
+        voice = FakeVoice([2.5])
+        runner = TakeRunner(voice)
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=runner, client=voice)
+        assert all("-l" not in c and "-m" not in c for c in runner.calls if "transcribe" in c), runner.calls
 
         # setup_stop: elevenlabs with no ELEVENLABS_API_KEY and no connector take stops naming the env var, before any call.
         plan, out, work = setup(root, "nokey", plan_text([(5, "A line.", None)], "elevenlabs"))

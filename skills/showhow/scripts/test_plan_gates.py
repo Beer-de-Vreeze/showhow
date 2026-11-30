@@ -431,6 +431,16 @@ def main() -> None:
     assert not ok and "model" in msg, msg
     ok, msg = p_audio(audio("tts: elevenlabs", "model: eleven_multilingual_v2", "languages: en,nl", "sent-to: the script is sent to ElevenLabs"))
     assert ok, msg
+    # --lang: a non-English plan carries its language in "## Audio" and must not ship an untranslated label ([NEED: ...]).
+    nl_audio = ("tts: elevenlabs", "model: eleven_multilingual_v2", "languages: nl", "sent-to: the script is sent to ElevenLabs")
+    nl_need = audio(*nl_audio).replace("**Settings**", "**[NEED: label for Settings]**")
+    need = {name: (ok, msg) for name, ok, msg in check_plan(parse_plan(nl_need))}
+    assert not need["P-need"][0] and "label for Settings" in need["P-need"][1], need
+    nl_ok = {name: ok for name, ok, _ in check_plan(parse_plan(audio(*nl_audio).replace("**Settings**", "**Instellingen**")))}
+    assert nl_ok["P-need"] and nl_ok["P-audio"], nl_ok
+    # nl with Kokoro: P-audio fails and names elevenlabs.
+    ok, msg = p_audio(audio("tts: kokoro", "languages: nl").replace("**Settings**", "**Instellingen**"))
+    assert not ok and "--tts elevenlabs" in msg, msg
     ok, msg = p_audio(audio("music: spotify"))
     assert not ok and "bundled" in msg and "elevenlabs" in msg and "suno" in msg, msg
     ok, msg = p_audio(audio("music: suno"))
