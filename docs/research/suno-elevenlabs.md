@@ -68,7 +68,8 @@ Taken from the bitwize repo's mapping of the official MCP tools (see section 5),
 ### Realistic opt-in flow
 
 1. The user says "use Suno" and confirms they have a Pro, Premier or Platinum account.
-2. Preferred: Suno MCP connected. The skill builds an instrumental prompt, shows credit cost, waits for a go-ahead, generates two takes, and the user listens in the browser (free) and picks one.
+2. Preferred: Suno MCP connected.
+   The skill builds an instrumental prompt, shows credit cost, waits for a go-ahead, generates two takes, and the user listens in the browser (free) and picks one.
 3. Fallback with no MCP: the skill writes the style prompt and the exact settings (instrumental on, length), the user generates on suno.com, downloads via Suno's own button, and passes the file path in.
 4. Either way the skill never downloads without the user's yes, because each first download spends a counted credit.
 
@@ -126,7 +127,8 @@ Music Commercial Rights Table (Exhibit A, Music Terms updated 2026-10-09) [E13]:
 | Enterprise Music Lite | None | Custom | Permitted | None | Yes |
 | Enterprise Music | None | Custom | Permitted | None | Yes |
 
-- Media rights on every plan except Enterprise Music: all online and offline commercial use except film, TV, radio and Studio Games. Enterprise Music has no exclusion [E13].
+- Media rights on every plan except Enterprise Music: all online and offline commercial use except film, TV, radio and Studio Games.
+  Enterprise Music has no exclusion [E13].
 - Reading it for a client ad: an online or social ad is covered; a TV or radio ad needs Enterprise Music; an organisation of 50 or more employees needs an Enterprise plan; plans up to Pro are labelled individual use only, which an agency or employer deliverable may not satisfy.
 - Music Library creation and model resale are prohibited on all non-custom plans [E13].
 - Output stays attached to the plan in force when it was created [E13].

@@ -294,6 +294,9 @@ def main() -> None:
     assert not pv(promo(teaser=two))["P-teaser"][0]
     assert not pv(promo(teaser=TEASER.split("\n", 1)[1]))["P-teaser"][0]  # no hook
     assert not pv(promo(teaser=""))["P-teaser"][0]
+    # A promo with no "## Teaser" section is told the section is missing, not that a line does not read.
+    ok, msg = pv(promo().replace("## Teaser\n" + TEASER, ""))["P-teaser"]
+    assert not ok and msg == "no ## Teaser section (write the hook, benefit and CTA lines, or none)", msg
     assert pv(promo(teaser="none"))["P-teaser"][0]
     # The teaser has no Promise scene, so its hook or benefit line names the product (docs/research/promo-craft.md).
     ok, msg = pv(promo(teaser=TEASER.replace("AI Workbench answers", "You get answers")))["P-teaser"]

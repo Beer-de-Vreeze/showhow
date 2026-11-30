@@ -60,7 +60,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Formats (explainer and promo only)
 [explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical (the default); one name renders only that format; other modes ignore this section]
 
-## Format: [landscape / vertical / square] - [width]x[height]
+## Format: [landscape / vertical / square / feed] - [width]x[height]
 [howto, update and general: replace the placeholder with one format, e.g. "## Format: landscape - 1920x1080"; an explainer or promo uses "## Formats" above instead]
 ## Target duration: [seconds, from the script word count]
 
@@ -80,6 +80,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 
 ## Partner (promo only, partner products)
 [omit unless the product is a partner's: `- partner: <name>`, `- products: <exact product names>`, `- status: <designation with its solution area>` only when the user states it (references/promo.md, "Partner products")]
+
 ## Teaser (promo only)
 [one line per master scene, in order hook, one benefit, CTA: "- Hook - 3s: <short narration line>"; scene names as in the storyboard; `none` only when the user opts out]
 
@@ -150,7 +151,7 @@ One voiced sentence per scene, each with a `Visual:`, no counters, a recap befor
 ### promo
 
 Scenes are named by their role (`Hook`, `Promise`, `Benefit 1`, `Proof`, `CTA`, optional `Outro`), with no counter.
-The shape, copy and proof rules are in `references/promo.md`; P-shape, P-hook, P-time, P-teaser, P-proof, P-need and P-words check them.
+The shape, copy and proof rules are in `references/promo.md`; P-shape, P-hook, P-time, P-teaser, P-proof, P-need, P-words and P-described check them, and P-partner with a `## Partner` section.
 
 ### update
 
