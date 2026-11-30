@@ -33,7 +33,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 # Showhow Plan: [Title]
 
 ## Mode
-[howto / update / general / explainer] - [task, topic, or release and range]
+[howto / update / general / explainer / promo] - [task, topic, release and range, or product]
 
 ## Goal
 [howto and general: "After this video you can ..." (or "... you know how ..." for a topic) / update: "What's new in [version]: ..."]
@@ -45,7 +45,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 [prerequisites, or "none"]
 
 ## Style
-- Preset: [`clean`, `friendly`, `release` or `quick-tip`]
+- Preset: [`clean`, `friendly`, `release`, `quick-tip` or `hype`; promo: `release` unless named]
 - Theme: [frame preset name, or "product theme"]
 - Voice: [Kokoro voice id, default `af_heart`]
 - Direction: [freeform phrase, inferred or user-provided]
@@ -57,17 +57,29 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Script source (explainer only)
 [pasted / drafted]
 
-## Formats (explainer only)
-[explainer: landscape, vertical, square (the default; one name renders only that format); other modes ignore this section]
+## Formats (explainer and promo only)
+[explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical (the default); one name renders only that format; other modes ignore this section]
 
 ## Format: [landscape / vertical / square] - [width]x[height]
-[howto, update and general: replace the placeholder with one format, e.g. "## Format: landscape - 1920x1080"; an explainer uses "## Formats" above instead]
+[howto, update and general: replace the placeholder with one format, e.g. "## Format: landscape - 1920x1080"; an explainer or promo uses "## Formats" above instead]
 ## Target duration: [seconds, from the script word count]
 
 ## Visual identity (from the project; general mode: from the preset)
 - Background / surface / text / muted / accent / border: [exact values]
 - Display font / body font: [names]
 - Theme: [theme id, e.g. `light`] - background [value], accent [value] (brand/default theme, not a fixture's)
+
+## Product (promo only)
+[the product's name exactly as it is said on screen, one line]
+
+## Proof (promo only)
+[one line per proof item: "- quote / logo / customer / number: <text> - source: <URL or file>, permission: yes"; a number needs only the source; "none" skips the proof beat]
+
+## CTA (promo only)
+[the one action and URL, from the user's input or the brand kit; never invented: write `[NEED: CTA]` when missing]
+
+## Render count (promo only)
+[videos to render: formats x 1 master; shown at stop 1]
 
 ## Fictional data substitutions
 - [real kind of data] -> [stand-in used on screen]
@@ -129,6 +141,11 @@ Mark each subtask boundary in the storyboard (the end of a group of steps that f
 
 Scenes, visuals and the script input rules are in `references/explainer.md`.
 One voiced sentence per scene, each with a `Visual:`, no counters, a recap before the outro.
+
+### promo
+
+Scenes are named by their role (`Hook`, `Promise`, `Benefit 1`, `Proof`, `CTA`, optional `Outro`), with no counter.
+The shape, copy and proof rules are in `references/promo.md`; P-shape, P-hook, P-time, P-proof, P-need and P-words check them.
 
 ### update
 

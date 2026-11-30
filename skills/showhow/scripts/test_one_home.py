@@ -19,6 +19,8 @@ THRESHOLDS = {
     "caption reading time": (r"0\.3 ?s per word", "video_gates.py", "CAPTION_SECONDS_PER_WORD = 0.3"),
     "duration hard limit": (r"hard limit \d|limit 60 ?s|\d ?s hard limit", "plan_gates.py", '"howto": 180.0'),
     "duration target": (r"\b(45|30|60)-(90|120) ?s\b", "plan_gates.py", "60 <= total <= 120"),
+    "promo hard limit": (r"(?<![\d-])90 ?s\b|\b90 seconds", "plan_gates.py", '"promo": 90.0'),
+    "promo target": (r"(?<![\d-])30-60 ?s\b", "plan_gates.py", "PROMO_TARGET = (30, 60)"),
     "music level": (r"0\.035", None, None),
 }
 
@@ -34,7 +36,7 @@ def docs_stating(pattern: str) -> list[str]:
 def main() -> None:
     for name, (pattern, gate, number) in THRESHOLDS.items():
         found = docs_stating(pattern)
-        assert len(found) <= 1, f"{name} is stated in {len(found)} docs, keep one and name the gate: {found}"
+        assert len(found) <= (0 if name.startswith("promo") else 1), f"{name} is stated in {len(found)} docs, keep one (promo: none) and name the gate: {found}"
         if gate:
             assert number in (SCRIPTS / gate).read_text(encoding="utf-8"), f"{name}: {gate} must own the number"
     print("ok")

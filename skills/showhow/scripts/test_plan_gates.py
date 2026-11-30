@@ -235,6 +235,52 @@ def main() -> None:
     assert len(words) == 1 and not words[0][1] and "supercharge" in words[0][2], words
     assert "P-words" not in verdicts(hype.replace("Preset: hype", "Preset: clean"))
 
+    # promo: hook, promise, 2-3 benefits, at most one proof, exactly one CTA; product named by 5s; <= 90s.
+    def promo(roles=None, extra: str = "", product: str = "AI Workbench", **over) -> str:
+        roles = roles or [("Hook", 3), ("Promise", 6), ("Benefit 1", 13), ("Benefit 2", 13), ("CTA", 10)]
+        body = ""
+        for i, (name, secs) in enumerate(roles, 1):
+            hook = name.startswith("Hook")
+            body += scene(i, name, secs, on_screen=over.get(name + "_on", "Still copying data by hand?" if hook else ""),
+                          narration=over.get(name, "Still copying data by hand?" if hook else "AI Workbench answers from your files." if name == "Promise" else f"Line {i}."))
+        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\n{product}\n\n{extra}## Storyboard")
+
+    def pv(text: str) -> dict:
+        return {n: (ok, msg) for n, ok, msg in check_plan(parse_plan(text))}
+    good_p = promo()
+    assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-described", "P-words"}, pv(good_p)
+    assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
+    assert parse_plan(good_p + "## Formats\nfeed\n")["formats"] == ["feed"]
+    assert "outside 30-60s" not in pv(good_p)["P-time"][1]
+    B = ("Benefit 1", 13), ("Benefit 2", 13)
+    assert not pv(promo([("Hook", 3), ("Benefit 1", 6), ("Promise", 13), ("Benefit 2", 13), ("CTA", 10)]))["P-shape"][0]
+    assert not pv(promo([("Hook", 3), ("Promise", 6), *B, ("Benefit 3", 5), ("Benefit 4", 5), ("CTA", 4)]))["P-shape"][0]
+    assert pv(promo([("Hook", 3), ("Promise", 6), *B, ("Benefit 3", 5), ("CTA", 4), ("Outro", 3)]))["P-shape"][0]
+    assert not pv(promo([("Hook", 3), ("Promise", 6), *B, ("CTA", 5), ("CTA 2", 5)]))["P-shape"][0]
+    assert not pv(promo(Hook_on=""))["P-hook"][0]
+    # The product first named in a scene starting at 6s fails; naming it in the hook text is fine.
+    late = promo([("Hook", 6), ("Promise", 6), *B, ("CTA", 10)], Hook="Still copying data by hand?")
+    assert not pv(late)["P-hook"][0] and "AI Workbench" in pv(late)["P-hook"][1], pv(late)["P-hook"]
+    assert pv(promo(Hook_on="AI Workbench ends copying"))["P-hook"][0] is True
+    assert not pv(promo(product=""))["P-hook"][0]
+    assert not pv(promo([("Hook", 3), ("Promise", 6), ("Benefit 1", 40), ("Benefit 2", 40), ("CTA", 6)]))["P-time"][0]  # 95s
+    ok, msg = pv(promo([("Hook", 3), ("Promise", 6), ("Benefit 1", 25), ("Benefit 2", 26), ("CTA", 10)]))["P-time"]  # 70s
+    assert ok and "warning" in msg, msg
+    assert pv(promo(extra="## CTA\nBook a demo at example.com\n\n"))["P-need"][0]
+    assert not pv(promo(extra="## CTA\n[NEED: CTA]\n\n"))["P-need"][0]
+    assert not pv(promo(Promise="AI Workbench gives seamless answers."))["P-words"][0]
+    # Proof: a sourced number needs no permission; a quote or logo needs both source and permission: yes.
+    roles_p = [("Hook", 3), ("Promise", 6), *B, ("Proof", 5), ("CTA", 5)]
+    quote = '## Proof\n- quote: "It saves us hours" - Ana, Acme - source: call notes 2026-05-02%s\n\n'
+    assert pv(promo(roles_p, quote % ", permission: yes"))["P-proof"][0]
+    assert not pv(promo(roles_p, quote % ""))["P-proof"][0]
+    assert not pv(promo(roles_p))["P-proof"][0]
+    assert pv(promo(roles_p, "## Proof\n- number: 40% faster - source: benchmark.md\n\n"))["P-proof"][0]
+    assert not pv(promo(roles_p, "## Proof\n- logo: Acme - permission: yes\n\n"))["P-proof"][0]
+    assert "P-proof" not in pv(good_p)
+    # P-described runs for promo too.
+    assert not pv(promo(Hook_on="Save **40** hours"))["P-described"][0]
+
     # The template agents copy parses as shipped (its one error: the format placeholder still to fill in), and uses
     # exactly the fields the parser knows.
     doc = (SKILL / "references" / "step-2-plan.md").read_text(encoding="utf-8")

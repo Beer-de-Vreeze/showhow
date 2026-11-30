@@ -14,14 +14,16 @@ field line, so narration may span lines. Mode (## Mode) and style (- Preset:) ar
 only changes the step limits of a howto or general video.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
-  mode     howto | update | general | explainer
+  mode     howto | update | general | explainer | promo
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
-  formats  format names in FORMATS order: an explainer's "## Formats", else the one "## Format: <name> - WxH"
-           (other modes ignore "## Formats"), else all three for an explainer and ["landscape"] otherwise
+  formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
+           (other modes ignore "## Formats"), else landscape, vertical, square for an explainer, landscape, feed,
+           vertical for a promo and ["landscape"] otherwise
   scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, visual, params};
            start is the sum of the durations before it (seconds), line is the heading's line number,
            counter is (k, of) or None (a quick-tip numbers its action scenes itself)
   script   the "## Narration script" section text
+  product, proof, cta   the text of the "## Product", "## Proof" and "## CTA" sections (promo; "" when absent)
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
 P-parse:  every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
@@ -48,6 +50,15 @@ P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "ki
           "model"; a globe has a known "country" code or a "route" of 2+ {name, lat, lon} places; every number in it, strings included, appears in the narration ("stages": 12 and "value": "40%" need "12" and "40" spoken).
 P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS in any scene's narration or "On screen:" text;
           the failure names the word and scene. Other styles skip it.
+Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
+P-need:   as explainer, also over the on-screen text and the CTA and Proof sections.
+P-shape:  hook, promise, 2-3 benefits, at most one proof, exactly one CTA, in that order, then an optional outro.
+P-hook:   the first scene is the hook and has an "On screen:" text (up from 0s); the "## Product" name is in the
+          narration or on-screen text of a scene that starts by PROMO_NAME_BY seconds.
+P-time:   total within HARD_LIMIT["promo"]; a total outside PROMO_TARGET passes with a warning.
+P-proof:  every entry in the "## Proof" section has "source:", and "permission: yes" unless it is a number; a proof
+          scene needs an entry. Skipped when there is no proof beat and no entry.
+P-words:  runs for every promo, whatever its style. P-described runs as in every mode.
 P-render: with --chapters, the rendered steps match the plan's count and each lasts the minimum; in explainer
           mode there is one chapter per "### " section of the narration script (2-4 when it has none).
 Exit code 1 when a gate fails.
@@ -63,17 +74,19 @@ from pathlib import Path
 
 from video_gates import video_duration
 
-MODES = ("howto", "update", "general", "explainer")
+MODES = ("howto", "update", "general", "explainer", "promo")
 STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style works in any mode (SKILL.md "Styles")
 # P-words: hype words that make a video sound like every other ad (SKILL.md, references/tones.md `hype`).
-# The one list; the styles it applies to are P_WORD_STYLES (promo adds itself later).
+# The one list; it applies to the styles in P_WORD_STYLES and to every promo.
 BANNED_WORDS = ("seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge", "next-level")
 P_WORD_STYLES = ("hype",)
 FORMATS = ("landscape", "vertical", "square", "feed")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
 FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
 MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0, "general": 6.0}  # explainer has no steps
-HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "general": 180.0, "explainer": 180.0}
+HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "general": 180.0, "explainer": 180.0, "promo": 90.0}
+PROMO_TARGET = (30, 60)  # outside it P-time warns
+PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 # The visual menu for explainer scenes; a new type is one entry here and one row in references/explainer.md.
 VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d")
 FIRST_SCENE_ONLY = ("parallax",)  # intro motion; it never competes with an explanation
@@ -87,7 +100,7 @@ def parse_plan(text: str) -> dict:
     """The plan as data; see the module docstring for the fields. Unreadable lines land in "errors" (P-parse)."""
     mode_line = re.search(r"^## Mode\s*\n+\s*\[?(\w[\w-]*)", text, re.M)
     if not mode_line:
-        raise SystemExit("no '## Mode' section with howto, update, general or explainer in the plan")
+        raise SystemExit("no '## Mode' section with howto, update, general, explainer or promo in the plan")
     mode = mode_line.group(1).lower()
     if mode not in MODES:
         raise SystemExit(f"unknown mode {mode!r} in the plan")
@@ -153,10 +166,10 @@ def parse_plan(text: str) -> dict:
         for k, sc in enumerate(acts, 1):
             sc["counter"] = (k, len(acts))
 
-    formats = list(FORMATS[:3]) if mode == "explainer" else ["landscape"]
-    # An explainer's "## Formats" wins over the single "## Format: <name> - WxH" line; other modes read only that line,
+    formats = {"explainer": list(FORMATS[:3]), "promo": ["landscape", "feed", "vertical"]}.get(mode, ["landscape"])
+    # An explainer's or promo's "## Formats" wins over the single "## Format: <name> - WxH" line; other modes read only that line,
     # so a howto that keeps the template's "## Formats" section (filled, empty or n/a) still renders one format.
-    many = mode == "explainer" and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
+    many = mode in ("explainer", "promo") and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
     source = many or re.search(r"^## Format:(.*)$", text, re.M)
     if source:
         where = f"line {text.count(chr(10), 0, source.start()) + 1}"
@@ -172,7 +185,13 @@ def parse_plan(text: str) -> dict:
 
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return {"mode": mode, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
-            "script": script.group(1) if script else ""}
+            "script": script.group(1) if script else "", "product": section(text, "Product"),
+            "proof": section(text, "Proof"), "cta": section(text, "CTA")}
+
+
+def section(text: str, name: str) -> str:
+    m = re.search(rf"^## {name}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1).strip() if m else ""
 
 
 def gate_mode(plan: dict) -> str:
@@ -208,7 +227,7 @@ def step_scenes(plan: dict) -> list[dict]:
 
 def check_words(plan: dict) -> list[tuple[str, bool, str]]:
     """P-words: no banned word (or its ending: "unlocks", "supercharged") in the narration or on-screen text of a P_WORD_STYLES run."""
-    if plan["style"] not in P_WORD_STYLES:
+    if plan["style"] not in P_WORD_STYLES and plan["mode"] != "promo":
         return []
     found = [f"scene {s['n']}: {w}" for s in plan["scenes"] for w in BANNED_WORDS
              if re.search(rf"(?<![\w-]){re.escape(w)}\w*", s["narration"] + " " + s["on_screen"], re.I)]
@@ -228,6 +247,8 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     results = []
     if mode == "explainer":
         return check_explainer(plan) + check_described(scenes)
+    if mode == "promo":
+        return check_promo(plan) + check_described(scenes)
 
     totals = {c[1] for c in (s["counter"] for s in steps)}
     order = [s["counter"][0] for s in steps]
@@ -299,6 +320,51 @@ def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
     ok = "recap" in body[-1]["name"].lower()
     results.append(("P-end", ok, f"last scene is {body[-1]['name']!r}" + ("" if ok else "; end on a recap")))
     return results + check_params(plan)
+
+
+def role(scene: dict) -> str:
+    m = re.match(r"(hook|promise|benefit|proof|cta|call to action|outro|credits?|end card)\b", scene["name"].strip(), re.I)
+    return {"call to action": "cta", "credit": "outro", "credits": "outro", "end card": "outro"}.get(m.group(1).lower(), m.group(1).lower()) if m else "?"
+
+
+def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
+    scenes = plan["scenes"]
+    texts = [s["narration"] + " " + s["on_screen"] for s in scenes]
+    needs = re.findall(r"\[NEED[^\]]*\]?", " ".join([plan["script"], plan["cta"], plan["proof"], *texts]))
+    results = [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
+
+    roles = [role(s) for s in scenes]
+    shape = " ".join(roles)
+    ok = bool(re.fullmatch(r"hook promise (?:benefit ){2,3}(?:proof )?cta(?: outro)?", shape))
+    results.append(("P-shape", ok, f"scenes run {shape}" + ("" if ok else "; want hook, promise, 2-3 benefit, at most 1 proof, exactly 1 cta, optional outro (each scene name starts with its role)")))
+
+    product = plan["product"].splitlines()[0].strip("[]*` ") if plan["product"] else ""
+    named = [s for s, t in zip(scenes, texts) if product and product.lower() in t.lower() and s["start"] <= PROMO_NAME_BY]
+    problems = []
+    if roles[0] != "hook" or not scenes[0]["on_screen"]:
+        problems.append("the first scene must be the hook with an 'On screen:' text")
+    if not product:
+        problems.append("no '## Product' name in the plan")
+    elif not named:
+        problems.append(f"{product!r} is not named in a scene starting by {PROMO_NAME_BY:.0f}s")
+    results.append(("P-hook", not problems, "; ".join(problems) or f"hook text from 0s, {product} named by {PROMO_NAME_BY:.0f}s"))
+
+    total = sum(s["secs"] for s in scenes)
+    msg = f"total {total:.0f}s (limit {HARD_LIMIT['promo']:.0f}s)"
+    if not PROMO_TARGET[0] <= total <= PROMO_TARGET[1]:
+        msg += f"; warning: outside {PROMO_TARGET[0]}-{PROMO_TARGET[1]}s"
+    results.append(("P-time", total <= HARD_LIMIT["promo"], msg))
+
+    entries = [l.lstrip().lstrip("-*").strip() for l in plan["proof"].splitlines() if l.lstrip().startswith(("-", "*"))]
+    if "proof" in roles or entries:
+        bad = ["a proof scene has no Proof entry"] if "proof" in roles and not entries else []
+        for e in entries:
+            if not re.search(r"source:\s*[^\s\[]", e, re.I):
+                bad.append(f"no source: {e[:40]!r}")
+            if not e.lower().startswith("number") and not re.search(r"permission:\s*yes", e, re.I):
+                bad.append(f"no 'permission: yes': {e[:40]!r}")
+        results.append(("P-proof", not bad, "proof is sourced and permitted" if not bad else "; ".join(bad)))
+    return results
 
 
 def param_numbers(value) -> list[str]:
