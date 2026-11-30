@@ -3,7 +3,7 @@
 A promo is a short commercial video for a product: the buyer's problem, the product, what it does on a real screen, and one next step.
 It must work with the sound off, and with the sound on for a warm lead in a meeting.
 It is the closest cousin of `explainer`: it reuses `references/general.md` (sources, licensing, honest charts) and the explainer's two approval stops.
-Research behind the rules: `docs/research/commercial-video.md` and `docs/research/promo-motion-toolkits.md`.
+Research behind the rules: `docs/research/commercial-video.md`, `docs/research/promo-motion-toolkits.md` and `docs/research/promo-craft.md` (script craft; its sources are search summaries, so treat its numbers as rules of thumb).
 
 ## Inspect rubric
 
@@ -39,11 +39,36 @@ A small product or company mark and the CTA's URL stay visible from the first fr
 ## Copy
 
 - Benefit first, second person, present tense: "You find the answer in your own files", not "Our engine indexes files".
-- Short sentences, 8-16 words, written for the ear.
+- Short sentences written for the ear, one breath each: 8-12 words in the body, 6-10 in the hook and CTA.
+- Plan about 100-120 words per minute, slower than a how-to: a 45-second promo holds 75-90 words.
 - Every number and bold label on screen is also spoken (P-described).
 - Banned in narration and on-screen text, for every promo: the P-words list (`BANNED_WORDS` in `plan_gates.py`).
   The same gate runs for any `hype` run.
 - Never a comparative claim against a competitor.
+- Replace a vague adjective ("fast", "easy") with the measured thing when it is sourced, otherwise with the visible end state.
+- Spell URLs and numbers the way the voice should say them in the narration ("acme dot com slash demo"); the on-screen text keeps the written form.
+
+## Craft
+
+How each part persuades (`docs/research/promo-craft.md`):
+
+- **Hook:** the buyer's specific moment or pain in their own words, at most 7 words on screen ("Still copying data by hand?").
+  Never a logo, a feature name or a generic claim; the persistent corner mark carries the brand.
+  The problem-agitate-solve pattern fits here as one clause, not a scene of its own.
+- **Promise:** product name plus what the buyer gets, one sentence.
+- **Benefit:** before, one action, after, on one real screen: the starting state, the one thing you do, and the result.
+  It ends on one result (a number, a file, a state) that is both on screen and spoken.
+  Hold each real screen 5-7 seconds and enlarge or isolate the one control or result that matters (not on partner screens, see "Partner products").
+  One job per benefit; two strong benefits beat three thin ones.
+- **Proof:** one sourced metric or a short quote that names a result, spoken, in 3-5 seconds; a logo never stands alone.
+- **CTA:** one action, said plainly, with the URL on screen.
+- **Text cards:** one per scene, at most 7 words.
+- **Voice:** warm and direct, slightly slower than conversation, a short pause before the result of each benefit and before the CTA.
+  Write the pauses as line breaks between narration chunks; the build turns them into silence (Kokoro reads no SSML or emotion tags).
+- **Music:** a bed with room to build, ducked under the voice (`audio.md`), thinned or cut just before the CTA line so it lands in near-silence.
+- **Hype** changes pace, cuts and music energy, never the claims.
+
+Before Stop 1, check the script against these failure modes and fix any hit: a feature list instead of results, a logo-first intro, jargon the buyer would not say, a benefit with no visible result, more than one ask, a number without a source.
 
 ## Proof and permission
 
