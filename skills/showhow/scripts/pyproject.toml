@@ -16,5 +16,10 @@ music = [
   "soundfile>=0.12",
 ]
 
+# narrate.py --tts elevenlabs with an API key (uv run --group elevenlabs); the connector path needs none.
+elevenlabs = [
+  "elevenlabs>=2.0",
+]
+
 [tool.uv]
 package = false

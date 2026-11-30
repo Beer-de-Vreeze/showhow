@@ -164,7 +164,7 @@ All five work in every mode; freeform direction ("calm like Apple support videos
 
 ## Sound
 
-The voice leads: one narration clip per scene, and each clip sets its scene's length (`references/step-3-compose.md`, "Generate the narration first").
+The voice leads: one narration clip per scene, made by `scripts/narrate.py` for either engine, and each clip sets its scene's length (`references/step-3-compose.md`, "Generate the narration first").
 A music bed stays at least 20 dB below the voice (WCAG 1.4.7): ducked under every narration clip to the level `references/audio.md` measures, and never cut off abruptly.
 Music is a bundled track, then an Incompetech track (CC BY), never generated (`references/audio.md`, Music).
 SFX confirm visible actions in how-tos and score the hook, cards and outro in updates (`references/step-2-plan.md`, "Audio planning"); none masks a narrated word.

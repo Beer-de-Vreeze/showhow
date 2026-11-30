@@ -20,9 +20,10 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
            (howto ignores "## Formats"), else landscape, vertical, square for an explainer, landscape, feed,
            vertical for a promo and ["landscape"] otherwise
-  scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, visual, params};
+  scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, spoken, visual, params};
            start is the sum of the durations before it (seconds), line is the heading's line number,
-           counter is (k, of) or None (a quick-tip numbers its action scenes itself)
+           counter is (k, of) or None (a quick-tip numbers its action scenes itself), spoken is the optional
+           "Spoken:" form the voice reads instead of the narration ("" when absent; captions keep the narration)
   script   the "## Narration script" section text
   product, proof, cta, partner, teaser   the text of the "## Product", "## Proof", "## CTA", "## Partner" and "## Teaser"
            sections (promo; "" when absent)
@@ -102,7 +103,7 @@ MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
 SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
-FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
+FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
 MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no steps
 HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
@@ -181,6 +182,7 @@ def parse_plan(text: str) -> dict:
             "action": f.get("Action", ""),
             "on_screen": f.get("On screen", ""),
             "narration": f.get("Narration", ""),
+            "spoken": f.get("Spoken", ""),
             "visual": f.get("Visual", "").strip("[]*` ").lower(),
             "params": f.get("Params", "").strip("`"),
             "source": f.get("Source", "").strip("[]*` ").lower(),
