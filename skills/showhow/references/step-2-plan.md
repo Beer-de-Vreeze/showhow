@@ -35,6 +35,9 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Mode
 [howto / update / general / explainer / promo / promo-general] - [task, topic, release and range, or product]
 
+## Source
+[codebase / general]
+
 ## Goal
 [howto and general: "After this video you can ..." (or "... you know how ..." for a topic) / update: "What's new in [version]: ..."]
 

@@ -84,7 +84,8 @@ When it is missing, write `[NEED: CTA]` in the plan's `## CTA` section and stop 
 
 ## Screen sources
 
-`promo` shows a product whose code is in this project, so its screens follow the "Show the real product" law in `SKILL.md`, in that order:
+With `--source codebase` (the product's code is in this project) the screens follow the "Show the real product" law in `SKILL.md`, in that order; with `--source general` they follow `references/general.md`.
+The codebase order:
 
 1. Render the project's own components with fictional data.
 2. Screenshot the running app with fictional data (dev server, never production), only when the components can't render on their own.
