@@ -318,15 +318,19 @@ The user needs a Suno plan that allows commercial use (Pro or above) and makes t
 The run stops after the narration while the plan's `- track:` is empty (P-audio reports "waiting for the Suno track"):
 
 ```bash
-uv run --project <skill-dir>/scripts python <skill-dir>/scripts/suno_music.py <output-dir> [--suno-plan Pro]
+uv run --project <skill-dir>/scripts python <skill-dir>/scripts/suno_music.py <output-dir> [--suno-plan Pro] [--start <s>]
 ```
 
 1. With no file in `<output-dir>/work/music/` it prints one copy-ready block: title, style (the plan's direction, instrumental, a steady BPM for the style), instrumental on, exclude styles, Variety off and a length of the video plus `BED_EXTRA`.
    Show it as printed and wait for the user to say "done" after dropping the file.
    Keep artist, client and product names out of the style, because Suno trains on submissions.
-2. A track shorter than the video gets one request for a longer take (a longer length, or Extend).
+2. A track shorter than the video, even from 0s, gets one request for a longer take (a longer length, or Extend).
    Never loop it.
-3. Otherwise the script strips any cover-art stream, finds where the beat grid begins (a Suno intro can be beatless, so the bed starts at that offset instead of at 0), trims to the video length plus a short tail with a fade-out and writes `composition/assets/music/suno-bed.mp3`.
+3. Otherwise the script strips any cover-art stream and picks where the bed starts.
+   A Suno intro can be beatless, so it starts at the first strong beat when the rest still holds the video plus the tail.
+   When the beat grid starts too late for that, it starts at the latest point that still fits and keeps part of the intro (a 72s track with its grid at 19.88s, for a 56.4s video, starts near 14.6s).
+   `--start <s>` overrides the choice; the output names the start and why.
+   It then trims to the video length plus a short tail with a fade-out and writes `composition/assets/music/suno-bed.mp3`.
    It writes `- track: work/music/<file>` into the plan's `## Audio`, so P-audio passes; a `- track:` path outside `work/music/` is refused.
    It runs the cue analysis (`analyze_music_cues.py`, or `npx hyperframes beats` when that cannot run) and writes `work/music/music.json` with `start_offset`, `tempo` and `duck_volume`.
    `duck_volume` is the rule above applied to the measured voice clips in `composition/assets/voice/`, so run it after the narration exists, or pass `--voice <clip.wav>`; use it as the bed's `data-volume` under narration.
