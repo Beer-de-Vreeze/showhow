@@ -397,6 +397,22 @@ def plan_driven() -> None:
         mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
         names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
         assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
+        # teaser_poster_at_zero: each teaser mp4 gets its own jpg from frame 0, like the promo master.
+        teaser_extracts = [c for c in tools.calls if "-frames:v" in c and "-teaser-" in c[c.index("-i") + 1]]
+        assert sorted((c[c.index("-ss") + 1], Path(c[-1]).name) for c in teaser_extracts) == [
+            ("0", "video-teaser-feed.jpg"), ("0", "video-teaser-landscape.jpg")], teaser_extracts
+        assert (promo_plan.parent / "video-teaser-feed.mp4").read_bytes() == b"baked"
+        # teaser_stills: --stills also writes one still per teaser scene for every format to preview/teaser/<format>/,
+        # at each teaser scene's settled moment (no cue, so 0.3s before its end: teaser 2s + 3s gives 1.7, 4.7).
+        promo_plan.write_text(promo_plan.read_text(encoding="utf-8").replace("- S1 - 2s: line 1", "- S1 - 2s: line 1\n- S2 - 3s: line 2"), encoding="utf-8")
+        tools, pw = FakeTools(), root / "pwork"
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(pw), "--plan", str(promo_plan), "--stills"], run=tools)
+        assert not any("render" in c for c in tools.calls)
+        snaps = {Path(c[3]): c[c.index("--at") + 1] for c in tools.calls if "snapshot" in c}
+        assert snaps == {pw / "formats" / "landscape": "1.6,4.1", pw / "formats" / "feed": "1.6,4.1",
+                         pw / "teaser" / "formats" / "landscape": "1.7,4.7", pw / "teaser" / "formats" / "feed": "1.7,4.7"}, snaps
+        for f in ("landscape", "feed"):
+            assert sorted(p.name for p in (pw / "preview" / "teaser" / f).iterdir()) == ["scene-01.png", "scene-02.png"]
         tools = FakeTools()
         mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan), "--no-teaser"], run=tools)
         assert len([c for c in tools.calls if "render" in c]) == 2

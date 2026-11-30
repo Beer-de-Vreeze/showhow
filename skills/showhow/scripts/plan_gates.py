@@ -14,7 +14,7 @@ field line, so narration may span lines. Mode (## Mode) and style (- Preset:) ar
 only changes the step limits of a howto or general video.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
-  mode     howto | update | general | explainer | promo | promo-general | promo
+  mode     howto | update | general | explainer | promo | promo-general
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
            (other modes ignore "## Formats"), else landscape, vertical, square for an explainer, landscape, feed,
@@ -23,7 +23,8 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
            start is the sum of the durations before it (seconds), line is the heading's line number,
            counter is (k, of) or None (a quick-tip numbers its action scenes itself)
   script   the "## Narration script" section text
-  product, proof, cta, partner   the text of the "## Product", "## Proof", "## CTA" and "## Partner" sections (promo; "" when absent)
+  product, proof, cta, partner, teaser   the text of the "## Product", "## Proof", "## CTA", "## Partner" and "## Teaser"
+           sections (promo; "" when absent)
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
 P-parse:  every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
@@ -51,12 +52,13 @@ P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "ki
 P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS in any scene's narration or "On screen:" text;
           the failure names the word and scene. Other styles skip it.
 Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
-P-need:   as explainer, also over the on-screen text and the CTA and Proof sections.
+P-need:   as explainer, also over the on-screen text and the CTA, Proof and Teaser sections.
 P-shape:  hook, promise, 2-3 benefits, at most one proof, exactly one CTA, in that order, then an optional outro.
 P-hook:   the first scene is the hook and has an "On screen:" text (up from 0s); the "## Product" name is in the
           narration or on-screen text of a scene that starts by PROMO_NAME_BY seconds.
 P-teaser: the "## Teaser" lines ("- <master scene> - <N>s: <line>") are one hook, one benefit and the cta of the master, in
-          that order, totalling at most TEASER_MAX, and the hook or benefit line names the ## Product; "none" opts out.
+          that order, totalling at most TEASER_MAX, and the hook or benefit line names the ## Product; "none" opts out,
+          and a promo with no "## Teaser" section fails.
 P-time:   total within HARD_LIMIT["promo"]; a total outside PROMO_TARGET passes with a warning.
 P-proof:  every entry in the "## Proof" section has "source:", and "permission: yes" unless it is a number; a proof
           scene needs an entry. Skipped when there is no proof beat and no entry.
@@ -178,7 +180,7 @@ def parse_plan(text: str) -> dict:
         for k, sc in enumerate(acts, 1):
             sc["counter"] = (k, len(acts))
 
-    formats = {"explainer": list(FORMATS[:3]), "promo": ["landscape", "feed", "vertical"], "promo-general": ["landscape", "feed", "vertical"]}.get(mode, ["landscape"])
+    formats = list(FORMATS[:3]) if mode == "explainer" else ["landscape", "feed", "vertical"] if mode in PROMO_MODES else ["landscape"]
     # An explainer's or promo's "## Formats" wins over the single "## Format: <name> - WxH" line; other modes read only that line,
     # so a howto that keeps the template's "## Formats" section (filled, empty or n/a) still renders one format.
     many = mode in ("explainer", *PROMO_MODES) and re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S)
@@ -204,6 +206,19 @@ def parse_plan(text: str) -> dict:
 def section(text: str, name: str) -> str:
     m = re.search(rf"^## {name}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     return m.group(1).strip() if m else ""
+
+
+TEASER_LINE = re.compile(r"[-*]\s*(.+?)\s+-\s+(\d+(?:\.\d+)?)\s*s\s*:\s*(.*)")
+
+
+def teaser_lines(teaser: str) -> list[re.Match | None]:
+    """Each non-blank "## Teaser" line read as "- <master scene> - <N>s: <line>" (name, secs, line); None when it does not read."""
+    return [TEASER_LINE.fullmatch(l.strip()) for l in teaser.splitlines() if l.strip()]
+
+
+def has_teaser(plan: dict) -> bool:
+    """A promo whose "## Teaser" section is there and is not the "none" opt-out; render.py renders and previews it."""
+    return plan["mode"] in PROMO_MODES and plan["teaser"].strip("[]*` ").lower() not in ("", "none")
 
 
 def gate_mode(plan: dict) -> str:
@@ -238,7 +253,8 @@ def step_scenes(plan: dict) -> list[dict]:
 
 
 def check_words(plan: dict) -> list[tuple[str, bool, str]]:
-    """P-words: no banned word (or its ending: "unlocks", "supercharged") in the narration or on-screen text of a P_WORD_STYLES run."""
+    """P-words: no banned word (or its ending: "unlocks", "supercharged") in the narration or on-screen text; runs for
+    P_WORD_STYLES runs and every promo."""
     if plan["style"] not in P_WORD_STYLES and plan["mode"] not in PROMO_MODES:
         return []
     found = [f"scene {s['n']}: {w}" for s in plan["scenes"] for w in BANNED_WORDS
@@ -367,9 +383,10 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
         msg += f"; warning: outside {PROMO_TARGET[0]}-{PROMO_TARGET[1]}s"
     results.append(("P-time", total <= HARD_LIMIT["promo"], msg))
 
-    teaser = plan["teaser"].strip("[]*` \n").lower()
-    if teaser != "none":  # "none" is the opt-out
-        lines = [re.fullmatch(r"[-*]\s*(.+?)\s+-\s+(\d+(?:\.\d+)?)\s*s\s*:\s*(.*)", l.strip()) for l in plan["teaser"].splitlines() if l.strip()]
+    if not plan["teaser"]:
+        results.append(("P-teaser", False, "no ## Teaser section (write the hook, benefit and CTA lines, or none)"))
+    elif has_teaser(plan):
+        lines = teaser_lines(plan["teaser"])
         picks = [(m.group(1), float(m.group(2))) for m in lines if m]
         names = {s["name"].lower() for s in scenes}
         bad = ["can't read teaser line (write '- Hook - 3s: <line>')"] if not lines or not all(lines) else []
