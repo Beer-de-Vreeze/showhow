@@ -2,9 +2,10 @@
 
 An explainer is a narrated video about an idea, a mechanism, a place or a piece of history.
 Every voiced sentence gets one visual, so the picture always follows the words.
-It is the closest cousin of `general` mode: read `references/general.md` and reuse its rules by reference, not by copy.
+A topic without steps is an `explainer --source general`.
+It reuses the source rule in `references/general.md` by reference, not by copy.
 
-Reused from `general.md` as they are:
+Reused from `general.md` (the `--source general` rules) as they are:
 - Sources, in order of trust, and "Never invent a label" (Step 1: Gather the facts).
 - Topic image order and licensing, credits, and the "Shown as of" note for rebuilt third-party screens.
 - Schematics for mechanisms, the 3D rule (never for UI, screens or charts), and honest charts in motion.
@@ -22,7 +23,7 @@ There are two inputs.
 - **A topic** gets a drafted script under the script rules in `references/step-2-plan.md`, every fact tied to a source in `work/sources.md`.
   Write `## Script source` as `drafted`, show the script, and **stop 1**: wait for the user's approval before building anything.
 
-For the Step 1 gate, answer the howto rubric as `general.md` adapts it for a topic (what the viewer will understand, who they are, the points instead of steps, the parts, the style) in `work/inspect.md`; `step-1-inspect.md` has no explainer rubric of its own.
+For the Step 1 gate, answer the howto rubric adapted for a topic (what the viewer will understand, who they are, the sections instead of steps, the parts, the style) in `work/inspect.md`; `step-1-inspect.md` has no explainer rubric of its own.
 
 A fact you can't source is written `[NEED: <what is missing>]` in the script, never guessed.
 `plan_gates.py` fails P-need while any `[NEED` is left, so the video can't render with a hole in it; ask the user to fill each one.
@@ -34,7 +35,7 @@ Outcome -> Name the parts -> one scene per voiced sentence, grouped into section
 | Scene | Purpose | Typical duration |
 |---|---|---|
 | Outcome | Title and one line: what you'll understand. Reads with the sound off. | 3-5s |
-| Name the parts | One short scene: the 2-4 parts the explanation uses, each labelled on one picture with what it does in a few words (pre-training, `general.md` points shape). | 5-8s |
+| Name the parts | One short scene: the 2-4 parts the explanation uses, each labelled on one picture with what it does in a few words (pre-training: Mayer, Mathias & Wetzell 2002). | 5-8s |
 | Sentence scenes | One voiced sentence, one visual, as long as the narration plus 0.5-1.0s of hold. No step minimum. | 3-10s each |
 | Recap | The main idea again in one picture and one or two sentences. | 4-8s |
 
@@ -99,7 +100,7 @@ On top of `references/step-2-plan.md`:
 - `## Narration script` has one `### <section>` heading per section; P-render counts them against `chapters.txt`.
 - `## Formats` lists the formats to render; the default is all three (`landscape, vertical, square`); one name renders only that format.
 - Each storyboard scene has `Visual:` and, when the type takes numbers or names, `Params:`; `Counter:` is `none`.
-- `## Sources` and `## Unverified` stay, as in `general` mode.
+- `## Sources` and `## Unverified` stay, as for any `--source general` video.
 
 ## Gates
 

@@ -33,13 +33,13 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 # Showhow Plan: [Title]
 
 ## Mode
-[howto / update / general / explainer / promo] - [task, topic, release and range, or product]
+[howto / update / explainer / promo] - [task, topic, release and range, or product]
 
 ## Source
 [codebase / general]
 
 ## Goal
-[howto and general: "After this video you can ..." (or "... you know how ..." for a topic) / update: "What's new in [version]: ..."]
+[howto: "After this video you can ..." / update: "What's new in [version]: ..."]
 
 ## Audience
 [who, what they already know]
@@ -64,10 +64,10 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 [explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical (the default); one name renders only that format; other modes ignore this section]
 
 ## Format: [landscape / vertical / square / feed] - [width]x[height]
-[howto, update and general: replace the placeholder with one format, e.g. "## Format: landscape - 1920x1080"; an explainer or promo uses "## Formats" above instead]
+[howto and update: replace the placeholder with one format, e.g. "## Format: landscape - 1920x1080"; an explainer or promo uses "## Formats" above instead]
 ## Target duration: [seconds, from the script word count]
 
-## Visual identity (from the project; general mode: from the preset)
+## Visual identity (from the project; `--source general`: from the preset)
 - Background / surface / text / muted / accent / border: [exact values]
 - Display font / body font: [names]
 - Theme: [theme id, e.g. `light`] - background [value], accent [value] (brand/default theme, not a fixture's)
@@ -93,8 +93,8 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Fictional data substitutions
 - [real kind of data] -> [stand-in used on screen]
 
-## Sources (outside steps and general mode only)
-- [step or point] - [URL, user file or screenshot], read [date]
+## Sources (outside steps and `--source general` only)
+- [step or section] - [URL, user file or screenshot], read [date]
 - Images: [file] - [author, license, URL]; attribution needed: [yes/no]
 
 ## Unverified
@@ -108,7 +108,7 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ### Scene 1 - [name] - 4s
 Source: [code / outside]
 Screen: [which real screen / component is shown, and its state]
-Counter: ["Step 1 of 4" (howto), "Change 1 of 3" (update), "Point 2 of 5" (general topic), or none; none in a quick-tip]
+Counter: ["Step 1 of 4" (howto), "Change 1 of 3" (update), or none; none in a quick-tip]
 Highlight: [the exact element that gets the ring / spotlight / zoom, and when]
 Action: [cursor click / typing "value" / select option / drag, or none]
 Result: [what visibly changes after the action]

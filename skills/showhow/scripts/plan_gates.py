@@ -11,10 +11,10 @@ This module owns the plan format (the template in references/step-2-plan.md; a t
 Parsing is strict: a "### Scene" heading or a storyboard field it can't read is a P-parse failure naming the line,
 and the other gates wait until the plan parses. A field runs from "Field:" at the start of a line up to the next
 field line, so narration may span lines. Mode (## Mode) and style (- Preset:) are independent; the quick-tip style
-only changes the step limits of a howto or general video.
+only changes the step limits of a howto.
 
 parse_plan(text) returns a dict other scripts may use (render.py reads formats and scene starts):
-  mode     howto | update | general | explainer | promo
+  mode     howto | update | explainer | promo
   source   codebase | general: where screens and facts come from (## Source, required; None when missing or unknown)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   formats  format names in FORMATS order: an explainer's or promo's "## Formats", else the one "## Format: <name> - WxH"
@@ -28,7 +28,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
            sections (promo; "" when absent)
   errors   the P-parse messages, "line N: ..."; empty when the plan reads cleanly
 
-P-parse:  the "## Source" line is codebase or general; every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
+P-parse:  "## Mode general" is refused with the replacement (--mode howto --source general); the "## Source" line is codebase or general; every scene heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
           line (no markup, each once per scene), a Counter reads as "Step 1 of 4" or none, a Preset is a known
           style and a format line names a known format.
 P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
@@ -36,9 +36,9 @@ P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
 P-action: each step does one thing; catches the usual joins in its Action line: "then", ";",
           arrows, and "and click/press/select/type/open/choose/drag".
 P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the whole video stays
-          under the hard limit (HARD_LIMIT: howto and general 180s, quick-tip 60s, update 120s).
-P-end:    a howto (and a general task) ends on a "Now try it" scene, not a recap; a credits outro
-          after it is fine; quick-tip ends on the result and a general topic video on its recap.
+          under the hard limit (HARD_LIMIT: howto 180s, quick-tip 60s, update 120s).
+P-end:    a howto, whatever its source, ends on a "Now try it" scene, not a recap; a credits outro
+          after it is fine; quick-tip ends on the result.
 P-described: every number and **bold label** in a scene's optional "On screen:" line is also in that
           scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
@@ -83,7 +83,7 @@ from pathlib import Path
 
 from video_gates import video_duration
 
-MODES = ("howto", "update", "general", "explainer", "promo")
+MODES = ("howto", "update", "explainer", "promo")
 SOURCES = ("codebase", "general")
 STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style works in any mode (SKILL.md "Styles")
 # P-words: hype words that make a video sound like every other ad (SKILL.md, references/tones.md `hype`).
@@ -93,8 +93,8 @@ P_WORD_STYLES = ("hype",)
 FORMATS = ("landscape", "vertical", "square", "feed")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
 FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
-MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0, "general": 6.0}  # explainer has no steps
-HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "general": 180.0, "explainer": 180.0, "promo": 90.0}
+MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no steps
+HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
 PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
@@ -103,7 +103,7 @@ VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-ty
 FIRST_SCENE_ONLY = ("parallax",)  # intro motion; it never competes with an explanation
 # Params.kind values with a recipe in assets/scene3d (references/3d-scenes.md); Params.model replaces any kind.
 SCENE3D_KINDS = ("machine", "globe", "hero-number")
-MAX_STEPS = {"howto": 8, "quick-tip": 3, "update": 5, "general": 8}
+MAX_STEPS = {"howto": 8, "quick-tip": 3, "update": 5}
 MULTI_ACTION = re.compile(r"\bthen\b|;|->|→|\band\s+(?:click|press|select|type|open|choose|drag)\b", re.I)
 
 
@@ -111,13 +111,16 @@ def parse_plan(text: str) -> dict:
     """The plan as data; see the module docstring for the fields. Unreadable lines land in "errors" (P-parse)."""
     mode_line = re.search(r"^## Mode\s*\n+\s*\[?(\w[\w-]*)", text, re.M)
     if not mode_line:
-        raise SystemExit("no '## Mode' section with howto, update, general, explainer or promo in the plan")
+        raise SystemExit("no '## Mode' section with howto, update, explainer or promo in the plan")
     mode = mode_line.group(1).lower()
     errors: list[str] = []
-    if mode == "promo-general":  # removed in 3.0.0; keep gating as a promo so the one P-parse failure names the fix
-        mode = "promo"
+    if mode == "general":
+        errors.append("'## Mode general' was removed in 3.0.0; write '## Mode howto' (or explainer) and '## Source general' (--mode howto --source general)")
+        mode = "howto"  # so the rest of the plan still parses
+    elif mode == "promo-general":  # removed in 3.0.0; keep gating as a promo so the one P-parse failure names the fix
         errors.append("'promo-general' is not a mode; write '## Mode' promo and '## Source' general (--mode promo --source general)")
-    if mode not in MODES:
+        mode = "promo"
+    elif mode not in MODES:
         raise SystemExit(f"unknown mode {mode!r} in the plan")
     lines = text.splitlines()
 
@@ -159,7 +162,7 @@ def parse_plan(text: str) -> dict:
     for sc in scenes:
         f = sc.pop("fields")
         counter = f.get("Counter", "")
-        c = re.match(r"(?:(?:Step|Change|Point)\s+)?(\d+)\s+of\s+(\d+)", counter.lstrip("[*`\" "), re.I)
+        c = re.match(r"(?:(?:Step|Change)\s+)?(\d+)\s+of\s+(\d+)", counter.lstrip("[*`\" "), re.I)
         if counter and not c and counter.strip("[]*`\" ").lower() not in ("none", "-", "n/a"):
             errors.append(f"line {sc['line']}: can't read the Counter of scene {sc['n']} ({counter!r}); write 'Step 1 of 4' or none")
         sc.update({
@@ -235,8 +238,8 @@ def has_teaser(plan: dict) -> bool:
 
 
 def gate_mode(plan: dict) -> str:
-    """The rule set: a quick-tip howto or general video is held to the quick-tip limits."""
-    return "quick-tip" if plan["style"] == "quick-tip" and plan["mode"] in ("howto", "general") else plan["mode"]
+    """The rule set: a quick-tip howto is held to the quick-tip limits."""
+    return "quick-tip" if plan["style"] == "quick-tip" and plan["mode"] == "howto" else plan["mode"]
 
 
 def numbers(text: str) -> set[str]:
@@ -315,8 +318,7 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
         msg += "; too short: " + ", ".join(short)
     results.append(("P-time", not short and not over, msg))
 
-    topic = mode == "general" and not any(has_action(sc) for sc in scenes)
-    if mode in ("howto", "general") and not topic:
+    if mode == "howto":
         body = body_scenes(scenes)
         ok = "try" in body[-1]["name"].lower()
         results.append(("P-end", ok, f"last scene is {body[-1]['name']!r}" + ("" if ok else "; end on 'Now try it' with a concrete example, not a recap")))
@@ -535,7 +537,7 @@ def check_render(plan: dict, chapters: list[tuple[str, float]]) -> tuple[str, bo
         sections = len(re.findall(r"^### ", plan["script"], re.M))
         ok = len(chapters) == sections if sections else 2 <= len(chapters) <= 4
         return ("P-render", ok, f"{len(chapters)} chapters vs " + (f"{sections} sections in the narration script" if sections else "2-4 sections expected"))
-    word = {"update": r"^change\s*\d+", "general": r"^(?:step|point)\s*\d+"}.get(mode, r"^step\s*\d+")
+    word = r"^change\s*\d+" if mode == "update" else r"^step\s*\d+"
     steps = [(t, d) for t, d in chapters if re.match(word, t, re.I)]
     planned = max((s["counter"][1] for s in step_scenes(plan)), default=0)
     short = [f"{t!r} {d:.0f}s" for t, d in steps if d < MIN_STEP[mode]]

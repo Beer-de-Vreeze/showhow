@@ -150,5 +150,5 @@ P-partner checks the plan text; it runs only when the section exists.
 - Use the partner's name less prominently than your own brand, as an adjective before a noun, with the full product name.
 - Partner logos and badges come only from the brand kit, unmodified, with the full designation name ("Microsoft Solutions Partner for Security", never "Microsoft Solutions Partner" or "MSP").
 - A claim like "Microsoft partner" needs `status:` in the Partner section; without it the claim is cut.
-- Never the general-mode line "Not affiliated." for a partner product; the trademark and permission lines replace it.
+- Never the `--source general` line "Not affiliated." for a partner product; the trademark and permission lines replace it.
 - A reseller agreement may override the screenshot terms: check it, and record it in the Partner section.
