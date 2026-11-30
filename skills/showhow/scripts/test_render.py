@@ -6,6 +6,7 @@ import contextlib
 import io
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -385,6 +386,21 @@ def plan_driven() -> None:
         kinds = ["probe" if "-select_streams" in c else "extract" if "-frames:v" in c else "bake" if any("overlay" in a for a in c) else "render" if "render" in c else "?" for c in tools.calls]
         assert kinds == ["render", "probe", "extract", "bake"] * 2, kinds
 
+        # teaser: a promo plan with a Teaser renders the master and the teaser composition per format
+        # (<name>-teaser-<format>.mp4); --no-teaser renders the master only.
+        shutil.copytree(comp, root / "composition-teaser")
+        promo_plan = root / "promo" / "showhow-plan.md"
+        promo_plan.parent.mkdir()
+        promo_plan.write_text(plan_text("landscape, feed", [2, 3]).replace("explainer", "promo", 1).replace("## Storyboard", "## Teaser\n- S1 - 2s: line 1\n\n## Storyboard"), encoding="utf-8")
+        (promo_plan.parent / "captions.srt").write_text(srt([(0.3, 1.5), (2.3, 4.0)]), encoding="utf-8")
+        tools = FakeTools()
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan)], run=tools)
+        names = [Path(c[c.index("--output") + 1]).name for c in tools.calls if "render" in c]
+        assert len(names) == 4 and sorted(n for n in names if "-teaser-" in n) == ["video-teaser-feed.mp4", "video-teaser-landscape.mp4"], names
+        tools = FakeTools()
+        mod.main([str(comp), str(promo_plan.parent / "video.mp4"), "--work", str(root / "pwork"), "--plan", str(promo_plan), "--no-teaser"], run=tools)
+        assert len([c for c in tools.calls if "render" in c]) == 2
+
         # poster_at_overrides: --poster-at picks the poster moment (the mp4 is made older than the composition, so it renders).
         os.utime(root / "video-vertical.mp4", (1, 1))
         tools = FakeTools()
@@ -440,7 +456,7 @@ def plan_driven() -> None:
         # promo_poster_at_zero: a promo plan bakes its poster from frame 0 (the product), with no captions.srt needed.
         # howto_poster_unchanged: a howto plan keeps today's rule (worked example above: scene 2's 4.1).
         for mode, want in (("promo", ["0"]), ("howto", ["4.1"])):
-            m = root / mode
+            m = root / f"poster-{mode}"  # root / "promo" is the teaser case's folder
             m.mkdir()
             (m / "showhow-plan.md").write_text(plan_text(None, [2, 3], mode), encoding="utf-8")
             if mode == "howto":

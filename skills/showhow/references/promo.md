@@ -78,6 +78,15 @@ The "Show the real product" law in `SKILL.md` applies otherwise.
 - Vertical safe zone: keep text and logos clear of the top 14%, the bottom 35% and 6% on each side.
 - Brand: the chrome (title, cards, CTA, mark) uses the brand kit; a separate product kit only when the product has its own logo and colours.
 
+## Teaser
+
+Every promo also renders a short teaser: the master's hook, its strongest benefit and the CTA, with short narration lines of its own.
+The plan's `## Teaser` section names those three master scenes, each with its teaser length and line: `- Hook - 3s: <line>`.
+Write `none` there only when the user opts out of the teaser.
+P-teaser checks the roles (one hook, one benefit, the CTA, in that order) and the length; its limit is `TEASER_MAX` in `plan_gates.py`.
+The teaser is a second composition folder, `<output-dir>/composition-teaser`, built from the master's scene files.
+The render wrapper renders it in every format the master renders, as `<video-name>-teaser-<format>.mp4`; `--no-teaser` skips it.
+
 ## Approval stops
 
 Like the explainer:

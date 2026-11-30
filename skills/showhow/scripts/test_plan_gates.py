@@ -236,19 +236,21 @@ def main() -> None:
     assert "P-words" not in verdicts(hype.replace("Preset: hype", "Preset: clean"))
 
     # promo: hook, promise, 2-3 benefits, at most one proof, exactly one CTA; product named by 5s; <= 90s.
-    def promo(roles=None, extra: str = "", product: str = "AI Workbench", **over) -> str:
+    TEASER = "- Hook - 3s: Still copying data by hand?\n- Benefit 1 - 8s: You get answers from your files.\n- CTA - 3s: Book a demo.\n"
+
+    def promo(roles=None, extra: str = "", product: str = "AI Workbench", teaser: str = TEASER, **over) -> str:
         roles = roles or [("Hook", 3), ("Promise", 6), ("Benefit 1", 13), ("Benefit 2", 13), ("CTA", 10)]
         body = ""
         for i, (name, secs) in enumerate(roles, 1):
             hook = name.startswith("Hook")
             body += scene(i, name, secs, on_screen=over.get(name + "_on", "Still copying data by hand?" if hook else ""),
                           narration=over.get(name, "Still copying data by hand?" if hook else "AI Workbench answers from your files." if name == "Promise" else f"Line {i}."))
-        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\n{product}\n\n{extra}## Storyboard")
+        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\n{product}\n\n{extra}## Teaser\n{teaser}\n## Storyboard")
 
     def pv(text: str) -> dict:
         return {n: (ok, msg) for n, ok, msg in check_plan(parse_plan(text))}
     good_p = promo()
-    assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-described", "P-words"}, pv(good_p)
+    assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
     assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
     assert parse_plan(good_p + "## Formats\nfeed\n")["formats"] == ["feed"]
     assert "outside 30-60s" not in pv(good_p)["P-time"][1]
@@ -278,6 +280,16 @@ def main() -> None:
     assert pv(promo(roles_p, "## Proof\n- number: 40% faster - source: benchmark.md\n\n"))["P-proof"][0]
     assert not pv(promo(roles_p, "## Proof\n- logo: Acme - permission: yes\n\n"))["P-proof"][0]
     assert "P-proof" not in pv(good_p)
+    # P-teaser: one hook, one benefit and the CTA, named from the master's scenes, within the teaser limit.
+    assert pv(good_p)["P-teaser"][0]  # worked example: 3 + 8 + 3 = 14s
+    ok, msg = pv(promo(teaser=TEASER.replace("Benefit 1 - 8s", "Benefit 1 - 12s")))["P-teaser"]  # 18s
+    assert not ok and "18" in msg, msg
+    two = TEASER.replace("- CTA", "- Benefit 2 - 2s: Two.\n- CTA")
+    assert not pv(promo(teaser=two))["P-teaser"][0]
+    assert not pv(promo(teaser=TEASER.split("\n", 1)[1]))["P-teaser"][0]  # no hook
+    assert not pv(promo(teaser=""))["P-teaser"][0]
+    assert pv(promo(teaser="none"))["P-teaser"][0]
+
     # P-described runs for promo too.
     assert not pv(promo(Hook_on="Save **40** hours"))["P-described"][0]
 
@@ -292,7 +304,7 @@ def main() -> None:
                 + scene(4, "Benefit 2", 13, narration="Line 4.")
                 + scene(5, "CTA", 10, narration="Book a demo.")
                 + scene(6, "Outro", 4, on_screen=end))
-        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\nAI Workbench\n\n{sec}## Storyboard")
+        return plan("promo", body, preset="release").replace("## Storyboard", f"## Product\nAI Workbench\n\n{sec}## Teaser\nnone\n\n## Storyboard")
     assert all(ok for ok, _ in pv(partner()).values()) and "P-partner" in pv(partner()), pv(partner())
     assert "P-partner" not in pv(good_p)
     assert not pv(partner(hl="ring on **Save**"))["P-partner"][0]
