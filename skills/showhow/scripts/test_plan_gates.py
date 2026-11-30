@@ -210,6 +210,8 @@ def main() -> None:
     assert parse_plan(good)["formats"] == ["landscape"] and parse_plan(good_e)["formats"] == ["landscape", "vertical", "square"]
     assert parse_plan(good_e + "## Formats\nvertical, square\n")["formats"] == ["vertical", "square"]
     assert parse_plan(good.replace("## Storyboard", "## Format: vertical - 1080x1920\n\n## Storyboard"))["formats"] == ["vertical"]
+    pf = parse_plan(good_e + "## Formats\nfeed\n")
+    assert pf["formats"] == ["feed"] and not pf["errors"], pf["errors"]
     assert check_plan(parse_plan(good_e + "## Formats\nportrait\n"))[0][0] == "P-parse"
     # "## Formats" counts only in explainer mode: a howto that keeps the template's section, filled, empty or n/a,
     # renders its own "## Format:" line (review finding 1).

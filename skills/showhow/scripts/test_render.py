@@ -183,6 +183,13 @@ def main() -> None:
         assert (root / "swork" / "square" / "render.log").is_file()
         assert one.roots[0] == ('data-width="1080"', 'data-height="1080"', 'data-format="square"'), one.roots
 
+        # feed_is_1080x1350: the 4:5 feed copy is sized 1080x1350 and keyed data-format="feed".
+        feed_dir = root / "feed"
+        feed_dir.mkdir()
+        feed = PerOutputRunner()
+        render_formats(fcomp, feed_dir / "video.mp4", root / "fwork", parse_formats("feed"), run=feed)
+        assert feed.roots[0] == ('data-width="1080"', 'data-height="1350"', 'data-format="feed"'), feed.roots
+
         # single_quotes_and_sub_compositions_resize: a single-quoted root, a host div and a sub-composition file at the
         # root's size all become 1080x1920 in the vertical copy; an inset at its own size keeps it.
         sub = root / "sub"
@@ -238,7 +245,8 @@ def main() -> None:
         expect_exit(lambda: render_formats(fcomp, fdir / "in.mp4", fcomp / "work", ["vertical"], run=PerOutputRunner()), "inside")
         assert not (fcomp / "work").exists()
 
-        assert parse_formats("all") == ["landscape", "vertical", "square"]
+        assert parse_formats("all") == ["landscape", "vertical", "square", "feed"]
+        assert parse_formats("feed") == ["feed"]
         expect_exit(lambda: parse_formats("wide"), "unknown format")
 
         # loudnorm_two_pass: measure, then normalise with the measured values; the mp4 is replaced.
