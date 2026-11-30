@@ -210,7 +210,7 @@ When you ask for changes, it keeps the lasting ones there and shows you the diff
 | `--format` | `landscape` (1920x1080), `vertical` (1080x1920), `square` (1080x1080), `feed` (1080x1350, for social feeds), `all`, or a comma list | `landscape`; landscape, vertical and square for explainers; landscape, feed and vertical for promos |
 | `--duration` | Seconds | Set by the narration |
 | `--audience` | Freeform, for example "new users" | Inferred |
-| `--theme` | A frame preset name, `showhow` first | The product's theme; `showhow` for explainers |
+| `--theme` | A frame preset name, `showhow` first | Follows the source: the product's own theme for `codebase`, the preset that fits the topic for `general`; `showhow` for an explainer |
 | `--brand` | A local brand kit name (`~/.showhow/brands/<name>/`, never committed) | None |
 | `--voice` | A Kokoro voice id | `af_heart` |
 | `--title` | Text | Inferred |
