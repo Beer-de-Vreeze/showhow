@@ -78,6 +78,9 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## CTA (promo only)
 [the one action and URL, from the user's input or the brand kit; never invented: write `[NEED: CTA]` when missing]
 
+## Partner (promo only, partner products)
+[omit unless the product is a partner's: `- partner: <name>`, `- products: <exact product names>`, `- status: <designation with its solution area>` only when the user states it (references/promo.md, "Partner products")]
+
 ## Render count (promo only)
 [videos to render: formats x 1 master; shown at stop 1]
 

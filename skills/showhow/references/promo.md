@@ -5,7 +5,7 @@ It must work with the sound off, and with the sound on for a warm lead in a meet
 It is the closest cousin of `explainer`: it reuses `references/general.md` (sources, licensing, honest charts) and the explainer's two approval stops.
 Research behind the rules: `docs/research/commercial-video.md` and `docs/research/promo-motion-toolkits.md`.
 
-Out of scope here: the teaser cut, beat-lock and the frame-0 poster, and partner-product rules (later tickets).
+Out of scope here: the teaser cut, beat-lock and the frame-0 poster (later tickets).
 
 ## Inspect rubric
 
@@ -86,3 +86,21 @@ Like the explainer:
    Show the script and the plan's render count, and wait for approval before building anything.
 2. **Stop 2: preview stills.**
    After `npx hyperframes check` and before the render, write the stills with the render wrapper's `--stills` and wait for approval.
+
+## Partner products
+
+A promo for a partner's product (for example a Microsoft service Beer resells) declares it in the plan's `## Partner` section: `partner:`, `products:`, and `status:` only when the user states it.
+Research: `docs/research/commercial-video.md`, section 4.
+P-partner checks the plan text; it runs only when the section exists.
+
+- Mark each partner screen `Source: partner`.
+  It is shown full-frame and unaltered: no crop, zoom, ring, cursor or overlay.
+  Its scene has no `Highlight:` and no zoom in `Transition:`; the narration and the captions outside the screen do the pointing.
+- Show no tenant data, real people, third-party content, or beta and unreleased screens.
+- The last scene's `On screen:` carries the end card, with the partner's trademark line and the permission line.
+  For Microsoft: "Microsoft and [products] are trademarks of the Microsoft group of companies." and "Used with permission from Microsoft."
+- Use the partner's name less prominently than your own brand, as an adjective before a noun, with the full product name.
+- Partner logos and badges come only from the brand kit, unmodified, with the full designation name ("Microsoft Solutions Partner for Security", never "Microsoft Solutions Partner" or "MSP").
+- A claim like "Microsoft partner" needs `status:` in the Partner section; without it the claim is cut.
+- Never the general-mode line "Not affiliated." for a partner product; the trademark and permission lines replace it.
+- A reseller agreement may override the screenshot terms: check it, and record it in the Partner section.
