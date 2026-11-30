@@ -366,12 +366,12 @@ The preset and `analyze_music_cues.py` share the rich schema:
 Planning rules (apply to whichever source you have):
 
 - Use cue metadata to bias timing, not control it.
-- Major reveals may move toward strong cues within about `±0.15s`.
+- Major reveals may move toward strong cues within about `±0.15s` (the strong-cue tolerance).
 - Smaller entrances may align to nearby beat points within about `±0.10s`.
-- `release` style uses cues: lock the hook, each change-card reveal and the outro to strong cues (±0.15s), and snap sequential tags/counters to the beat grid (±0.10s).
+- `release` style uses cues: lock the hook, each change-card reveal and the outro to strong cues (within the strong-cue tolerance), and snap sequential tags/counters to the beat grid (±0.10s).
   How-tos use cues only for the title and outro, if at all.
 - Narrated demo scenes follow the voice, never the beat.
-- Promo, `release` and `hype`: lock 1-3 strong cues within `±0.15s` of a beat.
+- Promo, `release` and `hype`: lock 1-3 strong cues to beats within the strong-cue tolerance.
   When beats are under 0.6s apart, land text reveals on every other beat.
   A promo's teaser reuses the master's beat grid; it never re-analyses its own cut.
 - Ignore cues when they harm copy readability, scene pacing, or the product story.

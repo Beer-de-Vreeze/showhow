@@ -122,7 +122,8 @@ Write `none` there only when the user opts out of the teaser.
 P-teaser checks the roles (one hook, one benefit, the CTA, in that order) and the length; its limit is `TEASER_MAX` in `plan_gates.py`.
 The teaser has no Promise scene, so its hook or benefit line names the product; P-teaser checks that too.
 The teaser is a second composition folder, `<output-dir>/composition-teaser`, built from the master's scene files.
-The render wrapper renders it in every format the master renders, as `<video-name>-teaser-<format>.mp4`; `--no-teaser` skips it.
+The render wrapper renders it in every format the master renders, as `<video-name>-teaser-<format>.mp4` (`<video-name>-teaser.mp4` for one format), with its poster at frame 0; `--no-teaser` skips it.
+`--stills` previews it too, one still per teaser scene in `work/preview/teaser/<format>/`.
 
 ## Approval stops
 
@@ -132,6 +133,7 @@ Like the explainer:
    Show the script and the plan's render count, and wait for approval before building anything.
 2. **Stop 2: preview stills.**
    After `npx hyperframes check` and before the render, write the stills with the render wrapper's `--stills` and wait for approval.
+   Show the teaser's stills from `work/preview/teaser/<format>/` with the master's.
 
 ## Partner products
 
