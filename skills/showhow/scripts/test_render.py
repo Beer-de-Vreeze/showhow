@@ -501,13 +501,18 @@ def plan_driven() -> None:
         tools = FakeTools()
         mod.main([str(comp), str(voiced / "v.mp4"), "--work", str(voiced / "work"), "--plan", str(voiced / "showhow-plan.md")], run=tools)
         assert [c[c.index("-ss") + 1] for c in tools.calls if "-frames:v" in c] == ["4.1"], tools.calls
-        # No scene holds without voice: scene 1's settled moment, with a warning that names the caption-hidden recipe.
+        # No scene holds without voice: a caption-free frame, scene 1 just before its first cue (0.3 - 0.1), with a
+        # WARNING that names the caption-hidden recipe (Dutch howto run, 2026-11-30: the poster showed a caption).
         (voiced / "captions.srt").write_text(srt([(0.3, 1.95), (2.3, 4.95)]), encoding="utf-8")
         tools, said = FakeTools(), io.StringIO()
         with contextlib.redirect_stdout(said):
             mod.main([str(comp), str(voiced / "w.mp4"), "--work", str(voiced / "work"), "--plan", str(voiced / "showhow-plan.md")], run=tools)
-        assert [c[c.index("-ss") + 1] for c in tools.calls if "-frames:v" in c] == ["1.9"], tools.calls
-        assert "caption" in said.getvalue() and "step-4-deliver.md" in said.getvalue(), said.getvalue()
+        assert [c[c.index("-ss") + 1] for c in tools.calls if "-frames:v" in c] == ["0.2"], tools.calls
+        assert "WARNING" in said.getvalue() and "caption" in said.getvalue() and "step-4-deliver.md" in said.getvalue(), said.getvalue()
+        # A cue that starts in scene 1 and runs on into scene 2 still covers scene 2's hold: no poster there either.
+        assert mod.poster_time(mod.parse_plan(plan_text(None, [2, 3]))["scenes"], srt([(0.3, 1.0), (1.98, 4.8)])) == (0.2, False)
+        # A first cue at 0.05s leaves no moment before it: frame 0.
+        assert mod.poster_time(mod.parse_plan(plan_text(None, [2, 3]))["scenes"], srt([(0.05, 1.95), (2.3, 4.95)])) == (0.0, False)
 
         # promo_poster_at_zero: a promo plan bakes its poster from frame 0 (the product), with no captions.srt needed.
         # howto_poster_unchanged: a howto plan keeps today's rule (worked example above: scene 2's 4.1).
