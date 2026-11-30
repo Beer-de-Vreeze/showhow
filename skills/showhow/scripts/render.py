@@ -75,15 +75,18 @@ MEASURED = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
 
 
 def run_cli(cmd: list[str]) -> tuple[int, str]:
-    result = subprocess.run(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except FileNotFoundError as e:  # the tool is not installed: report it like a failed run
+        return 127, str(e)
     return result.returncode, result.stdout
 
 

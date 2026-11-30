@@ -11,6 +11,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+from plan_gates import check_audio, parse_plan
 from suno_music import run
 
 
@@ -78,6 +79,14 @@ def main() -> None:
         assert "warm, upbeat product-update energy" in text, text
         assert not (out / "composition" / "assets" / "music" / "suno-bed.mp3").exists()
 
+        # The plan's "- track:" must stay inside work/music: a path outside it fails clearly, before any audio is read.
+        out = project(root / "outside", 56)
+        tone(out / "secret.mp3", 60)
+        plan = out / "showhow-plan.md"
+        plan.write_text(plan.read_text(encoding="utf-8").replace("- music: suno", "- music: suno\n- track: work/music/../../secret.mp3"), encoding="utf-8")
+        code, text = run(out)
+        assert code == 1 and "work/music" in text, (code, text)
+
         # A 40s take for a 56s video: one request for a longer take, nothing rendered, no loop (source: spec).
         out = project(root / "b", 56)
         tone(out / "work" / "music" / "take.mp3", 40)
@@ -96,6 +105,10 @@ def main() -> None:
         assert level_after(bed, 56.4, 0.5) < level_after(bed, 30, 0.5) - 15, "no fade-out at the end"
         cues = json.loads((out / "composition" / "assets" / "music" / "cues" / "suno-bed.music-cues.json").read_text(encoding="utf-8"))
         assert len(cues["beats"]) > 20 and 110 < cues["tempo"] < 130, cues["tempo"]
+        # The plan now names the track, so P-audio no longer waits for it.
+        plan = parse_plan((out / "showhow-plan.md").read_text(encoding="utf-8"))
+        assert plan["audio"]["track"] == "work/music/take.mp3", plan["audio"]
+        assert check_audio(plan["audio"])[1], check_audio(plan["audio"])
 
         # credits and sources: a Suno line in work/sources.md, no music line in credits.txt (source: spec).
         sources = (out / "work" / "sources.md").read_text(encoding="utf-8")

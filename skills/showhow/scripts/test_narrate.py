@@ -13,6 +13,7 @@ import re
 import struct
 import tempfile
 import wave
+from datetime import date
 from pathlib import Path
 
 import narrate
@@ -124,6 +125,31 @@ def main() -> None:
         got = [duration(c) for c in clips]
         assert all(abs(g - want) < 0.15 for g, want in zip(got, lengths)), got
 
+        # take_sources: the take writes one work/sources.md line naming ElevenLabs, the model, the voice id, the date and the
+        # plan tier passed; a re-run with the same text, voice and model reuses the take (0 calls) and adds no line.
+        plan, out, work = setup(root, "cache", plan_text([(9, "One.", None), (9, "Two.", None)], "elevenlabs"))
+        voice = FakeVoice([2.0, 2.0])
+        for _ in range(2):
+            with contextlib.redirect_stdout(io.StringIO()):
+                narrate.main([str(plan), "--out", str(out), "--work", str(work), "--elevenlabs-plan", "Creator"], run=TakeRunner(voice), client=voice)
+        assert len(voice.texts) == 1, voice.texts
+        lines = (work / "sources.md").read_text(encoding="utf-8").splitlines()
+        assert len(lines) == 1 and all(w in lines[0] for w in ("ElevenLabs", "eleven_multilingual_v2", "v1", "Creator", date.today().isoformat())), lines
+        # A changed line is a new take.
+        plan.write_text(plan.read_text(encoding="utf-8").replace("Narration: Two.", "Narration: Two, changed."), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=TakeRunner(voice), client=voice)
+        assert len(voice.texts) == 2 and "changed" in voice.texts[1], voice.texts
+
+        # unreadable: ffprobe failing or printing no number stops with "cannot read audio", never a ValueError.
+        for answer in ((1, "No such file"), (0, "N/A\n")):
+            try:
+                narrate.length(lambda cmd, a=answer: a, root / "nothing.wav")
+            except SystemExit as e:
+                assert "cannot read audio" in str(e), e
+            else:
+                raise AssertionError(f"expected a stop for {answer}")
+
         # kokoro_per_scene: kokoro calls the existing tts command once per voiced scene, in plan order, one clip each.
         plan, out, work = setup(root, "kokoro", plan_text([(4, "First line.", None), (5, "Second line.", None), (3, "Third line.", None)]))
         tools = FakeKokoro({})
@@ -140,6 +166,18 @@ def main() -> None:
             narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=FakeKokoro({"scene-01.wav": 7.4}))
         heads = re.findall(r"^### Scene .*$", plan.read_text(encoding="utf-8"), re.M)
         assert heads == ["### Scene 1 - s1 - 8.2s", "### Scene 2 - s2 - 5s"], heads
+
+        # regate: lengthening re-runs the plan gates; a scene grown past the 180s explainer limit stops naming P-time,
+        # after the clips, the plan and narration.json are written.
+        plan, out, work = setup(root, "regate", plan_text([(170, "Long.", None), (9, "Short.", None)]))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                narrate.main([str(plan), "--out", str(out), "--work", str(work)], run=FakeKokoro({"scene-02.wav": 12.0}))
+        except SystemExit as e:
+            assert "P-time" in str(e) and "P-end" not in str(e), e  # P-end failed before lengthening; only new failures count
+        else:
+            raise AssertionError("expected the re-run gates to stop on P-time")
+        assert (work / "narration.json").is_file() and "12.8s" in plan.read_text(encoding="utf-8")
 
         # spoken_form: the voice gets the scene's "Spoken:" form, the caption text keeps the figures.
         plan, out, work = setup(root, "spoken", plan_text([(9, "Cleanup frees 6.7 gigabytes.", "Cleanup frees six point seven gigabytes.")], "elevenlabs"))

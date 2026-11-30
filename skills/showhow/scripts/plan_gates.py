@@ -18,6 +18,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   source   codebase | general: where screens and facts come from (## Source, required; None when missing, unknown or
            still the "[codebase / general]" placeholder)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
+  direction  the "## Style" section's "- Direction:" phrase ("" when absent or still the "[...]" placeholder)
   formats  format names in FORMATS order: a FORMATS_MODES plan's filled "## Formats" (a placeholder, empty or n/a one
            counts as absent; howto ignores it), else the one "## Format: <name> - WxH", else landscape, vertical,
            square for an explainer, landscape, feed, vertical for a promo and ["landscape"] otherwise
@@ -256,7 +257,9 @@ def parse_plan(text: str) -> dict:
              "sent_to": kv.get("sent_to", "")}
 
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    return {"mode": mode, "source": src, "style": style, "formats": formats, "scenes": scenes, "errors": errors,
+    direction = re.search(r"^[-*]\s*Direction:[ \t]*([^\[\n].*)$", section(text, "Style"), re.M)
+    return {"mode": mode, "source": src, "style": style, "direction": direction[1].strip() if direction else "",
+            "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
             "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser, "audio": audio}
 
