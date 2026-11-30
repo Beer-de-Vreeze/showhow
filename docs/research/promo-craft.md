@@ -27,7 +27,8 @@ Treat numbers (dB, BPM, words per minute) as rules of thumb, not research findin
 - PAS suits an acute, specific pain the viewer already feels; keep the agitation to one beat. [S9]
 - BAB suits a visible transformation and audiences put off by hard-sell tone; it leans on hope, not fear. [S9]
 - StoryBrand's own caution: fear is "the salt", a pinch is enough; the internal frustration sells more than the external problem. [S10]
-- JTBD is not a script form. It is a way to write the hook: the "when" clause must be an observable moment, in the buyer's words, not "when I want to grow". [S11]
+- JTBD is not a script form.
+  It is a way to write the hook: the "when" clause must be an observable moment, in the buyer's words, not "when I want to grow". [S11]
 - One source notes JTBD is contested as a copy tool and may suit product decisions better than messaging. [S11]
 
 ### Fit with the fixed 5-part structure
@@ -141,7 +142,8 @@ Before turning any pattern into a hard rule, watch the video with a stopwatch.
 
 ### Rules for a benefit line
 
-- Format: verb + object + one result. "Ask a question, see the source page, in 12 seconds."
+- Format: verb + object + one result.
+  "Ask a question, see the source page, in 12 seconds."
 - The result is a number, a file, a state or a time, and it is visible on the screen at the same moment.
 - If the number cannot be sourced, show a state instead ("the file opens at the cited page").
 - Replace "fast", "easy", "powerful" with the measured thing.
@@ -206,7 +208,8 @@ Evidence is thin and mostly vendor-sourced.
 - Speed multiplier works best at 0.95-1.05. [S16]
 - Best input length is roughly 100-200 tokens; very short inputs get weaker. [S16]
 - Write numbers and years as words; write URLs and acronyms phonetically ("quill dot example"); brand names may need phonetic respelling or IPA. [S16]
-- Implication: synthesise each scene as its own chunk, trim edge silence, and place pauses in the timeline, not in the text. Keep sentences short enough for one breath (target 6-12 words for Hook and CTA, 8-16 elsewhere).
+- Implication: synthesise each scene as its own chunk, trim edge silence, and place pauses in the timeline, not in the text.
+  Keep sentences short enough for one breath (target 6-12 words for Hook and CTA, 8-16 elsewhere).
 
 ### ElevenLabs (later)
 
@@ -295,22 +298,29 @@ Ranked by expected impact, then cost to apply.
 
 1. Write the Hook as the buyer's specific moment or named pain in the buyer's words, under 7 words on screen; no logo, feature name or generic claim. [S11][S18]
 2. Every benefit follows start state, one action, result state on one real screen, and ends on one result (number, file or state) that is on screen and spoken. [S2][S6]
-3. Use a number only when sourced; otherwise show a state. Replace "fast/easy/powerful" with the measured thing. [S6]
+3. Use a number only when sourced; otherwise show a state.
+   Replace "fast/easy/powerful" with the measured thing. [S6]
 4. Hold each real screen 5-7 seconds; enlarge or isolate the one control or result that matters. [S1]
 5. One idea and one job per benefit; two benefits are better than three when the story is thin. [S12]
 6. Budget narration at about 100-120 words per minute (75-90 words for 45s), 8-16 words per sentence, 6-12 for Hook and CTA, and one breath per sentence. [S7][S13]
 7. Text cards under seven words, one per scene, readable twice. [S5]
-8. Write pauses and silence into the script as marks, and let the renderer translate them per engine: separate chunks with measured silence for Kokoro, ellipsis or tags for ElevenLabs. Spell URLs and numbers as words. [S16][S17]
+8. Write pauses and silence into the script as marks, and let the renderer translate them per engine: separate chunks with measured silence for Kokoro, ellipsis or tags for ElevenLabs.
+   Spell URLs and numbers as words. [S16][S17]
 9. Music: a bed with room to build, ducked under the voice, thin or cut just before the final CTA line, one sound philosophy throughout. [S15][S1]
 10. Proof, when present, is one sourced metric (or a short quote naming a result) with who and what, shown 3-5 seconds, spoken; a logo never stands alone. [S14]
-11. Brand with a small distinctive asset from frame 1 and name the product by 5 seconds; a branded end card alone is not enough. [S4] TENSION with "hook first": already resolved by the persistent mark in `promo.md`.
+11. Brand with a small distinctive asset from frame 1 and name the product by 5 seconds; a branded end card alone is not enough. [S4]
+    TENSION with "hook first": already resolved by the persistent mark in `promo.md`.
 12. Run PAS as one clause inside the Hook and BAB across the body; no multi-beat agitation. [S9][S10]
 13. Close on the CTA and URL, hold the last frame, no dead frames after it. [S5] 
 14. Review every draft against the failure-mode checklist in section 8 before Stop 1.
-15. Teaser: the product name must be visible in the teaser's hook or benefit scene, because the teaser drops the Promise scene. TENSION: the teaser structure (hook, benefit, CTA) omits Promise; the persistent mark covers it only if it names the product.
-16. CTA appears once at the end only (decided). CONFLICT: Wistia-style data (via `commercial-video.md`) favours a CTA early in sub-60s videos; mitigate with the URL visible from frame 1, which is already decided, and do not add a second CTA.
-17. Narration at 8-16 words per sentence is the decided range. TENSION: Kokoro and ear-first reading favour shorter; keep the decided range but prefer 8-12 and break long ones at a clause.
-18. Do not use faces or an on-screen speaker to say the brand (Google ABCD finds on-screen audio brand mentions beat voiceover ones). [S5b] CONFLICT only if the user later wants people; the decided structure has no people, so ignore for now.
+15. Teaser: the product name must be visible in the teaser's hook or benefit scene, because the teaser drops the Promise scene.
+    TENSION: the teaser structure (hook, benefit, CTA) omits Promise; the persistent mark covers it only if it names the product.
+16. CTA appears once at the end only (decided).
+    CONFLICT: Wistia-style data (via `commercial-video.md`) favours a CTA early in sub-60s videos; mitigate with the URL visible from frame 1, which is already decided, and do not add a second CTA.
+17. Narration at 8-16 words per sentence is the decided range.
+    TENSION: Kokoro and ear-first reading favour shorter; keep the decided range but prefer 8-12 and break long ones at a clause.
+18. Do not use faces or an on-screen speaker to say the brand (Google ABCD finds on-screen audio brand mentions beat voiceover ones). [S5b]
+    CONFLICT only if the user later wants people; the decided structure has no people, so ignore for now.
 
 Conflicts and tensions with the decided structure, summary:
 
