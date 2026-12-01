@@ -1,0 +1,16 @@
+{
+  "name": "Bear",
+  "concept": "showhow's chibi bear: a big round head, small body, a neckerchief in the brand accent. Friendly guide for any video.",
+  "pivots": {
+    "head": "50% 95%",
+    "ear-l": "70% 80%",
+    "ear-r": "30% 80%",
+    "arm-l": "70% 10%",
+    "arm-r": "30% 10%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%",
+    "kerchief": "50% 0%"
+  },
+  "source": "showhow starter cast (docs/research/business-characters.md)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

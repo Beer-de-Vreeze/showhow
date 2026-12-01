@@ -1,0 +1,16 @@
+{
+  "name": "Fox",
+  "concept": "A small round-headed animal with ears and a tail (here a fox). For consumer apps, education, retail.",
+  "pivots": {
+    "arm-l": "70% 8%",
+    "arm-r": "30% 8%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%",
+    "tail": "10% 80%",
+    "ear-l": "70% 100%",
+    "ear-r": "30% 100%",
+    "head": "50% 100%"
+  },
+  "source": "showhow starter cast (docs/research/business-characters.md)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

@@ -1,8 +1,8 @@
 # showhow
 
-<p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: turn your code, or any topic, into a finished video. Mika and Beertje stand on either side of the wordmark." /></p>
+<p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: turn your code, or any topic, into a finished video. showhow's bear and owl stand on either side of the wordmark." /></p>
 
-**Turn your code, or any topic, into a finished video.**
+**Turn any topic, or your code, into a finished video.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent skill](https://img.shields.io/badge/agent-skill-black.svg)](https://skills.sh)
@@ -12,9 +12,9 @@
 It reads your code, docs and git history, writes the script, rebuilds the real screens, and renders an MP4 with voice-over, captions, music and sound effects.
 No screen recording, no live URL, no video editor.
 
-https://github.com/user-attachments/assets/185ce832-b266-4fd0-8f93-ffb733b11a3a
+<p align="center"><a href="docs/assets/showhow-reel.mp4"><img src="docs/assets/showhow-reel.gif" width="100%" alt="The showhow reel: Still screen-recording every tutorial? showhow: turn any topic, or your code, into a finished video. 4 kinds of video. Any topic, or your code. Any voice, any language. Every cut on the beat. Every screen size. It checks its own work. Bring your own cast, with showhow's bear and owl. npx skills add Beer-de-Vreeze/showhow." /></a></p>
 
-*showhow 3.0, made with showhow.*
+*The showhow reel, made with showhow (25 seconds). Click it for the version with music, or watch the [narrated promo](docs/assets/showhow-promo.mp4) (74 seconds).*
 
 ```text
 /showhow how to export a report
@@ -152,6 +152,7 @@ Commands that make no video:
 | `/showhow options` | Lists every type, source, style, visual type, theme, brand kit, voice and format on your machine |
 | `/showhow install` | Installs the tools (Windows) |
 | `/showhow brand <name> <repo or URL>` | Saves a brand kit from a codebase or website |
+| `/showhow cast <name> <character sheet>` | Draws a 2D cast kit from your character sheet |
 | `/showhow learn <output-dir>` | Records the lessons from a past video as house style |
 
 ## Video types
@@ -235,6 +236,7 @@ Add freeform direction on top, such as `--style "calm, like Apple support videos
 
 - **Themes:** `--theme <preset>` dresses the titles, cards, captions and counters: `showhow` (warm paper, ink line drawings and one teal accent) or any Hyperframes frame preset. Rebuilt product screens keep their own look.
 - **Brand kits:** `--brand <name>` uses your colours, fonts and logo from `~/.showhow/brands/<name>/` (never committed); 3D scenes and 2D motion take their colours from it too. After a run on a repo, showhow offers once to save the theme it found as a kit.
+- **Characters:** `--cast bear,owl` brings 2D characters from local kits in `~/.showhow/cast/<name>/` into the video's chrome: they hop in beside a card, wave at the outro or peek up at the call to action, and never move during a step being taught. Starters ship with it (CC0): showhow's own chibi mascots `bear` and `owl`, the mascots `blob`, `robot` and `fox`, and people in three styles (geometric by default, chibi, editorial line) dressed as a `librarian`, `developer`, `nurse` or `presenter`, or any role you describe; `/showhow cast <name> <character sheet>` draws a kit from your own character sheet for you to approve.
 - **House style:** showhow reads `~/.showhow/verdicts.md` (your defaults and always and never rules) and `~/.showhow/edits.md` (before and after lessons) at the start of every run. When you ask for changes, it keeps the lasting ones there and shows you the diff.
 - **Design floor:** the video's own chrome follows contrast and type checks and refuses generated-design defaults such as eyebrow labels and blurred gradient backgrounds.
 - **Formats:** `landscape` (1920x1080), `vertical` (1080x1920), `square` (1080x1080) and `feed` (1080x1350); `--format all` or a comma list renders several in one run.
@@ -267,6 +269,7 @@ Every video also follows the teaching rules: outcome first, point before acting,
 | `--lang` | One or more language codes, such as `en,nl` | `en` |
 | `--theme` | A frame preset, `showhow` first | The product's theme (`codebase`), a preset that fits the topic (`general`), `showhow` for explainers |
 | `--brand` | A local brand kit name | None |
+| `--cast` | One or two local cast kit names, such as `bear,owl` | None |
 | `--audience` | Freeform, such as "new users" | Inferred |
 | `--title` | Text | Inferred |
 | `--duration` | Seconds | Set by the narration |

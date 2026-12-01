@@ -1,0 +1,13 @@
+{
+  "name": "Blob",
+  "concept": "A rounded body with dot eyes; no species or gender. For B2B SaaS, wellbeing, calm finance.",
+  "pivots": {
+    "arm-l": "80% 10%",
+    "arm-r": "20% 10%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%",
+    "head": "50% 100%"
+  },
+  "source": "showhow starter cast (docs/research/business-characters.md)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

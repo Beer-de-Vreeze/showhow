@@ -140,6 +140,15 @@ def measure(video: Path) -> tuple[list[tuple[float, int]], float]:
     return frames, duration
 
 
+FPS = 30
+
+
+def frames_problem(count: int, duration: float, fps: int = FPS) -> str:
+    """G-frames: a render can exit cleanly and still drop frames (brag-slim, step 3); the count must be duration x fps, within one."""
+    want = round(duration * fps)
+    return "" if abs(count - want) <= 1 else f"{count} frames, {duration:.2f}s at {fps}fps needs {want}"
+
+
 def spread(stats: dict[str, float]) -> int:
     return int(max(stats.get(f"{c}MAX", 255) - stats.get(f"{c}MIN", 0) for c in "YUV"))
 
@@ -160,6 +169,12 @@ def main() -> int:
         print(f"G-blank FAIL: blank runs over {MAX_BLANK_RUN} frames at {where}")
     else:
         print(f"G-blank PASS: no blank run over {MAX_BLANK_RUN} frames in {len(frames)} frames")
+
+    if problem := frames_problem(len(frames), duration):
+        failed = True
+        print(f"G-frames FAIL: {problem}; render again and check render.log for dropped frames")
+    else:
+        print(f"G-frames PASS: {len(frames)} frames for {duration:.2f}s")
 
     if args.srt:
         width, height = frame_size(args.video)

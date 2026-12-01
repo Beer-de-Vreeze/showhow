@@ -5,7 +5,7 @@
     {
       "name": "showhow",
       "source": "./",
-      "description": "Turn a project, release or any process into a narrated how-to or what's-new video, built with Hyperframes."
+      "description": "Turn any topic, or your code, into a finished video: how-tos, what's new, explainers and promos, with captions and an optional cast of characters. Built with Hyperframes."
     }
   ]
 }
