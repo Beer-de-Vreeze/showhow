@@ -1,0 +1,16 @@
+{
+  "name": "Owl",
+  "concept": "showhow's chibi owl, the teacher: ear tufts, big round eyes, wings that point, a bow tie in the brand accent.",
+  "pivots": {
+    "head": "50% 100%",
+    "ear-l": "80% 100%",
+    "ear-r": "20% 100%",
+    "arm-l": "80% 10%",
+    "arm-r": "20% 10%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%",
+    "bowtie": "50% 50%"
+  },
+  "source": "showhow starter cast (docs/research/business-characters.md)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

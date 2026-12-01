@@ -25,11 +25,11 @@ It holds nothing but these:
 - `cast.json`: `name`, `source` (who drew it, from what), `licence` (and the permission for a character you do not own), and `pivots`: the point each part turns around, as a percentage of that part's box (`"arm-r": "30% 6%"` is the shoulder).
 
 Check a kit: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/cast.py check <kit-dir>` prints `PASS`, or one `FAIL` line per problem.
-A fixture kit to copy the shape from: `scripts/fixtures/cast-demo/cast/beertje/`.
+A kit to copy the shape from: `assets/cast/bear/`.
 
 ## Starter cast
 
-CC0 starters ship with the skill in `assets/cast/`: the mascots `blob`, `robot` and `fox`, and the people `person`, `librarian`, `developer`, `nurse` and `presenter` (the concepts and when each fits: `docs/research/business-characters.md`).
+CC0 starters ship with the skill in `assets/cast/`: showhow's own chibi mascots `bear` and `owl` (fur and feathers of their own, the brand accent on the kerchief and bow tie), the mascots `blob`, `robot` and `fox`, and the people `person`, `librarian`, `developer`, `nurse` and `presenter` (the concepts and when each fits: `docs/research/business-characters.md`).
 `--cast blob` uses the starter when there is no kit of that name in `~/.showhow/cast/`; a kit of your own with the same name wins.
 They take their colours from the video's theme (body `--accent`, outline `--ink`, face `--paper`, shading a tint of the accent), so a starter wears whatever brand kit the video is staged with.
 To make one yours, copy its folder to `~/.showhow/cast/<your-name>/` and change the shapes, the marking and the name; keep the part ids so the moves still work.
@@ -60,18 +60,18 @@ Show the drawing to the user and change what they point at before animating it; 
 
 ## Using characters in a composition
 
-1. Put a placeholder where the character stands, inside the scene: `<svg id="s5m" data-cast="mika"></svg>`.
+1. Put a placeholder where the character stands, inside the scene: `<svg id="s5b" data-cast="bear"></svg>`.
    Size and place it in the scene's CSS (keep the kit's aspect ratio); give it `opacity: 0` when it enters later, or rest it just outside the frame for a `peek`.
-   The id is the prefix for its parts (`#s5m-arm-r`), so it must be unique in the video.
+   The id is the prefix for its parts (`#s5b-arm-r`), so it must be unique in the video.
 2. After `stage.py`, run `cast.py inject composition` (and again whenever a kit changes): it fills every placeholder from its kit, prefixes the part ids and sets the `viewBox` and the pivots.
 3. Load the moves in the scene, `<script src="assets/kit/showhow-cast.js"></script>` (staging copies the kit), and write them at fixed times:
 
 ```js
-const mika = showhowCast(tl, "#s5m");
-mika.hopIn(2.35);                  // from below, lands with a small overshoot
-mika.wave(2.85, { times: 3 });     // arm up, waves, back down
-mika.wiggle(2.8, "ahoge");         // rocks one part around its pivot
-mika.hopOut(3.75);
+const bear = showhowCast(tl, "#s5b");
+bear.hopIn(2.35);                  // from below, lands with a small overshoot
+bear.wave(2.85, { times: 3 });     // arm up, waves, back down
+bear.wiggle(2.8, "ear-l");         // rocks one part around its pivot
+bear.hopOut(3.75);
 ```
 
 | Move | What it does |

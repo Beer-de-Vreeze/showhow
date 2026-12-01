@@ -1,8 +1,8 @@
 // showhow cast: moves for a 2D character placed by scripts/cast.py (references/characters.md).
 // Every move writes fromTo tweens with immediateRender:false at a fixed time, so each frame is a function of t.
 //
-//   const mika = showhowCast(tl, "#s5m");          // the <svg data-cast="mika" id="s5m"> element
-//   mika.hopIn(2.35); mika.wave(2.85, { times: 3 }); mika.hopOut(3.75);
+//   const bear = showhowCast(tl, "#s5b");          // the <svg data-cast="bear" id="s5b"> element
+//   bear.hopIn(2.35); bear.wave(2.85, { times: 3 }); bear.hopOut(3.75);
 //
 // The character's svg starts hidden in CSS (opacity: 0) when it enters later; hopIn, walkIn and peek make it visible.
 // Part ids are "<svg id>-<part>" (cast.py prefixes them); pivots come from the kit's cast.json via data-pivots.

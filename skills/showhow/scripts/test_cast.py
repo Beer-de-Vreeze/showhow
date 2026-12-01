@@ -6,7 +6,7 @@ from pathlib import Path
 from cast import STARTERS, check, inject
 
 HERE = Path(__file__).resolve().parent
-FIXTURE_CAST = HERE / "fixtures" / "cast-demo" / "cast"
+FIXTURE_CAST = STARTERS
 
 
 def kit(root: Path, name: str, svg: str, meta: dict | None) -> Path:
@@ -25,9 +25,9 @@ def main() -> None:
         root = Path(t)
         cast = root / "cast"
         # check: the fixture kit and a minimal kit pass; each problem is named
-        assert check(FIXTURE_CAST / "beertje") == [], check(FIXTURE_CAST / "beertje")
+        assert check(FIXTURE_CAST / "bear") == [], check(FIXTURE_CAST / "bear")
         assert check(kit(cast, "bo", good_svg, good_meta)) == []
-        for starter in ("blob", "robot", "fox", "person"):
+        for starter in ("blob", "robot", "fox", "person", "bear", "owl"):
             assert check(STARTERS / starter) == [], (starter, check(STARTERS / starter))
         assert any("head" in p for p in check(kit(cast, "nohead", good_svg.replace('id="head"', 'id="face"'), good_meta)))
         assert any("cast.json" in p for p in check(kit(cast, "nometa", good_svg, None)))

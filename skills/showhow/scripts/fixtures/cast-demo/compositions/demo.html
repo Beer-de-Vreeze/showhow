@@ -3,14 +3,14 @@
     #root { position: absolute; inset: 0; background: var(--paper); font-family: var(--font-body); }
     #demo-title { position: absolute; left: 0; right: 0; top: 160px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 110px; color: var(--ink); }
     /* the character rests where it lands; it enters later, so it starts hidden */
-    #cd-b { position: absolute; left: 760px; top: 420px; width: 400px; height: 590px; opacity: 0; }
-    #cd-p { position: absolute; left: 1560px; top: 1080px; width: 240px; height: 354px; }
+    #cd-b { position: absolute; left: 780px; top: 430px; width: 360px; height: 480px; opacity: 0; }
+    #cd-p { position: absolute; left: 1560px; top: 1080px; width: 270px; height: 360px; }
   </style>
   <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
     <div id="demo-title">Every cast move</div>
     <!-- cast.py fills these from the kit: part ids become cd-b-head, cd-b-arm-r, ... -->
-    <svg id="cd-b" data-cast="beertje"></svg>
-    <svg id="cd-p" data-cast="beertje"></svg>
+    <svg id="cd-b" data-cast="bear"></svg>
+    <svg id="cd-p" data-cast="bear"></svg>
   </div>
   <script src="assets/kit/showhow-cast.js"></script>
   <script>
@@ -19,7 +19,7 @@
     b.hopIn(0.3);                      // lands by 0.72s
     b.wave(0.9, { times: 3 });         // arm up 0.9-1.15, waves to 1.9
     b.wiggle(2.0, "ear-l");            // 2.0-2.72
-    b.wiggle(2.0, "scarf-tail", { deg: 8 });
+    b.wiggle(2.0, "kerchief", { deg: 8 });
     b.hop(3.0);                        // 3.0-3.4
     b.hopOut(4.6);                     // gone by 4.9
     const p = showhowCast(tl, "#cd-p");
