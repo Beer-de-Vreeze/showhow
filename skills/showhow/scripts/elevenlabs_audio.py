@@ -10,7 +10,7 @@
          beat-lock and duck path as any other bed (suno_music.py's trim step); this script does not trim. A re-run with
          the same prompt, model and length reuses the bed, so it makes no call.
 --sfx    one clip per distinct Audio-line prompt in the plan's scenes, in <sfx-out>. An Audio line is "<prompt>[, <N>s]";
-         "none" and "music ..." parts (split on ";") are not prompts. N is clamped to 0.1-30s (the API range). A clip
+         "none" and "music ..." parts (split on ";") are not prompts. N is clamped to 0.5-30s (the API range). A clip
          that already exists is not generated again, so a re-run makes no calls.
 Both append one line to <work>/sources.md (vendor, model, prompt, plan tier from --elevenlabs-plan, date) and need no
 credit line, so any "Music:" line is removed from credits.txt next to the work folder. Model ids: the plan's
@@ -36,7 +36,7 @@ from elevenlabs_client import SFX_MODEL, Voice, fresh, remember, voice_for
 from plan_gates import parse_plan
 
 MUSIC_MS = (3000, 600000)  # API range for music_length_ms
-SFX_SECS = (0.1, 30.0)  # API range for sound effects
+SFX_SECS = (0.5, 30.0)  # API range for sound effects (0.4s answers 400, checked 2026-11-30)
 
 
 def sfx_prompts(scenes: list[dict]) -> list[tuple[str, float | None, str]]:

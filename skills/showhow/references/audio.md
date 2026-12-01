@@ -362,7 +362,7 @@ uv run --project <skill-dir>/scripts --group elevenlabs python <skill-dir>/scrip
    The script is not sent with it.
    It lands raw as `work/music/elevenlabs-bed.mp3`; then run `suno_music.py <output-dir>`, which trims it, fades it out, finds the beat grid and the duck level exactly as for a Suno track and writes `composition/assets/music/elevenlabs-bed.mp3`.
 2. Effects: one clip per distinct sound prompt in the scenes' `Audio:` lines (`click`, or `whoosh, 2s`; `none` and `music ...` parts are skipped).
-   Seconds are clamped to the API's 0.1-30s, and a clip already in `--sfx-out` is not generated again, so a re-render makes no calls.
+   Seconds are clamped to the API's 0.5-30s, and a clip already in `--sfx-out` is not generated again, so a re-render makes no calls.
    Treat them like fetched SFX: single accent, 0.35 or lower, listen first.
 3. Sources: one line per music bed or effect in `work/sources.md` (vendor, model, prompt, plan tier from `--elevenlabs-plan`, date); `narrate.py` writes the narration take's line (model, voice id, tier, date).
    Paid ElevenLabs output needs no credit line, so no `Music:` line goes in `credits.txt` or on the outro.

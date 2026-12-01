@@ -74,11 +74,12 @@ def main() -> None:
         run(p, out, fake, "--sfx")
         assert len(fake.sfx_calls) == 2, fake.sfx_calls
 
-        # sfx_clamp: a prompt asking for 45s is generated at 30s; one asking for 0s at 0.1s (API range 0.1-30s).
-        p, out = setup(root, "clamp", plan(["sfx: elevenlabs"], [(5, "long rumble, 45s"), (5, "tick, 0s")]))
+        # sfx_clamp: a prompt asking for 45s is generated at 30s; one asking for 0.2s at 0.5s (API range 0.5-30s:
+        # the API answered 400 invalid_generation_settings for 0.4s on 2026-11-30).
+        p, out = setup(root, "clamp", plan(["sfx: elevenlabs"], [(5, "long rumble, 45s"), (5, "tick, 0.2s")]))
         fake = FakeClient()
         run(p, out, fake, "--sfx")
-        assert {c["prompt"]: c["seconds"] for c in fake.sfx_calls} == {"long rumble": 30.0, "tick": 0.1}, fake.sfx_calls
+        assert {c["prompt"]: c["seconds"] for c in fake.sfx_calls} == {"long rumble": 30.0, "tick": 0.5}, fake.sfx_calls
 
         # credits: paid ElevenLabs music writes no credit line and one sources line with the model and the date.
         p, out = setup(root, "credits", plan(["music: elevenlabs", "music-model: music_v2_5", "sent-to: the script is sent to ElevenLabs"], [(30, "none")]))
