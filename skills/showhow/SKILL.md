@@ -175,7 +175,7 @@ SFX confirm visible actions in how-tos and score the hook, cards and outro in up
 
 Before building any chrome (title, cards, counters, caption plate, outro), read `references/design-floor.md` and follow it; it covers the chrome only, rebuilt screens keep the product's look, and a `--theme` preset overrides its Refuse list.
 Before hand-building an effect, layout, transition or caption style, look it up in `references/motion-blocks.md`: ready-made HyperFrames blocks by job, how to search and install more, and the promo layout menu.
-With `--cast`, read `references/characters.md` first: characters move only in the chrome (never during a step's point, act or result), placed with `cast.py inject` and moved with `assets/kit/showhow-cast.js`.
+With `--cast`, read `references/characters.md` first: characters may appear anywhere and do anything that helps (pop up from a corner, point, react), but never rest over a `data-keep-clear` element (captions, highlights, counters, key text); placed with `cast.py inject` and moved with `assets/kit/showhow-cast.js`.
 Build by `references/step-3-compose.md`: narration and caption timing, the composition brief, staging, the kit (rings and the cursor placed by element), baked rings for screenshot videos, `fromTo` tweens, overlays and the outro credit line.
 Check and render by `references/step-4-deliver.md`, in this order:
 

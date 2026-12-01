@@ -60,8 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     comp = out / "composition"
     shutil.copytree(src, comp)
     stage(comp, resolve(theme=args.theme))
-    if (src / "cast").is_dir():  # a fixture with characters carries its own cast kits (references/characters.md)
-        inject(comp, src / "cast")
+    # every fixture with characters gets them, from its own cast/ kits or else the starter cast (references/characters.md)
+    inject(comp, src / "cast")
     first, last = snapshot_pair(comp, args.at, out / "stills")
     n = changed_pixels(first, last)
     print(f"{args.fixture}: {n} changed pixels between {first.name} and {last.name} (stills in {out / 'stills'})")

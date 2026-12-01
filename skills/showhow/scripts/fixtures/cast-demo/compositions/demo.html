@@ -1,29 +1,38 @@
 <template>
   <style>
     #root { position: absolute; inset: 0; background: var(--paper); font-family: var(--font-body); }
-    #demo-title { position: absolute; left: 0; right: 0; top: 160px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 110px; color: var(--ink); }
-    /* the character rests where it lands; it enters later, so it starts hidden */
-    #cd-b { position: absolute; left: 780px; top: 430px; width: 360px; height: 480px; opacity: 0; }
-    #cd-p { position: absolute; left: 1560px; top: 1080px; width: 270px; height: 360px; }
+    #demo-title { position: absolute; left: 0; right: 0; top: 120px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 110px; color: var(--ink); }
+    #demo-tag { position: absolute; left: 260px; top: 330px; padding: 14px 28px; border-radius: 999px; font-size: 40px; color: var(--paper); background: var(--accent); }
+    #demo-cap { position: absolute; left: 560px; width: 800px; top: 950px; text-align: center; font-size: 44px; color: var(--ink); background: color-mix(in srgb, var(--paper) 80%, var(--ink)); border-radius: 12px; padding: 10px 0; }
+    /* each character rests where its CSS puts it; one that enters later starts hidden */
+    #cd-b { position: absolute; left: 780px; top: 400px; width: 330px; height: 440px; opacity: 0; }
+    #cd-o { position: absolute; left: 1500px; top: 520px; width: 240px; height: 320px; opacity: 0; }
+    #cd-p { position: absolute; left: 160px; top: 500px; width: 220px; height: 345px; opacity: 0; }
   </style>
   <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
     <div id="demo-title">Every cast move</div>
-    <!-- cast.py fills these from the kit: part ids become cd-b-head, cd-b-arm-r, ... -->
+    <!-- the caption is marked keep-clear: a move that would rest a character over it throws -->
+    <div id="demo-tag">Point here</div>
+    <div id="demo-cap" data-keep-clear>Captions stay clear</div>
+    <!-- cast.py fills these from the kits: part ids become cd-b-head, cd-b-arm-r, ... -->
     <svg id="cd-b" data-cast="bear"></svg>
-    <svg id="cd-p" data-cast="bear"></svg>
+    <svg id="cd-o" data-cast="owl"></svg>
+    <svg id="cd-p" data-cast="developer"></svg>
   </div>
   <script src="assets/kit/showhow-cast.js"></script>
   <script>
     const tl = gsap.timeline({ paused: true });
-    const b = showhowCast(tl, "#cd-b");
-    b.hopIn(0.3);                      // lands by 0.72s
-    b.wave(0.9, { times: 3 });         // arm up 0.9-1.15, waves to 1.9
-    b.wiggle(2.0, "ear-l");            // 2.0-2.72
-    b.wiggle(2.0, "kerchief", { deg: 8 });
-    b.hop(3.0);                        // 3.0-3.4
-    b.hopOut(4.6);                     // gone by 4.9
-    const p = showhowCast(tl, "#cd-p");
-    p.peek(3.6, { hold: 1.6 });        // up by 4.05, down 5.65-5.95
+    showhowCast(tl, "#cd-b")
+      .enter(0.2, { from: "left", style: "hop" })   // lands with a squash by 0.7s
+      .wave(0.9, { times: 3 })                     // arm up 0.9-1.15, waves to 1.9
+      .mouth(1.0, "open").mouth(1.8, "smile")
+      .blink(2.0).wiggle(2.0, "ear-l")
+      .point(2.4, { at: "#demo-tag", hold: 1 })    // the left arm aims at the chip 2.4-3.7
+      .talk(3.9, { dur: 0.8 }).look(4.0, "right", { hold: 0.6 })
+      .exit(5.0, { to: "bottom", style: "hop" });  // gone by 5.6
+    showhowCast(tl, "#cd-o").peek(1.2, { from: "bottom-right", hold: 2.2 });  // corner peek, head only, 1.65-3.85
+    showhowCast(tl, "#cd-p").peek(3.0, { from: "top", hold: 1.6 })            // hangs upside down from the top, 3.45-5.05
+      .enter(5.6, { style: "pop" }).pose(6.1, { "arm-l": 40, head: -8 }).mouth(6.1, "frown").idle(6.4, { dur: 1.4 });
     window.__timelines["demo"] = tl;
   </script>
 </template>

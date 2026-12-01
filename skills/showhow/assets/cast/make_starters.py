@@ -14,8 +14,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "scripts"))
 import cast  # noqa: E402
 import person  # noqa: E402
-from person import A, CC0, I, P, T, ln, nf, st  # noqa: E402
+from person import A, CC0, I, P, T, ln, mouths, nf, st  # noqa: E402
 
+HIDE = ' opacity="0"'  # mouth shapes other than the smile start hidden; showhow-cast.js mouth() swaps them
 PEOPLE = {"person": "plain", "librarian": "librarian", "developer": "developer", "nurse": "nurse", "presenter": "presenter"}
 
 
@@ -33,7 +34,7 @@ def legs(y, xl, xr, h=46, wdt=40):
 
 
 def eyes(lx, rx, y, r=11):
-    return f'<circle cx="{lx}" cy="{y}" r="{r}" {s(I, False)}/><circle cx="{rx}" cy="{y}" r="{r}" {s(I, False)}/>'
+    return f'<g id="eyes"><circle cx="{lx}" cy="{y}" r="{r}" {s(I, False)}/><circle cx="{rx}" cy="{y}" r="{r}" {s(I, False)}/></g>'
 
 
 BROWN, EAR, MUZZLE, BLUSH = "#B07A4F", "#D9A97B", "#F3E2CC", "#F2A0A0"  # the mascots' own fur, so they stay themselves in any brand
@@ -46,7 +47,7 @@ KITS = {
         "svg": legs(330, 96, 164) +
                f'<g id="head"><rect x="40" y="40" width="220" height="300" rx="110" {s(A)}/>'
                f'<ellipse cx="150" cy="300" rx="70" ry="22" {s(T, False)}/>{eyes(116, 184, 150)}'
-               f'<path d="M124 196 q26 22 52 0" {line()}/></g>'
+               f'{mouths("M124 196 q26 22 52 0", 6)}</g>'
                f'<g id="arm-l"><rect x="12" y="170" width="44" height="96" rx="22" {s(A)}/></g>'
                f'<g id="arm-r"><rect x="244" y="170" width="44" height="96" rx="22" {s(A)}/></g>',
     },
@@ -59,7 +60,8 @@ KITS = {
                f'<g id="arm-r"><rect x="220" y="214" width="34" height="96" rx="17" {s(A)}/></g>'
                f'<g id="head"><g id="antenna"><path d="M150 64 V22" {line()}/><circle cx="150" cy="18" r="12" {s(A)}/></g>'
                f'<rect x="54" y="62" width="192" height="146" rx="26" {s(A)}/><rect x="76" y="84" width="148" height="100" rx="16" {s(T)}/>'
-               f'<rect x="104" y="114" width="20" height="34" rx="8" {s(I, False)}/><rect x="176" y="114" width="20" height="34" rx="8" {s(I, False)}/></g>',
+               f'<g id="eyes"><rect x="104" y="114" width="20" height="34" rx="8" {s(I, False)}/><rect x="176" y="114" width="20" height="34" rx="8" {s(I, False)}/></g>'
+               f'{mouths("M134 164 q16 10 32 0", 5)}</g>',
     },
     "fox": {
         "concept": "A small round-headed animal with ears and a tail (here a fox). For consumer apps, education, retail.",
@@ -72,7 +74,7 @@ KITS = {
                f'<g id="head"><g id="ear-l"><path d="M70 106 L84 26 L134 78 z" {s(A)}/><path d="M88 84 L92 50 L114 74 z" {s(T, False)}/></g>'
                f'<g id="ear-r"><path d="M230 106 L216 26 L166 78 z" {s(A)}/><path d="M212 84 L208 50 L186 74 z" {s(T, False)}/></g>'
                f'<circle cx="150" cy="140" r="92" {s(A)}/><ellipse cx="150" cy="186" rx="50" ry="34" {s(P, False)}/>'
-               f'{eyes(118, 182, 132)}<ellipse cx="150" cy="172" rx="13" ry="9" {s(I, False)}/><path d="M150 181 v12 M138 196 q12 8 24 0" {line(5)}/></g>',
+               f'{eyes(118, 182, 132)}<ellipse cx="150" cy="172" rx="13" ry="9" {s(I, False)}/><path d="M150 181 v12" {line(5)}/>{mouths("M138 196 q12 8 24 0", 5)}</g>',
     },
     # showhow's own chibi mascots: warm fur of their own, the brand accent on what they wear
     "bear": {
@@ -88,9 +90,9 @@ KITS = {
                f'<g id="ear-r"><circle cx="228" cy="64" r="36" {s(BROWN)}/><circle cx="224" cy="68" r="19" {s(EAR, False)}/></g>'
                f'<ellipse cx="150" cy="138" rx="104" ry="96" {s(BROWN)}/>'
                f'<ellipse cx="96" cy="164" rx="15" ry="9" {s(BLUSH, False)}/><ellipse cx="204" cy="164" rx="15" ry="9" {s(BLUSH, False)}/>'
-               f'<circle cx="112" cy="132" r="13" {s(I, False)}/><circle cx="188" cy="132" r="13" {s(I, False)}/><circle cx="108" cy="127" r="4.5" {s("#FFFFFF", False)}/><circle cx="184" cy="127" r="4.5" {s("#FFFFFF", False)}/>'
+               f'<g id="eyes"><circle cx="112" cy="132" r="13" {s(I, False)}/><circle cx="188" cy="132" r="13" {s(I, False)}/><circle cx="108" cy="127" r="4.5" {s("#FFFFFF", False)}/><circle cx="184" cy="127" r="4.5" {s("#FFFFFF", False)}/></g>'
                f'<ellipse cx="150" cy="176" rx="38" ry="28" {s(MUZZLE, False)}/><ellipse cx="150" cy="164" rx="13" ry="9" {s(I, False)}/>'
-               f'<path d="M150 173 v8 M138 186 q12 8 24 0" {line(5)}/></g>',
+               f'<path d="M150 173 v8" {line(5)}/>{mouths("M138 186 q12 8 24 0", 5)}</g>',
     },
     "owl": {
         "concept": "showhow's chibi owl, the teacher: ear tufts, big round eyes, wings that point, a bow tie in the brand accent.",
@@ -105,10 +107,13 @@ KITS = {
                f'<g id="bowtie"><path d="M150 228 l-30 -16 v32 z M150 228 l30 -16 v32 z" {s(A)}/><circle cx="150" cy="228" r="8" {s(A)}/></g>'
                f'<g id="head"><g id="ear-l"><path d="M70 84 L58 22 L114 62 z" {s(FEATHER)}/></g><g id="ear-r"><path d="M230 84 L242 22 L186 62 z" {s(FEATHER)}/></g>'
                f'<circle cx="106" cy="146" r="50" {s(BELLY)}/><circle cx="194" cy="146" r="50" {s(BELLY)}/>'
-               f'<circle cx="106" cy="146" r="30" {s("#FFFFFF")}/><circle cx="194" cy="146" r="30" {s("#FFFFFF")}/>'
-               f'<circle cx="110" cy="148" r="15" {s(I, False)}/><circle cx="190" cy="148" r="15" {s(I, False)}/><circle cx="105" cy="142" r="5" {s("#FFFFFF", False)}/><circle cx="185" cy="142" r="5" {s("#FFFFFF", False)}/>'
+               f'<g id="eyes"><circle cx="106" cy="146" r="30" {s("#FFFFFF")}/><circle cx="194" cy="146" r="30" {s("#FFFFFF")}/>'
+               f'<circle cx="110" cy="148" r="15" {s(I, False)}/><circle cx="190" cy="148" r="15" {s(I, False)}/><circle cx="105" cy="142" r="5" {s("#FFFFFF", False)}/><circle cx="185" cy="142" r="5" {s("#FFFFFF", False)}/></g>'
                f'<ellipse cx="72" cy="196" rx="15" ry="9" {s(BLUSH, False)}/><ellipse cx="228" cy="196" rx="15" ry="9" {s(BLUSH, False)}/>'
-               f'<path d="M150 170 l-14 10 l14 24 l14 -24 z" {s(BEAK)}/></g>',
+               # a beak has no frown: closed for smile, flat and frown, open for open
+               + "".join(f'<g id="mouth-{m}"{"" if m == "smile" else HIDE}><path d="M150 170 l-14 10 l14 24 l14 -24 z" {s(BEAK)}/></g>' for m in ("smile", "flat", "frown"))
+               + f'<g id="mouth-open" opacity="0"><path d="M150 166 l-15 12 h30 z" {s(BEAK)}/><ellipse cx="150" cy="186" rx="10" ry="7" {s(I, False)}/>'
+               f'<path d="M140 192 h20 l-10 14 z" {s(BEAK)}/></g></g>',
     },
 }
 

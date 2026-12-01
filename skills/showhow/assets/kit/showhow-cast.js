@@ -2,72 +2,285 @@
 // Every move writes fromTo tweens with immediateRender:false at a fixed time, so each frame is a function of t.
 //
 //   const bear = showhowCast(tl, "#s5b");          // the <svg data-cast="bear" id="s5b"> element
-//   bear.hopIn(2.35); bear.wave(2.85, { times: 3 }); bear.hopOut(3.75);
+//   bear.peek(1, { from: "bottom-left", hold: 2 }).enter(4, { from: "right", style: "hop" })
+//       .pose(5, { "arm-r": -60, head: 8 }).mouth(5, "open").blink(5.6).exit(7, { to: "right" });
 //
-// The character's svg starts hidden in CSS (opacity: 0) when it enters later; hopIn, walkIn and peek make it visible.
-// Part ids are "<svg id>-<part>" (cast.py prefixes them); pivots come from the kit's cast.json via data-pivots.
+// Moves chain and remember: every part keeps the pose its last move left it in, and the next move starts from there,
+// so combine them freely; write each character's moves in time order, since a move starts from the ones written before it. Angles are degrees clockwise around the part's pivot (cast.json).
+// The character rests where its CSS puts it (left/top, never a CSS transform); give it opacity: 0 when it enters later.
+// It never comes to rest over an element marked data-keep-clear (captions, highlights, counters, key text): such a
+// move throws, naming the element, so the composition fails loudly instead of hiding what the viewer must see.
 (function () {
+  const OUT = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0], "top-left": [-1, -1], "top-right": [1, -1], "bottom-left": [-1, 1], "bottom-right": [1, 1] };
+  // The body's lean when only the head shows: the feet point out of the frame (clockwise degrees from upright).
+  const LEAN = { bottom: 0, "bottom-left": 40, "bottom-right": -40, left: 90, right: -90, top: 180, "top-left": 135, "top-right": -135 };
+  const MOUTHS = ["smile", "open", "flat", "frown"];
+  const CLEAR = 16; // px the character keeps from a data-keep-clear element
+
   function showhowCast(tl, sel, opts = {}) {
     const el = document.querySelector(sel);
     if (!el) throw new Error(`showhowCast: no element ${sel}`);
     let pivots = {};
     try { pivots = JSON.parse(el.getAttribute("data-pivots") || "{}"); } catch (e) { throw new Error(`showhowCast: ${sel} has unreadable data-pivots`); }
+    const has = (name) => !!document.querySelector(sel + "-" + name);
     const part = (name) => {
-      const p = sel + "-" + name;
-      if (!document.querySelector(p)) throw new Error(`showhowCast: ${sel} has no part "${name}" (kit parts: see cast.json)`);
-      return p;
+      if (!has(name)) throw new Error(`showhowCast: ${sel} has no part "${name}" (kit parts: see cast.json)`);
+      return sel + "-" + name;
     };
-    const origin = (name, fallback) => pivots[name] || fallback;
-    const at = (target, from, to, t) => tl.fromTo(target, from, { ...to, immediateRender: false }, t);
+    const origin = (name, fallback = "50% 50%") => pivots[name] || fallback;
 
-    return {
-      // Enters from below (or above) on a short arc and lands with a small overshoot.
-      hopIn(t, { from = "bottom", dist = 700, dur = 0.42 } = {}) {
-        const d = from === "top" ? -dist : dist;
-        at(sel, { y: d, opacity: 1 }, { y: 0, opacity: 1, duration: dur, ease: "back.out(1.4)" }, t);
-      },
-      hopOut(t, { to = "bottom", dist = 700, dur = 0.3 } = {}) {
-        at(sel, { y: 0 }, { y: to === "top" ? -dist : dist, duration: dur, ease: "power2.in" }, t);
-      },
-      // Walks in sideways: the body travels, bobs once per step, and the legs lift in turn.
-      walkIn(t, { fromX = -520, dur = 0.9, steps = 4, bob = 14 } = {}) {
-        at(sel, { x: fromX, opacity: 1 }, { x: 0, opacity: 1, duration: dur, ease: "power2.out" }, t);
-        const step = dur / steps;
-        for (let i = 0; i < steps; i++) {
-          at(sel, { y: 0 }, { y: -bob, duration: step / 2, ease: "sine.out", yoyo: true, repeat: 1 }, t + i * step);
-          const leg = i % 2 ? "leg-r" : "leg-l";
-          if (document.querySelector(sel + "-" + leg)) at(part(leg), { y: 0 }, { y: -bob * 0.7, duration: step / 2, yoyo: true, repeat: 1 }, t + i * step);
+    // ---- pose memory: the value each move leaves a property at, so the next move starts from it
+    const mem = new Map();
+    // Opacity starts where the CSS or the kit put it (a hidden character, the mouth shapes not shown), so seeking back
+    // before a move restores it; transforms start at the drawn pose.
+    const rest = (target, prop) => prop === "opacity" ? parseFloat(getComputedStyle(document.querySelector(target)).opacity)
+      : prop.startsWith("scale") ? 1 : 0;
+    const valueAt = (target, prop, t) => {
+      let best = null;
+      for (const s of mem.get(target + "|" + prop) || []) if (s.start <= t + 1e-6 && (!best || s.start >= best.start)) best = s;
+      return best ? best.value : rest(target, prop);
+    };
+    // Tween target's props to the given values over dur from time t, starting wherever earlier moves left them.
+    const to = (target, props, t, { dur = 0.3, ease = "power2.inOut", transformOrigin } = {}) => {
+      const from = {};
+      for (const [k, v] of Object.entries(props)) {
+        from[k] = valueAt(target, k, t);
+        (mem.get(target + "|" + k) || mem.set(target + "|" + k, []).get(target + "|" + k)).push({ start: t, value: v });
+      }
+      const extra = transformOrigin ? { transformOrigin } : {};
+      tl.fromTo(target, { ...from, ...extra }, { ...props, ...extra, duration: dur, ease, immediateRender: false }, t);
+    };
+
+    // ---- geometry, in composition pixels; read once the scene is laid out (hidden scenes keep their layout)
+    const frameEl = el.closest("[data-composition-id]") || document.body;
+    const geo = () => {
+      const f = frameEl.getBoundingClientRect();
+      const W = Number(frameEl.getAttribute("data-width")) || f.width || 1920;
+      const H = Number(frameEl.getAttribute("data-height")) || f.height || 1080;
+      const k = f.width ? f.width / W : 1;
+      const box = (n) => { const r = n.getBoundingClientRect(); return { x: (r.left - f.left) / k, y: (r.top - f.top) / k, w: r.width / k, h: r.height / k }; };
+      return { W, H, box };
+    };
+    // Throws when a box the character rests in at time t overlaps a data-keep-clear element visible then.
+    const keepClear = (b, t, what) => {
+      const { box } = geo();
+      for (const n of document.querySelectorAll("[data-keep-clear]")) {
+        const clip = n.closest("[data-start]");
+        if (clip && frameEl.contains(clip) && clip !== frameEl) {
+          const s = Number(clip.getAttribute("data-start")), d = Number(clip.getAttribute("data-duration"));
+          if (t < s || (d && t > s + d)) continue;
         }
-      },
-      // Raises an arm and waves it `times` times.
-      wave(t, { arm = "arm-r", times = 3, up = -130, swing = 20 } = {}) {
-        const a = part(arm), o = origin(arm, "50% 5%");
-        at(a, { rotation: 0 }, { rotation: up, duration: 0.25, ease: "power2.out", transformOrigin: o }, t);
-        let last = up;
-        for (let i = 0; i < times; i++) {
-          const [r0, r1] = i % 2 ? [up - swing, up] : [up, up - swing];
-          at(a, { rotation: r0 }, { rotation: r1, duration: 0.25, ease: "sine.inOut", transformOrigin: o }, t + 0.25 + i * 0.25);
-          last = r1;
+        const o = box(n);
+        if (b.x < o.x + o.w + CLEAR && b.x + b.w + CLEAR > o.x && b.y < o.y + o.h + CLEAR && b.y + b.h + CLEAR > o.y) {
+          const name = n.id ? "#" + n.id : n.tagName.toLowerCase() + (n.className ? "." + String(n.className).split(" ")[0] : "");
+          throw new Error(`showhowCast: ${sel} ${what} at ${t}s would cover ${name} (data-keep-clear); move the character or the time`);
         }
-        // and back down to rest
-        at(a, { rotation: last }, { rotation: 0, duration: 0.3, ease: "power2.inOut", transformOrigin: o }, t + 0.25 + times * 0.25);
+      }
+    };
+    const restBox = (t, dx = 0, dy = 0) => { const b = geo().box(el); return { ...b, x: b.x + dx, y: b.y + dy }; };
+    // How far to move so the whole character is outside the frame on side `from`.
+    const offstage = (from) => {
+      const { W, H } = geo(), b = restBox(0), [ox, oy] = OUT[from] || OUT.bottom;
+      return { x: ox < 0 ? -(b.x + b.w) - 40 : ox > 0 ? W - b.x + 40 : 0, y: oy < 0 ? -(b.y + b.h) - 40 : oy > 0 ? H - b.y + 40 : 0 };
+    };
+    const side = (from) => { if (!OUT[from]) throw new Error(`showhowCast: unknown side "${from}"; use ${Object.keys(OUT).join(", ")}`); return from; };
+
+    el.style.transformOrigin = "50% 100%"; // the whole character turns and squashes around its feet
+
+    const api = {
+      // Any parts to any pose: { "arm-r": -60, head: 8 } rotates around each pivot; an object sets any GSAP transform
+      // ({ "arm-l": { rotation: 30, x: 4 }, eyes: { x: 3 } }). 0 is the drawn rest pose.
+      pose(t, parts, { dur = 0.3, ease = "power2.inOut" } = {}) {
+        for (const [name, v] of Object.entries(parts)) {
+          to(part(name), typeof v === "number" ? { rotation: v } : v, t, { dur, ease, transformOrigin: origin(name) });
+        }
+        return api;
       },
-      // A hop in place.
+      // The whole character, relative to its resting place: { x, y, rotation, scale }.
+      move(t, { dur = 0.6, ease = "power2.inOut", ...props } = {}) {
+        if ("scale" in props) { props.scaleY = props.scale; props.scaleX = props.scale * Math.sign(valueAt(sel, "scaleX", t) || 1); delete props.scale; }
+        to(sel, props, t, { dur, ease });
+        keepClear(restBox(t, props.x ?? valueAt(sel, "x", t), props.y ?? valueAt(sel, "y", t)), t + dur, "move");
+        return api;
+      },
+      // Comes in from any side or corner and lands in its resting place. style: slide, hop (an arc and a squash), pop
+      // (grows in place, from nowhere) or walk (from left or right, stepping).
+      enter(t, { from = "bottom", style = "slide", dur } = {}) {
+        const facing = Math.sign(valueAt(sel, "scaleX", t) || 1);
+        to(sel, { opacity: 1 }, t, { dur: 0 });
+        if (style === "pop") {
+          to(sel, { x: 0, y: 0, rotation: 0, scaleX: 0, scaleY: 0 }, t, { dur: 0 });
+          to(sel, { scaleX: facing, scaleY: 1 }, t, { dur: dur ?? 0.45, ease: "back.out(2.2)" });
+        } else if (style === "walk") {
+          const d = dur ?? 0.9, steps = Math.max(2, Math.round(d / 0.22)), step = d / steps;
+          const o = offstage(from === "right" ? "right" : "left");
+          to(sel, { x: o.x, y: 0, rotation: 0, scaleX: facing, scaleY: 1 }, t, { dur: 0 });
+          to(sel, { x: 0 }, t, { dur: d, ease: "power1.out" });
+          for (let i = 0; i < steps; i++) {
+            const s = t + i * step;
+            to(sel, { y: -14 }, s, { dur: step / 2, ease: "sine.out" });
+            to(sel, { y: 0 }, s + step / 2, { dur: step / 2, ease: "sine.in" });
+            const leg = i % 2 ? "leg-r" : "leg-l";
+            if (has(leg)) { to(part(leg), { rotation: i % 2 ? -14 : 14 }, s, { dur: step / 2, transformOrigin: origin(leg) }); to(part(leg), { rotation: 0 }, s + step / 2, { dur: step / 2, transformOrigin: origin(leg) }); }
+          }
+        } else {
+          const o = offstage(side(from)), d = dur ?? (style === "hop" ? 0.5 : 0.6);
+          to(sel, { x: o.x, y: o.y, rotation: 0, scaleX: facing, scaleY: 1 }, t, { dur: 0 });
+          if (style === "hop" && o.y === 0) { // from a side: travel across while arcing up and down
+            to(sel, { x: 0 }, t, { dur: d, ease: "power1.out" });
+            to(sel, { y: -120 }, t, { dur: d / 2, ease: "power2.out" });
+            to(sel, { y: 0 }, t + d / 2, { dur: d / 2, ease: "power2.in" });
+          } else {
+            to(sel, { x: 0, y: 0 }, t, { dur: d, ease: style === "hop" ? "back.out(1.5)" : "power3.out" });
+          }
+          if (style === "hop") api.squash(t + d);
+        }
+        keepClear(restBox(t), t + (dur ?? 0.6), "enter");
+        return api;
+      },
+      // Leaves to any side or corner; style: slide, hop (a small crouch first) or pop (shrinks away).
+      exit(t, { to: dest = "bottom", style = "slide", dur } = {}) {
+        if (style === "pop") {
+          to(sel, { scaleX: 0, scaleY: 0 }, t, { dur: dur ?? 0.35, ease: "back.in(2)" });
+          return api;
+        }
+        const o = offstage(side(dest));
+        let s = t;
+        if (style === "hop") { api.squash(t, { amount: 0.85 }); s = t + 0.12; }
+        to(sel, { x: o.x, y: o.y }, s, { dur: dur ?? 0.45, ease: "power2.in" });
+        return api;
+      },
+      // Pops up from an edge or a corner with only the head in frame, like a cartoon: the body leans out of the frame
+      // (from "top" it hangs upside down). show: how much of the head shows (0.5 half, 1 all). along: where on an edge
+      // (0 to 1; default where the character's CSS puts it). hold: seconds before it ducks back (Infinity stays).
+      peek(t, { from = "bottom", show = 0.85, along, hold = 2, tilt = 0, curious = true } = {}) {
+        side(from);
+        const { W, H, box } = geo(), b = restBox(0), hd = box(document.querySelector(part("head")));
+        const [ox, oy] = OUT[from];
+        // a corner clips the head on two sides, so it comes further in to show as much as an edge does
+        const r = Math.max(hd.w, hd.h) / 2, inset = r * (2 * show - 1) + (ox && oy ? r * 0.3 : 0);
+        const hx = hd.x + hd.w / 2, hy = hd.y + hd.h / 2;
+        const px = ox < 0 ? inset : ox > 0 ? W - inset : along != null ? along * W : hx;
+        const py = oy < 0 ? inset : oy > 0 ? H - inset : along != null ? along * H : hy;
+        // translate so the head centre lands on (px, py) after turning around the feet
+        const deg = LEAN[from] + tilt, a = (deg * Math.PI) / 180, fx = b.x + b.w / 2, fy = b.y + b.h;
+        const vx = hx - fx, vy = hy - fy;
+        const x = px - fx - (vx * Math.cos(a) - vy * Math.sin(a)), y = py - fy - (vx * Math.sin(a) + vy * Math.cos(a));
+        const len = Math.hypot(ox, oy), away = 2 * r + 60;
+        const hidden = { x: x + (ox / len) * away, y: y + (oy / len) * away };
+        keepClear({ x: px - r, y: py - r, w: 2 * r, h: 2 * r }, t + 0.45, "peek");
+        to(sel, { opacity: 1 }, t, { dur: 0 });
+        to(sel, { ...hidden, rotation: deg, scaleY: 1 }, t, { dur: 0 });
+        to(sel, { x, y }, t, { dur: 0.45, ease: "back.out(1.7)" });
+        if (curious && hold > 0.9) api.pose(t + 0.55, { head: 10 }, { dur: 0.25 }).pose(t + Math.min(hold, 3) - 0.1, { head: 0 }, { dur: 0.25 });
+        if (Number.isFinite(hold)) to(sel, hidden, t + 0.45 + hold, { dur: 0.3, ease: "power2.in" });
+        return api;
+      },
+      // One hop in place, with a squash on landing.
       hop(t, { height = 60, dur = 0.4 } = {}) {
-        at(sel, { y: 0 }, { y: -height, duration: dur / 2, ease: "power2.out", yoyo: true, repeat: 1 }, t);
+        const y = valueAt(sel, "y", t);
+        to(sel, { y: y - height }, t, { dur: dur / 2, ease: "power2.out" });
+        to(sel, { y }, t + dur / 2, { dur: dur / 2, ease: "power2.in" });
+        return api.squash(t + dur);
       },
-      // Peeks in from an edge, holds, ducks back: the svg's resting place is just outside the frame.
-      peek(t, { dist = 250, hold = 2.5, axis = "y" } = {}) {
-        const into = axis === "y" ? { y: -dist } : { x: dist };
-        const home = axis === "y" ? { y: 0 } : { x: 0 };
-        at(sel, { ...home, opacity: 1 }, { ...into, opacity: 1, duration: 0.45, ease: "back.out(1.6)" }, t);
-        at(sel, into, { ...home, duration: 0.3, ease: "power2.in" }, t + 0.45 + hold);
+      // Squash and stretch around the feet: a landing, a crouch before a jump.
+      squash(t, { amount = 0.88, dur = 0.24 } = {}) {
+        const sy = valueAt(sel, "scaleY", t) || 1;
+        to(sel, { scaleY: sy * amount }, t, { dur: dur * 0.35, ease: "power2.out" });
+        to(sel, { scaleY: sy }, t + dur * 0.35, { dur: dur * 0.65, ease: "back.out(3)" });
+        return api;
       },
-      // Rocks one part (an ear, a tail, a strand of hair) back and forth.
+      // Raises an arm and waves it `times` times, then lowers it.
+      wave(t, { arm = "arm-r", times = 3, up = -130, swing = 20 } = {}) {
+        api.pose(t, { [arm]: up }, { dur: 0.25, ease: "power2.out" });
+        for (let i = 0; i < times; i++) api.pose(t + 0.25 + i * 0.25, { [arm]: i % 2 ? up : up - swing }, { dur: 0.25, ease: "sine.inOut" });
+        return api.pose(t + 0.25 + times * 0.25, { [arm]: 0 }, { dur: 0.3 });
+      },
+      // Points an arm at an element (at: a selector) or at an angle, holds, lowers it. Without `arm` it uses the arm on
+      // the target's side, so the arm never swings across the body or behind the head.
+      point(t, { arm, at, angle, hold = 1.2 } = {}) {
+        let deg = angle;
+        const facing = Math.sign(valueAt(sel, "scaleX", t) || 1), b = restBox(0);
+        if (at != null) {
+          const target = document.querySelector(at);
+          if (!target) throw new Error(`showhowCast: ${sel} point: no element ${at}`);
+          const { box } = geo(), g = box(target);
+          const left = g.x + g.w / 2 < b.x + b.w / 2 + valueAt(sel, "x", t);
+          arm = arm || ((left === facing > 0) ? "arm-l" : "arm-r");
+          const a = box(document.querySelector(part(arm)));
+          const [pxp, pyp] = origin(arm, "50% 5%").split(" ").map((v) => parseFloat(v) / 100);
+          let sx = a.x + a.w * pxp;
+          if (facing < 0) sx = 2 * (b.x + b.w / 2) - sx;
+          sx += valueAt(sel, "x", t);
+          const sy = a.y + a.h * pyp + valueAt(sel, "y", t);
+          deg = (Math.atan2(-(g.x + g.w / 2 - sx), g.y + g.h / 2 - sy) * 180) / Math.PI * facing;
+        }
+        if (deg == null) throw new Error(`showhowCast: ${sel} point needs at or angle`);
+        arm = arm || "arm-r";
+        api.pose(t, { [arm]: deg }, { dur: 0.3, ease: "back.out(1.6)" });
+        return Number.isFinite(hold) ? api.pose(t + 0.3 + hold, { [arm]: 0 }, { dur: 0.3 }) : api;
+      },
+      // Rocks one part (an ear, a tail, a strand of hair) back and forth around its pivot.
       wiggle(t, name, { deg = 12, times = 2, dur = 0.18 } = {}) {
-        at(part(name), { rotation: 0 }, { rotation: deg, duration: dur, ease: "sine.inOut", yoyo: true, repeat: times * 2 - 1, transformOrigin: origin(name, "50% 100%") }, t);
+        for (let i = 0; i < times * 2; i++) api.pose(t + i * dur, { [name]: i % 2 ? 0 : deg }, { dur, ease: "sine.inOut" });
+        return api;
+      },
+      // Nods (head dips) or shakes (head turns side to side) `times` times.
+      nod(t, { times = 2, depth = 8 } = {}) {
+        const h = part("head");
+        for (let i = 0; i < times; i++) { to(h, { y: depth }, t + i * 0.32, { dur: 0.16 }); to(h, { y: 0 }, t + i * 0.32 + 0.16, { dur: 0.16 }); }
+        return api;
+      },
+      shake(t, { times = 2, deg = 10 } = {}) {
+        for (let i = 0; i < times; i++) { api.pose(t + i * 0.3, { head: -deg }, { dur: 0.15 }); api.pose(t + i * 0.3 + 0.15, { head: deg }, { dur: 0.15 }); }
+        return api.pose(t + times * 0.3, { head: 0 }, { dur: 0.15 });
+      },
+      // Looks left, right, up or down: the head tilts and the eyes (when the kit has them) shift; hold then back.
+      look(t, dir = "right", { hold = 1 } = {}) {
+        const tiltBy = { left: -10, right: 10, up: 0, down: 0 }[dir] ?? 0;
+        const [ex, ey] = { left: [-5, 0], right: [5, 0], up: [0, -4], down: [0, 4] }[dir] || [0, 0];
+        api.pose(t, { head: tiltBy }, { dur: 0.25 });
+        if (has("eyes")) api.pose(t, { eyes: { x: ex, y: ey } }, { dur: 0.2 });
+        if (!Number.isFinite(hold)) return api;
+        api.pose(t + 0.25 + hold, { head: 0 }, { dur: 0.25 });
+        return has("eyes") ? api.pose(t + 0.25 + hold, { eyes: { x: 0, y: 0 } }, { dur: 0.2 }) : api;
+      },
+      // Turns to face left or right (a mirror; the starters are drawn front-facing, so this swaps the hand holding a prop).
+      face(t, dir = "right") {
+        to(sel, { scaleX: (dir === "left" ? -1 : 1) * Math.abs(valueAt(sel, "scaleY", t) || 1) }, t, { dur: 0.2 });
+        return api;
+      },
+      // Blinks `times` times (needs an "eyes" part).
+      blink(t, { times = 1 } = {}) {
+        const e = part("eyes");
+        for (let i = 0; i < times; i++) {
+          to(e, { scaleY: 0.1 }, t + i * 0.28, { dur: 0.07, ease: "power1.in", transformOrigin: origin("eyes") });
+          to(e, { scaleY: 1 }, t + i * 0.28 + 0.07, { dur: 0.1, ease: "power1.out", transformOrigin: origin("eyes") });
+        }
+        return api;
+      },
+      // Shows one mouth shape from the kit: smile (the drawn rest), open, flat or frown.
+      mouth(t, shape = "smile") {
+        if (!MOUTHS.includes(shape)) throw new Error(`showhowCast: mouth "${shape}"; use ${MOUTHS.join(", ")}`);
+        part("mouth-" + shape);
+        for (const m of MOUTHS) if (has("mouth-" + m)) to(sel + "-mouth-" + m, { opacity: m === shape ? 1 : 0 }, t, { dur: 0 });
+        return api;
+      },
+      // Flaps the mouth open and closed while the character's own line plays (no lip sync), then rests on a smile.
+      talk(t, { dur = 1.5, rate = 7 } = {}) {
+        const n = Math.max(1, Math.floor(dur * rate));
+        for (let i = 0; i < n; i++) api.mouth(t + i / rate, i % 2 ? "smile" : "open");
+        return api.mouth(t + n / rate, "smile");
+      },
+      // Stays alive while on screen: a slow sway and a blink every few seconds, for `dur` seconds.
+      idle(t, { dur = 4, sway = 2 } = {}) {
+        for (let s = 0, i = 0; s + 1.6 <= dur; s += 1.6, i++) api.move(t + s, { rotation: i % 2 ? -sway : sway, dur: 1.6, ease: "sine.inOut" });
+        api.move(t + Math.floor(dur / 1.6) * 1.6, { rotation: 0, dur: 0.4, ease: "sine.inOut" });
+        if (has("eyes")) for (let s = 1.2; s < dur; s += 2.9) api.blink(t + s);
+        return api;
       },
     };
+    return api;
   }
   window.showhowCast = showhowCast;
 })();

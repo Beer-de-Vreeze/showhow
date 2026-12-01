@@ -7,7 +7,8 @@ from pathlib import Path
 from cast import STARTERS, check
 from person import HAIR, ROLES, SKIN, STYLES, build, main, write
 
-PARTS = ('id="head"', 'id="hair"', 'id="arm-l"', 'id="arm-r"', 'id="leg-l"', 'id="leg-r"')
+PARTS = ('id="head"', 'id="hair"', 'id="arm-l"', 'id="arm-r"', 'id="leg-l"', 'id="leg-r"', 'id="eyes"',
+         'id="mouth-smile"', 'id="mouth-open" opacity="0"', 'id="mouth-flat" opacity="0"', 'id="mouth-frown" opacity="0"')
 
 
 def run() -> None:

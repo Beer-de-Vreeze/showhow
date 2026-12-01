@@ -12,6 +12,7 @@ skin and hair come from the small palettes below. Add a role by adding a ROLES e
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -67,6 +68,20 @@ def ln(w: float, c: str = I) -> str:
 
 def nf(fill: str) -> str:
     return f'style="fill:{fill};stroke:none"'
+
+
+MOUTH = re.compile(r"M(-?[\d.]+) (-?[\d.]+) q(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) 0$")
+
+
+def mouths(smile: str, w: float) -> str:
+    """The four mouth shapes showhow-cast.js swaps between, built from the drawn smile "M x y q dx k width 0".
+    The smile shows at rest; open, flat and frown start hidden."""
+    x, y, _, k, mw = (float(v) for v in MOUTH.match(smile).groups())
+    hide = ' opacity="0"'
+    return (f'<g id="mouth-smile"><path d="{smile}" {ln(w)}/></g>'
+            f'<g id="mouth-open"{hide}><ellipse cx="{x + mw / 2:g}" cy="{y + k * 0.45:g}" rx="{mw * 0.3:g}" ry="{mw * 0.36:g}" {st(I, w * 0.6)}/></g>'
+            f'<g id="mouth-flat"{hide}><path d="M{x + mw * 0.15:g} {y + k * 0.4:g} h{mw * 0.7:g}" {ln(w)}/></g>'
+            f'<g id="mouth-frown"{hide}><path d="M{x:g} {y + k * 0.75:g} q{mw / 2:g} {-k:g} {mw:g} 0" {ln(w)}/></g>')
 
 
 # ---- layers ----------------------------------------------------------------------------------------------------------
@@ -164,8 +179,8 @@ def build(style: str = "geo", role: str = "plain", skin: int = 2, hair_colour: s
         held = prop(r["prop"], hx, hy, w) if side == "l" else ""
         out.append(f'<g id="arm-{side}"><path d="{s[f"arm_{side}"]}" {st(sleeve, w)}/>{held}<circle cx="{hx}" cy="{hy}" r="{hr}" {st(sk, w)}/></g>')
     hx, hy, hr = s["head"]
-    face = "".join(f'<circle cx="{ex}" cy="{ey}" r="{s["eye_r"]}" {nf(I)}/>' for ex, ey in s["eyes"])
-    head = (f'<circle cx="{hx}" cy="{hy}" r="{hr}" {st(sk, w)}/>{face}<path d="{s["mouth"]}" {ln(w)}/>'
+    face = '<g id="eyes">' + "".join(f'<circle cx="{ex}" cy="{ey}" r="{s["eye_r"]}" {nf(I)}/>' for ex, ey in s["eyes"]) + "</g>"
+    head = (f'<circle cx="{hx}" cy="{hy}" r="{hr}" {st(sk, w)}/>{face}{mouths(s["mouth"], w)}'
             f'{hair(r["hair"], s, hc)}{extras(("glasses",) if "glasses" in r["extras"] else (), s)}')
     out.append(f'<g id="head">{head}</g>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 {s["height"]}">\n' + "\n".join(out) + "\n</svg>\n"
