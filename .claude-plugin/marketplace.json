@@ -5,7 +5,7 @@
     {
       "name": "showhow",
       "source": "./",
-      "description": "Turn your code, or any topic, into a finished video: how-tos, what's new, explainers and promos, with captions and an optional cast of characters. Built with Hyperframes."
+      "description": "Turn any topic, or your code, into a finished video: how-tos, what's new, explainers and promos, with captions and an optional cast of characters. Built with Hyperframes."
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: turn your code, or any topic, into a finished video. showhow's bear and owl stand on either side of the wordmark." /></p>
 
-**Turn your code, or any topic, into a finished video.**
+**Turn any topic, or your code, into a finished video.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent skill](https://img.shields.io/badge/agent-skill-black.svg)](https://skills.sh)
