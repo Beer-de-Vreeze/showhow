@@ -1,0 +1,14 @@
+{
+  "name": "Person",
+  "concept": "A plain flat person: round head, hair tuft, bean torso. For training, onboarding, healthcare and education how-tos.",
+  "pivots": {
+    "arm-l": "70% 6%",
+    "arm-r": "30% 6%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%",
+    "hair": "50% 100%",
+    "head": "50% 100%"
+  },
+  "source": "showhow starter cast (docs/research/business-characters.md)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

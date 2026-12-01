@@ -27,6 +27,14 @@ It holds nothing but these:
 Check a kit: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/cast.py check <kit-dir>` prints `PASS`, or one `FAIL` line per problem.
 A fixture kit to copy the shape from: `scripts/fixtures/cast-demo/cast/beertje/`.
 
+## Starter cast
+
+Four CC0 starters ship with the skill in `assets/cast/`: `blob`, `robot`, `fox` and `person` (the concepts and when each fits: `docs/research/business-characters.md`).
+`--cast blob` uses the starter when there is no kit of that name in `~/.showhow/cast/`; a kit of your own with the same name wins.
+They take their colours from the video's theme (body `--accent`, outline `--ink`, face `--paper`, shading a tint of the accent), so a starter wears whatever brand kit the video is staged with.
+To make one yours, copy its folder to `~/.showhow/cast/<your-name>/` and change the shapes, the marking and the name; keep the part ids so the moves still work.
+The starters are drawn by `assets/cast/make_starters.py`; edit it and re-run it rather than editing the SVGs by hand.
+
 **Making a kit from a reference.**
 Draw a new 2D version from the user's character sheet; never trace or reuse someone else's art without their permission, and never draw a real person.
 Show the drawing to the user and change what they point at before animating it; a character is approved by its owner, not by you.

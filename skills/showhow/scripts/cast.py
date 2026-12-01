@@ -7,6 +7,7 @@
 A kit is a folder ~/.showhow/cast/<name>/ with character.svg (one <svg> with a viewBox; each movable part a <g id="<part>">,
 "head" required) and cast.json ({"name": ..., "pivots": {"<part>": "<x>% <y>%"}, "source": ..., "licence": ...}).
 
+A kit name is looked up in --cast-dir first, then in the starter cast shipped with the skill (assets/cast/: blob, robot, fox, person).
 inject fills every <svg data-cast="<name>" id="<prefix>"> in index.html and compositions/*.html with that kit's drawing:
 part ids become "<prefix>-<part>", the viewBox and data-pivots are set from the kit, and anything already inside is replaced,
 so a re-run after editing a kit refreshes every scene. It exits 1 naming the file when a kit is missing or fails its check.
@@ -20,6 +21,7 @@ import sys
 from pathlib import Path
 
 CAST = Path.home() / ".showhow" / "cast"
+STARTERS = Path(__file__).resolve().parent.parent / "assets" / "cast"  # the CC0 starter cast: blob, robot, fox, person
 PIVOT = re.compile(r"^-?\d+(\.\d+)?% -?\d+(\.\d+)?%$")
 PLACEHOLDER = re.compile(r'(<svg\b[^>]*\bdata-cast="([\w-]+)"[^>]*>)(.*?)(</svg>)', re.S)
 
@@ -71,7 +73,12 @@ def check(kit: Path) -> list[str]:
     return out
 
 
-def fill(html: str, cast_dir: Path, where: str) -> tuple[str, int]:
+def find(name: str, dirs: list[Path]) -> Path | None:
+    """The first folder named `name` in dirs: your own kits win over the starters."""
+    return next((d / name for d in dirs if (d / name).is_dir()), None)
+
+
+def fill(html: str, cast_dirs: list[Path], where: str) -> tuple[str, int]:
     kits: dict[str, tuple[str, str, dict]] = {}
 
     def one(m: re.Match) -> str:
@@ -80,9 +87,9 @@ def fill(html: str, cast_dir: Path, where: str) -> tuple[str, int]:
         if not pid:
             raise SystemExit(f"{where}: <svg data-cast=\"{name}\"> needs an id; part ids are prefixed with it")
         if name not in kits:
-            kit = cast_dir / name
-            if not kit.is_dir():
-                raise SystemExit(f"{where}: no cast kit {name!r} in {cast_dir}")
+            kit = find(name, cast_dirs)
+            if kit is None:
+                raise SystemExit(f"{where}: no cast kit {name!r} in " + " or ".join(str(d) for d in cast_dirs))
             try:
                 kits[name] = load(kit)
             except ValueError as e:
@@ -100,14 +107,14 @@ def fill(html: str, cast_dir: Path, where: str) -> tuple[str, int]:
     return new, n
 
 
-def inject(comp: Path, cast_dir: Path = CAST) -> int:
+def inject(comp: Path, cast_dir: Path = CAST, starters: Path | None = STARTERS) -> int:
     files = [comp / "index.html", *sorted((comp / "compositions").glob("*.html"))]
     total = 0
     for f in files:
         if not f.is_file():
             continue
         html = f.read_text(encoding="utf-8")
-        new, n = fill(html, cast_dir, f.name)
+        new, n = fill(html, [cast_dir] + ([starters] if starters else []), f.name)
         if n:
             f.write_text(new, encoding="utf-8")
             total += n

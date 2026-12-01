@@ -3,7 +3,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from cast import check, inject
+from cast import STARTERS, check, inject
 
 HERE = Path(__file__).resolve().parent
 FIXTURE_CAST = HERE / "fixtures" / "cast-demo" / "cast"
@@ -27,6 +27,8 @@ def main() -> None:
         # check: the fixture kit and a minimal kit pass; each problem is named
         assert check(FIXTURE_CAST / "beertje") == [], check(FIXTURE_CAST / "beertje")
         assert check(kit(cast, "bo", good_svg, good_meta)) == []
+        for starter in ("blob", "robot", "fox", "person"):
+            assert check(STARTERS / starter) == [], (starter, check(STARTERS / starter))
         assert any("head" in p for p in check(kit(cast, "nohead", good_svg.replace('id="head"', 'id="face"'), good_meta)))
         assert any("cast.json" in p for p in check(kit(cast, "nometa", good_svg, None)))
         assert any("unknown part" in p for p in check(kit(cast, "badpivot", good_svg, {**good_meta, "pivots": {"tail": "1% 1%"}})))
@@ -46,6 +48,9 @@ def main() -> None:
         # a re-run refreshes in place: same output, no doubled drawing or attributes
         assert inject(comp, cast) == 1 and scene.read_text(encoding="utf-8") == html
         assert html.count("viewBox") == 1 and html.count("<circle") == 1
+        # a name with no local kit falls back to the bundled starter cast
+        scene.write_text('<svg id="s1f" data-cast="fox"></svg>', encoding="utf-8")
+        assert inject(comp, cast) == 1 and 'id="s1f-tail"' in scene.read_text(encoding="utf-8")
         # a missing kit and a placeholder without an id stop with the file named
         for bad, want in (('<svg id="x" data-cast="ghost"></svg>', "no cast kit 'ghost'"), ('<svg data-cast="bo"></svg>', "needs an id")):
             scene.write_text(bad, encoding="utf-8")

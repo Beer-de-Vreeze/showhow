@@ -1,0 +1,14 @@
+{
+  "name": "Robot",
+  "concept": "A box head with an antenna and a screen face. For dev tools, automation, back office. A guide, never the product's AI answering.",
+  "pivots": {
+    "arm-l": "70% 8%",
+    "arm-r": "30% 8%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%",
+    "antenna": "50% 100%",
+    "head": "50% 100%"
+  },
+  "source": "showhow starter cast (docs/research/business-characters.md)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

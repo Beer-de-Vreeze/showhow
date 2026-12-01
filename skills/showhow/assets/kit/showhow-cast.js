@@ -13,7 +13,7 @@
     let pivots = {};
     try { pivots = JSON.parse(el.getAttribute("data-pivots") || "{}"); } catch (e) { throw new Error(`showhowCast: ${sel} has unreadable data-pivots`); }
     const part = (name) => {
-      const p = `${sel}-${name}`;
+      const p = sel + "-" + name;
       if (!document.querySelector(p)) throw new Error(`showhowCast: ${sel} has no part "${name}" (kit parts: see cast.json)`);
       return p;
     };
@@ -36,7 +36,7 @@
         for (let i = 0; i < steps; i++) {
           at(sel, { y: 0 }, { y: -bob, duration: step / 2, ease: "sine.out", yoyo: true, repeat: 1 }, t + i * step);
           const leg = i % 2 ? "leg-r" : "leg-l";
-          if (document.querySelector(`${sel}-${leg}`)) at(part(leg), { y: 0 }, { y: -bob * 0.7, duration: step / 2, yoyo: true, repeat: 1 }, t + i * step);
+          if (document.querySelector(sel + "-" + leg)) at(part(leg), { y: 0 }, { y: -bob * 0.7, duration: step / 2, yoyo: true, repeat: 1 }, t + i * step);
         }
       },
       // Raises an arm and waves it `times` times.
