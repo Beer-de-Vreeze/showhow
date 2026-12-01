@@ -1,6 +1,6 @@
 # showhow
 
-<p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: turn your code, or any topic, into a finished video. showhow's bear and owl stand on either side of the wordmark." /></p>
+<p align="center"><img src="docs/assets/hero.svg" width="100%" alt="showhow: turn any topic, or your code, into a finished video. showhow's bear and owl stand on either side of the wordmark." /></p>
 
 **Turn any topic, or your code, into a finished video.**
 
@@ -240,6 +240,10 @@ Add freeform direction on top, such as `--style "calm, like Apple support videos
 - **House style:** showhow reads `~/.showhow/verdicts.md` (your defaults and always and never rules) and `~/.showhow/edits.md` (before and after lessons) at the start of every run. When you ask for changes, it keeps the lasting ones there and shows you the diff.
 - **Design floor:** the video's own chrome follows contrast and type checks and refuses generated-design defaults such as eyebrow labels and blurred gradient backgrounds.
 - **Formats:** `landscape` (1920x1080), `vertical` (1080x1920), `square` (1080x1080) and `feed` (1080x1350); `--format all` or a comma list renders several in one run.
+
+<p align="center"><img src="docs/assets/cast.svg" width="100%" alt="The starter cast. Mascots: bear, owl, blob, robot and fox. People built from a role: a librarian, developer, nurse and presenter in the geometric style, a developer in the chibi style and a presenter in the editorial line style." /></p>
+
+*The starter cast. Each one is a kit you can copy to `~/.showhow/cast/` and change, and people take any role you describe.*
 
 ## Quality checks
 
