@@ -108,8 +108,7 @@ SOURCES = ("codebase", "general")
 STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style works in any mode (SKILL.md "Styles")
 # P-words: hype words that make a video sound like every other ad (SKILL.md, references/tones.md `hype`).
 # The one list; it applies to the styles in P_WORD_STYLES and to every promo.
-BANNED_WORDS = ("seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge", "next-level",
-                "streamline", "elevate", "excited to share")
+BANNED_WORDS = ("seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge", "next-level")
 P_WORD_STYLES = ("hype",)
 TTS_ENGINES = ("kokoro", "elevenlabs")
 MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
@@ -118,21 +117,11 @@ FORMATS = ("landscape", "vertical", "square", "feed")
 FORMATS_MODES = ("explainer", "promo", "update")  # the types that may list several formats under "## Formats"
 TEASER_MODES = ("promo", "update")  # the types that may have a "## Teaser"
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
-FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Beats", "Audio", "Transition")
+FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
 MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no steps
 HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
-# --reel (references/reel.md, docs/research/brag-study.md): a voiceless cut on the music's beat grid, for promo and update.
-REEL_MODES = ("promo", "update")
-REEL_KEYS = ("narrate", "tempo", "offset", "poster")
-REEL_LIMIT, REEL_TARGET = 30.0, (15, 25)  # seconds: hard limit, and the range outside which P-time warns
-REEL_MAX_CHANGES = 3
-BEAT_FIT = 0.034  # one frame at 30fps: a scene's seconds against its Beats
-CUT_TOL, STRONG_TOL = 0.10, 0.15  # a cut on a beat; a strong cue on a beat
-HOLD_ENTRY, HOLD_FLOOR, HOLD_PER_WORD = 0.6, 1.5, 0.3  # P-hold: entrance + max(label floor, reading time)
-CARD_MAX_WORDS, REEL_MAX_WORDS = 7, 40
-POSTER_AFTER, POSTER_BEFORE = 0.6, 0.3  # the poster frame is settled: after the entrance, before the scene's end
 # Counters ("Step 1 of 4", "Stap 1 van 4") and P-render's chapter titles ("Step 2: ...", "Wijziging 1: ...") in a
 # translated plan's words (en, nl, de, fr, es, it, pt); a new language is one word in each.
 STEP_WORD = r"step|stap|schritt|[ée]tape|paso|passo"
@@ -222,7 +211,6 @@ def parse_plan(text: str) -> dict:
             "highlight": f.get("Highlight", "").strip("[]*` "),
             "transition": f.get("Transition", ""),
             "audio": f.get("Audio", ""),
-            "beats": "" if f.get("Beats", "").lstrip().startswith("[") else f.get("Beats", "").strip("*` "),  # "[...]" is the template's placeholder
         })
         start += sc["secs"]
     if not scenes and not errors:
@@ -275,39 +263,12 @@ def parse_plan(text: str) -> dict:
              "languages": [l.strip().lower() for l in (kv.get("languages") or "en").split(",") if l.strip()],
              "sent_to": kv.get("sent_to", "")}
 
-    reel = None
-    reel_text = section(text, "Reel")
-    if reel_text and not unfilled(reel_text):
-        kv_r = {k.lower(): v.strip().strip("`") for k, v in re.findall(r"^[-*]\s*([\w-]+):[ \t]*(.*)$", reel_text, re.M)}
-        if mode not in REEL_MODES:
-            errors.append(f"reels are for promo and update; remove the '## Reel' section from this {mode} plan")
-        if missing := [k for k in REEL_KEYS if not kv_r.get(k)]:
-            errors.append(f"the '## Reel' section needs {', '.join(missing)}")
-        reel = {"narrate": kv_r.get("narrate", "no").lower().startswith("y"), "track": kv_r.get("track", "")}
-        for k in ("tempo", "offset", "poster"):
-            try:
-                reel[k] = float((kv_r.get(k) or "0").split()[0])
-            except ValueError:
-                errors.append(f"'## Reel' {k} must be a number of {'BPM' if k == 'tempo' else 'seconds'}, not {kv_r.get(k)!r}")
-                reel[k] = 0.0
-        if reel["tempo"] <= 0 and "tempo" not in missing:
-            errors.append("'## Reel' tempo must be above 0")
-        reel["strong"] = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", kv_r.get("strong-cues", ""))]
-        if teaser_state(teaser) == "lines":
-            errors.append("a reel has no teaser; write '## Teaser' as none")
-        for sc in scenes:
-            if sc["beats"] and not sc["beats"].isdigit():
-                errors.append(f"line {sc['line']}: Beats of scene {sc['n']} must be a whole number, not {sc['beats']!r}")
-    elif any(sc["beats"] for sc in scenes):
-        errors.append("'Beats:' lines belong to a reel; add a '## Reel' section or remove them")
-
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     direction = re.search(r"^[-*]\s*Direction:[ \t]*([^\[\n].*)$", section(text, "Style"), re.M)
     return {"mode": mode, "source": src, "style": style, "direction": direction[1].strip() if direction else "",
             "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
-            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser, "audio": audio,
-            "reel": reel}
+            "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser, "audio": audio}
 
 
 def section(text: str, name: str) -> str:
@@ -385,7 +346,7 @@ def step_scenes(plan: dict) -> list[dict]:
 def check_words(plan: dict) -> list[tuple[str, bool, str]]:
     """P-words: no banned word (or its ending: "unlocks", "supercharged") in the narration or on-screen text; runs for
     P_WORD_STYLES runs and every promo."""
-    if plan["style"] not in P_WORD_STYLES and plan["mode"] != "promo" and not plan.get("reel"):
+    if plan["style"] not in P_WORD_STYLES and plan["mode"] != "promo":
         return []
     found = [f"scene {s['n']}: {w}" for s in plan["scenes"] for w in BANNED_WORDS
              if re.search(rf"(?<![\w-]){re.escape(w)}\w*", s["narration"] + " " + s["on_screen"], re.I)]
@@ -422,71 +383,6 @@ def check_audio(audio: dict) -> tuple[str, bool, str]:
 
 
 def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
-    results = check_type(plan)
-    if plan["errors"] or not plan.get("reel"):
-        return results
-    # A reel keeps the type's gates but times itself on the beat grid, and with no voice there is nothing to describe the screen.
-    drop = {"P-time", "P-teaser"} | (set() if plan["reel"]["narrate"] else {"P-described"})
-    return [r for r in results if r[0] not in drop] + check_reel(plan)
-
-
-def on_screen_words(text: str) -> int:
-    """Words a viewer must read: separators (" - ", "|", "·") and markup are not words."""
-    return len(re.findall(r"[\w'’.,!?:%/@#-]*\w[\w'’.,!?:%/@#-]*", re.sub(r"[*_`\[\]]", "", text)))
-
-
-def check_reel(plan: dict) -> list[tuple[str, bool, str]]:
-    """P-time, P-beat, P-hold and P-poster for a reel (references/reel.md)."""
-    r, scenes, mode = plan["reel"], plan["scenes"], plan["mode"]
-    b = 60.0 / r["tempo"]
-    total = sum(s["secs"] for s in scenes)
-    changes = len({s["counter"][0] for s in scenes if s["counter"]})
-    msg = f"reel total {total:.2f}s (limit {REEL_LIMIT:.0f}s)"
-    if not REEL_TARGET[0] <= total <= REEL_TARGET[1]:
-        msg += f"; warning: outside {REEL_TARGET[0]}-{REEL_TARGET[1]}s"
-    too_many = mode == "update" and changes > REEL_MAX_CHANGES
-    if too_many:
-        msg += f"; {changes} changes, a reel keeps at most {REEL_MAX_CHANGES}"
-    out = [("P-time", total <= REEL_LIMIT and not too_many, msg)]
-
-    bad, t = [], 0.0
-    for s in scenes:
-        if not s["beats"]:
-            bad.append(f"scene {s['n']} has no Beats:")
-        elif abs(s["secs"] - int(s["beats"]) * b) > BEAT_FIT:
-            bad.append(f"scene {s['n']} is {s['secs']:.2f}s but {s['beats']} beats is {int(s['beats']) * b:.2f}s")
-        t += s["secs"]
-        if s is not scenes[-1] and abs(t - round(t / b) * b) > CUT_TOL:
-            bad.append(f"the cut after scene {s['n']} at {t:.2f}s is off the beat (nearest {round(t / b) * b:.2f}s)")
-    bad += [f"strong cue {c:.2f}s is off the beat (nearest {round(c / b) * b:.2f}s)" for c in r["strong"] if abs(c - round(c / b) * b) > STRONG_TOL]
-    out.append(("P-beat", not bad, f"every scene a whole number of beats at {r['tempo']:g} BPM, cuts on the beat" if not bad else "; ".join(bad)))
-
-    bad, words = [], 0
-    for s in scenes:
-        if not s["on_screen"] or role(s) == "outro":
-            continue
-        w = on_screen_words(s["on_screen"])
-        words += w
-        need = HOLD_ENTRY + max(HOLD_FLOOR, HOLD_PER_WORD * w)
-        if s["secs"] < need - 0.001:
-            bad.append(f"scene {s['n']} holds {w} words for {s['secs']:.2f}s, needs {need:.2f}s")
-        if w > CARD_MAX_WORDS:
-            bad.append(f"scene {s['n']} has {w} words on screen (at most {CARD_MAX_WORDS})")
-    if words > REEL_MAX_WORDS:
-        bad.append(f"{words} words on screen in the whole reel (at most {REEL_MAX_WORDS})")
-    out.append(("P-hold", not bad, f"{words} words on screen, every card long enough to read" if not bad else "; ".join(bad)))
-
-    p, start, where = r["poster"], 0.0, None
-    for s in scenes:
-        if start + POSTER_AFTER <= p <= start + s["secs"] - POSTER_BEFORE:
-            where = s
-        start += s["secs"]
-    out.append(("P-poster", where is not None, f"poster at {p:.2f}s, settled in scene {where['n']}" if where else
-                f"poster at {p:.2f}s is not a settled frame: put it at least {POSTER_AFTER}s into a scene and {POSTER_BEFORE}s before its end"))
-    return out
-
-
-def check_type(plan: dict) -> list[tuple[str, bool, str]]:
     if plan["errors"]:
         # The other gates would judge a misread plan, so they wait until it parses.
         return [("P-parse", False, "; ".join(plan["errors"]))]
