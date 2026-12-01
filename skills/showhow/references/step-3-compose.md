@@ -180,6 +180,7 @@ Stage the composition once `composition/index.html` exists with a `<head>` (stag
 `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/stage.py composition (--theme <name or folder> | --brand <name>)`
 
 With `--cast`, then place the characters: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/cast.py inject composition` (`characters.md`).
+Mark every caption plate, highlight, step counter and piece of key on-screen text `data-keep-clear`: the cast moves refuse to rest a character over them.
 
 It copies every asset the composition may use (the kit, `scene3d` with its data, GSAP and its plugins, three.js and the hero-number typeface, the theme's fonts), writes `assets/theme.css` with `@font-face` and one `:root` token set (`--paper`, `--ink`, `--accent`, `--muted`, `--font-display`, `--font-body`) from the theme's `FRAME.md`, and puts the three.js import map and the theme link in `index.html`'s head.
 Everything is local at render time and every version pin lives in `stage.py`; never copy these by hand or load them from a CDN.

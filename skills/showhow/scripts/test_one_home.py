@@ -17,9 +17,9 @@ THRESHOLDS = {
     "caption characters": (r"37 char", "video_gates.py", "CAPTION_LINE_MAX = 37"),
     "caption lines": (r"\b(2|two) lines \((3|three)", "video_gates.py", "3 in a video taller than wide"),
     "caption reading time": (r"0\.3 ?s per word", "video_gates.py", "CAPTION_SECONDS_PER_WORD = 0.3"),
-    "duration hard limit": (r"hard limit \d|limit 60 ?s|\d ?s hard limit", "plan_gates.py", '"howto": 180.0'),
+    "duration hard limit": (r"hard limit \d|limit 60 ?s|\d ?s hard limit", "plan_gates.py", '"howto": {"limit": 180.0'),
     "duration target": (r"\b(45|30|60)-(90|120) ?s\b", "plan_gates.py", "60 <= total <= 120"),
-    "promo hard limit": (r"(?<![\d-])90 ?s\b|\b90 seconds", "plan_gates.py", '"promo": 90.0'),
+    "promo hard limit": (r"(?<![\d-])90 ?s\b|\b90 seconds", "plan_gates.py", '"promo": {"limit": 90.0'),
     "promo target": (r"(?<![\d-])30-60 ?s\b", "plan_gates.py", "PROMO_TARGET = (30, 60)"),
     "beat tolerance": (r"±0\.15", None, None),  # promo, release and hype beat-lock; teaser shares the master's grid
     "promo teaser limit": (r"teaser[^.\n]{0,40}(?<![\d-])15 ?(s\b|seconds)|(?<![\d-])15 ?(s\b|seconds)[^.\n]{0,20}teaser", "plan_gates.py", "TEASER_MAX = 15.0"),
@@ -43,6 +43,11 @@ def main() -> None:
         assert len(found) <= (0 if name.startswith("promo") else 1), f"{name} is stated in {len(found)} docs, keep one (promo: none) and name the gate: {found}"
         if gate:
             assert number in (SCRIPTS / gate).read_text(encoding="utf-8"), f"{name}: {gate} must own the number"
+    # the P-words: BANNED_WORDS is the one list; a doc names the gate instead of quoting its words
+    from plan_gates import BANNED_WORDS
+    for word in BANNED_WORDS:
+        found = docs_stating(rf'"{re.escape(word)}"')
+        assert not found, f'"{word}" is quoted in {found}; name the P-words gate (BANNED_WORDS) instead'
     print("ok")
 
 

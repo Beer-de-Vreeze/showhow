@@ -1,5 +1,5 @@
 {
-  "name": "Robot",
+  "name": "robot",
   "concept": "A box head with an antenna and a screen face. For dev tools, automation, back office. A guide, never the product's AI answering.",
   "pivots": {
     "arm-l": "70% 8%",

@@ -22,7 +22,7 @@ The narration sets the pace of an instructional video, so write it before the st
 - **Say the result.** Every result that matters gets spoken, not only shown: "The file now appears under **Knowledge**." A viewer who can't see the screen must still follow the video (WCAG 1.2.5).
 - **Short sentences.** 8-16 words. No nested clauses. TTS reads lists and parentheses badly.
 - **Write for the ear.** Spell out symbols and abbreviations the way they should be said ("two point four", not "2.4.0" if the TTS stumbles on it).
-- **No filler.** No "In this video we're going to...", no "simply", no "just", no "easily".
+- **No filler.** No "In this video we're going to...", no "just", no "easily", none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`).
 - Speaking rate: plan about 2.5 words per second (150 wpm). Every scene's duration is at least its narration length plus 0.5-1.0s of hold.
 
 With `--no-voice`, the same script becomes the caption text; plan about 0.35s per word of reading time instead.

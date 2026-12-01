@@ -275,7 +275,7 @@ Write it for business readers: what it helps them do in their own work, not how 
 
 **Voice.** If `~/VOICE.md` exists, read it and write as its owner, following its business sections (Teams, customer, announcements) and its language rules.
 Otherwise: direct, plain, the point first, no corporate warmth.
-Either way: plain hyphens, no em dashes, no "excited to announce", "seamless", "game-changer" or invented claims; only say what the video shows.
+Either way: plain hyphens, no em dashes, no "excited to announce", none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`, the one list), no invented claims; only say what the video shows.
 Write in the audience's language (ask if unclear); labels stay as they appear on screen.
 
 Four parts, in this order: two messages to send, then the title and description for where the video is uploaded (Stream, SharePoint, YouTube, an intranet page).

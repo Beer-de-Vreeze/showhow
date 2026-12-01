@@ -61,13 +61,13 @@ import argparse
 import json
 import re
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
 from typing import Callable
 
 from plan_gates import has_teaser, parse_plan, teaser_lines
+from tools import hyperframes, run_cli, tool
 
 ATTEMPTS = 2
 TAIL_LINES = 20
@@ -75,27 +75,6 @@ TARGET = "I=-16:TP=-1:LRA=11"
 MEASURED = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
 
 
-def run_cli(cmd: list[str]) -> tuple[int, str]:
-    try:
-        result = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-    except FileNotFoundError as e:  # the tool is not installed: report it like a failed run
-        return 127, str(e)
-    return result.returncode, result.stdout
-
-
-# The render is what ships, so it runs a pinned Hyperframes; keep in step with $Hyperframes in install.ps1.
-# narrate.py's tts and transcribe use it too.
-# shortcut: the agent's own `npx hyperframes check/snapshot` calls still take npm's cached or latest
-# version; pin those too (a package.json in the output folder) if a version mismatch ever shows up.
-HYPERFRAMES = "hyperframes@0.9.85"
 
 
 def render(
@@ -109,8 +88,7 @@ def render(
     # A missing composition fails the same way every time: say so instead of retrying a long render.
     if not (composition / "index.html").is_file():
         raise SystemExit(f"no index.html in {composition}; pass the composition folder")
-    # shutil.which finds npx.cmd on Windows, which subprocess can't resolve from a bare "npx".
-    cmd = [shutil.which("npx") or "npx", HYPERFRAMES, "render", str(composition), "--output", str(output)]
+    cmd = hyperframes("render", composition, "--output", output)
     if not fast_capture:
         cmd.append("--experimental-fast-capture=false")
     cmd += [a for a in extra or [] if a != "--quiet"]
@@ -153,7 +131,7 @@ def normalize_loudness(
         tail = "\n".join(text.splitlines()[-TAIL_LINES:])
         return SystemExit(f"loudness {what} failed; {output} is unchanged. Log tail ({log}):\n{tail}")
 
-    ffmpeg, ffprobe = shutil.which("ffmpeg") or "ffmpeg", shutil.which("ffprobe") or "ffprobe"
+    ffmpeg, ffprobe = tool("ffmpeg"), tool("ffprobe")
     code, text = logged([ffprobe, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(output)])
     if code != 0:
         raise fail("probe", text)
@@ -333,8 +311,7 @@ def write_stills(copy: Path, times: list[float], dest: Path, run: Callable[[list
     `extra` goes to the snapshot command (check_fixture.py passes --no-browser-gpu)."""
     if dest.exists():
         shutil.rmtree(dest)  # stale stills from an earlier plan would pass for this one
-    cmd = [shutil.which("npx") or "npx", HYPERFRAMES, "snapshot", str(copy), "--no-end", "--describe", "false",
-           "--at", ",".join(f"{t:g}" for t in times), "-o", str(dest), *(extra or [])]
+    cmd = hyperframes("snapshot", copy, "--no-end", "--describe", "false", "--at", ",".join(f"{t:g}" for t in times), "-o", dest, *(extra or []))
     code, text = run(cmd)
     # The CLI numbers frames in --at order; sort by that number, since frame-10 sorts before frame-2 as text.
     frames = sorted(dest.glob("frame-*-at-*.png"), key=lambda p: int(p.name.split("-")[1])) if dest.is_dir() else []
@@ -351,7 +328,7 @@ def write_stills(copy: Path, times: list[float], dest: Path, run: Callable[[list
 def bake_poster(output: Path, at: float, work: Path, run: Callable[[list[str]], tuple[int, str]] = run_cli) -> None:
     """<output>.jpg from the mp4's own frame at `at`, then baked in as frame 0 (players that show frame 0 before play).
     The bake copies the audio, so it runs after loudnorm; the mp4 is only replaced once the baked file exists."""
-    ffmpeg, jpg, tmp = shutil.which("ffmpeg") or "ffmpeg", output.with_suffix(".jpg"), work / "poster.mp4"
+    ffmpeg, jpg, tmp = tool("ffmpeg"), output.with_suffix(".jpg"), work / "poster.mp4"
     work.mkdir(parents=True, exist_ok=True)
     code, text = run([ffmpeg, "-y", "-hide_banner", "-ss", f"{at:g}", "-i", str(output), "-frames:v", "1", "-q:v", "2", str(jpg)])
     if code != 0 or not jpg.is_file():

@@ -190,7 +190,7 @@ Rules that follow:
 Each is flat shapes, front-facing, feet on the bottom edge, one line weight.
 Palette rule for all: body = brand accent; outline and details = brand ink; face and highlights = paper (the brand's light surface or white); one 30% tint of the accent for shading.
 If accent and ink fail 4.5:1 contrast with each other, darken the outline, not the body [G, WCAG AA].
-Parts are `head` plus those listed; each uses the moves in `characters.md` (`hopIn`, `wave`, `walkIn`, `peek`, `wiggle`).
+Parts are `head` plus those listed; each uses the moves in `characters.md` (`enter`, `pose`, `wave`, `peek`, `wiggle`).
 
 ### 1. Blob
 

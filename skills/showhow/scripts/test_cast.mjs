@@ -3,28 +3,86 @@
 // The look of each move is checked by rendering fixtures/cast-demo.
 import { readFileSync } from "node:fs";
 
-const parts = ["#b", "#b-head", "#b-arm-r", "#b-ear-l", "#b-leg-l", "#b-leg-r"];
-const els = Object.fromEntries(parts.map((p) => [p, { getAttribute: (n) => (n === "data-pivots" ? '{"arm-r": "30% 6%"}' : null) }]));
-globalThis.document = { querySelector: (s) => els[s] || null };
+// A 1920x1080 frame; the character's box is 300x400 at (800, 500), its head 200x200 at (850, 520).
+const rect = (x, y, w, h) => ({ left: x, top: y, width: w, height: h, right: x + w, bottom: y + h });
+const frame = { getBoundingClientRect: () => rect(0, 0, 1920, 1080), getAttribute: (n) => ({ "data-width": "1920", "data-height": "1080" })[n] ?? null };
+const node = (r, attrs = {}, opacity = "1") => ({ r, attrs, opacity, style: {}, getBoundingClientRect: () => r, getAttribute: (n) => attrs[n] ?? null, closest: () => frame });
+const els = {
+  "#b": node(rect(800, 500, 300, 400), { "data-pivots": '{"arm-r": "30% 6%"}' }, "0"),
+  "#b-head": node(rect(850, 520, 200, 200)), "#b-arm-r": node(rect(1040, 700, 40, 120)), "#b-ear-l": node(rect(850, 520, 40, 40)),
+  "#b-leg-l": node(rect(860, 860, 40, 40)), "#b-leg-r": node(rect(1000, 860, 40, 40)), "#b-eyes": node(rect(900, 600, 100, 20)),
+  "#b-mouth-smile": node(rect(930, 660, 40, 10)), "#b-mouth-open": node(rect(930, 660, 40, 20), {}, "0"),
+  "#b-mouth-flat": node(rect(930, 660, 40, 4), {}, "0"), "#b-mouth-frown": node(rect(930, 660, 40, 10), {}, "0"),
+  "#button": node(rect(1500, 200, 100, 50)),
+};
+let keepClear = [];
+frame.contains = () => true;
+globalThis.document = { querySelector: (s) => els[s] || null, querySelectorAll: (s) => (s === "[data-keep-clear]" ? keepClear : []), body: frame };
+globalThis.getComputedStyle = (n) => ({ opacity: n.opacity });
 globalThis.window = globalThis;
 eval(readFileSync(new URL("../assets/kit/showhow-cast.js", import.meta.url), "utf8"));
 
-const calls = [];
+let calls = [];
 const tl = { fromTo: (target, from, to, t) => calls.push({ target, from, to, t }) };
-const b = window.showhowCast(tl, "#b");
-b.hopIn(1); b.wave(2, { times: 2 }); b.wiggle(3, "ear-l"); b.hop(4); b.walkIn(5); b.peek(6); b.hopOut(8);
-
 const fail = (m) => { console.error(m); process.exit(1); };
+const last = (target, prop) => calls.filter((c) => c.target === target && prop in c.to).at(-1);
+
+const b = window.showhowCast(tl, "#b");
+b.enter(1, { from: "left", style: "hop" }).wave(2, { times: 2 }).wiggle(3, "ear-l");
+b.hop(4).pose(5, { "arm-r": -60, head: 8 }).blink(5.5).mouth(6, "open").talk(6.2, { dur: 0.6 }).look(7, "left").nod(8).shake(8.7)
+  .point(9.5, { at: "#button" }).idle(11, { dur: 3 }).exit(14, { to: "bottom-right" }).peek(15, { from: "bottom-left", hold: 2 })
+  .enter(18, { style: "pop" }).face(19, "left").exit(20, { style: "pop" });
+
 if (!calls.length) fail("no tweens written");
 for (const c of calls) {
   if (c.to.immediateRender !== false) fail(`tween on ${c.target} at ${c.t} lacks immediateRender:false`);
   if (typeof c.t !== "number" || Number.isNaN(c.t)) fail(`tween on ${c.target} has no fixed time`);
+  for (const [k, v] of Object.entries(c.to)) if (typeof v === "number" && Number.isNaN(v)) fail(`NaN ${k} on ${c.target} at ${c.t}`);
 }
+// pose memory: every arm tween starts where the one before it ended, and turns around the kit's pivot
 const arm = calls.filter((c) => c.target === "#b-arm-r");
-if (!arm.every((c) => c.to.transformOrigin === "30% 6%")) fail("wave ignores the kit's pivot");
-if (arm.at(-1).to.rotation !== 0) fail("wave leaves the arm raised");
-if (!calls.some((c) => c.target === "#b" && c.to.opacity === 1)) fail("an entrance does not make the character visible");
-for (const bad of [() => b.wiggle(1, "tail"), () => window.showhowCast(tl, "#ghost")]) {
-  try { bad(); fail("a missing part or character did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }
+if (!arm.every((c) => c.to.transformOrigin === "30% 6%")) fail("an arm move ignores the kit's pivot");
+for (let i = 1; i < arm.length; i++) if (arm[i].from.rotation !== arm[i - 1].to.rotation) fail(`arm jumps at ${arm[i].t}: ${arm[i - 1].to.rotation} -> ${arm[i].from.rotation}`);
+// point at the button (up and to the right of the shoulder) raises the arm to the right: a negative angle
+const pointed = arm.find((c) => c.t === 9.5);
+if (!(pointed && pointed.to.rotation < -90 && pointed.to.rotation > -180)) fail(`point aims wrong: ${pointed.to.rotation}`);
+// the hidden character starts at its CSS opacity 0 and enters visible
+const firstShow = calls.find((c) => c.target === "#b" && "opacity" in c.to);
+if (firstShow.from.opacity !== 0 || firstShow.to.opacity !== 1) fail("entrance opacity does not start from the CSS value");
+// mouths: hidden shapes start hidden, the talk ends on a smile
+if (calls.find((c) => c.target === "#b-mouth-open").from.opacity !== 0) fail("a hidden mouth shape does not start hidden");
+if (last("#b-mouth-smile", "opacity").to.opacity !== 1 || last("#b-mouth-open", "opacity").to.opacity !== 0) fail("talk does not end on a smile");
+// enter from the left starts fully off frame; peek from bottom-left leans the body out (+40 deg) with the head in frame
+const enterFrom = calls.find((c) => c.target === "#b" && c.t === 1 && "x" in c.to && c.to.duration === 0);
+if (!(enterFrom.to.x <= -1100)) fail(`enter from the left starts on screen: x ${enterFrom.to.x}`);
+const peekIn = calls.find((c) => c.target === "#b" && c.t === 15 && c.to.duration > 0 && "x" in c.to);
+const lean = calls.find((c) => c.target === "#b" && c.t === 15 && c.to.rotation === 40);
+if (!lean || !peekIn) fail("peek from bottom-left does not lean 40 degrees");
+// the head centre (950, 620) turned 40 deg around the feet (950, 900), then moved by the peek, lands near the corner
+const a = (40 * Math.PI) / 180, vx = 0, vy = -280;
+const hx = 950 + vx * Math.cos(a) - vy * Math.sin(a) + peekIn.to.x, hy = 900 + vx * Math.sin(a) + vy * Math.cos(a) + peekIn.to.y;
+if (!(hx > 0 && hx < 120 && hy > 960 && hy < 1080)) fail(`peek head lands at ${hx.toFixed(0)},${hy.toFixed(0)}, not in the bottom-left corner`);
+// the character ends where it was told: exited by pop (scale 0)
+if (last("#b", "scaleY").to.scaleY !== 0) fail("exit pop does not shrink away");
+
+// keep clear: resting over a marked element throws, naming it; outside its clip time it does not
+calls = [];
+keepClear = [Object.assign(node(rect(900, 450, 200, 60)), { id: "cap" })];
+const c = window.showhowCast(tl, "#b");
+try { c.enter(1); fail("an entrance over a data-keep-clear element did not throw"); } catch (e) { if (!/#cap/.test(e.message)) throw e; }
+keepClear[0].closest = () => ({ getAttribute: (n) => ({ "data-start": "5", "data-duration": "2" })[n] });
+c.enter(1);
+// a caption that appears during a peek's hold is caught too
+keepClear = [Object.assign(node(rect(0, 900, 300, 60)), { id: "late", closest: () => ({ getAttribute: (n) => ({ "data-start": "3", "data-duration": "2" })[n] }) })];
+try { window.showhowCast(tl, "#b").peek(1, { from: "bottom-left", hold: 3 }); fail("a peek holding over a later caption did not throw"); } catch (e) { if (!/#late/.test(e.message)) throw e; }
+keepClear = [];
+
+// facing survives a pop exit: a character that faced left comes back facing left
+calls = [];
+window.showhowCast(tl, "#b").enter(1).face(2, "left").exit(3, { style: "pop" }).enter(4, { style: "pop" });
+if (last("#b", "scaleX").to.scaleX !== -1) fail("a pop exit lost the facing");
+
+for (const bad of [() => b.pose(1, { tail: 10 }), () => window.showhowCast(tl, "#ghost"), () => b.mouth(1, "yell"), () => b.enter(1, { from: "middle" }), () => b.enter(1, { from: "top", style: "walk" }), () => b.look(1, "sideways")]) {
+  try { bad(); fail("a missing part, character, shape or side did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }
 }
 console.log("ok");

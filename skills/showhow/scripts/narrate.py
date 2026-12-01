@@ -42,7 +42,6 @@ import json
 import math
 import os
 import re
-import shutil
 import sys
 from pathlib import Path
 from datetime import date
@@ -51,7 +50,7 @@ from typing import Callable
 from audio_common import add_source, elevenlabs_plan
 from elevenlabs_client import ConnectorTake, Voice, fresh, remember, voice_for
 from plan_gates import check_plan, filled, has_teaser, parse_plan, section, teaser_lines
-from render import HYPERFRAMES, run_cli
+from tools import hyperframes, run_cli, tool
 
 KOKORO_VOICE = "af_heart"
 HOLD = 0.8  # 0.3s before the voice starts plus 0.5s after it ends (references/step-3-compose.md)
@@ -92,7 +91,7 @@ def checked(run: Run, cmd: list[str], what: str) -> str:
 
 def length(run: Run, path: Path) -> float:
     """The audio's length in seconds; stops with "cannot read audio" when ffprobe fails or prints no number."""
-    code, out = run([shutil.which("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)])
+    code, out = run([tool("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)])
     try:
         if code == 0:
             return float(out.strip())
@@ -106,12 +105,12 @@ def transcribe(run: Run, audio: Path, tx: Path, lang: str = "en") -> list[dict]:
     # The CLI's default model, small.en, is English only; any other language needs a multilingual whisper model and -l.
     flags = [] if lang == "en" else ["-e", "whisper", "-m", WHISPER_MULTI, "-l", lang]
     # transcribe overwrites transcript.json in -d on every run; callers rename or slice it right away.
-    checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "transcribe", str(audio), "-d", str(tx), *flags], f"transcribe {audio.name}")
+    checked(run, hyperframes("transcribe", audio, "-d", tx, *flags), f"transcribe {audio.name}")
     return json.loads((tx / "transcript.json").read_text(encoding="utf-8"))
 
 
 def silences(run: Run, take: Path, total: float) -> list[tuple[float, float]]:
-    text = checked(run, [shutil.which("ffmpeg") or "ffmpeg", "-hide_banner", "-i", str(take), "-af", f"silencedetect=noise=-40dB:d={MIN_GAP}", "-f", "null", "-"], "silencedetect")
+    text = checked(run, [tool("ffmpeg"), "-hide_banner", "-i", str(take), "-af", f"silencedetect=noise=-40dB:d={MIN_GAP}", "-f", "null", "-"], "silencedetect")
     starts = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", text)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", text)]
     return [(max(s, 0.0), ends[i] if i < len(ends) else total) for i, s in enumerate(starts)]
@@ -171,7 +170,7 @@ def eleven(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, cli
     words = transcribe(run, take, work / "tx", audio["languages"][0])
     for sc, (s, e) in zip(scenes, cuts(silences(run, take, total), words, total, len(scenes))):
         n = sc["n"]
-        checked(run, [shutil.which("ffmpeg") or "ffmpeg", "-y", "-v", "error", "-i", str(take), "-ss", f"{s:.3f}", "-to", f"{e:.3f}", str(out / f"{stem}-{n:02d}.wav")], f"cut {stem} {n}")
+        checked(run, [tool("ffmpeg"), "-y", "-v", "error", "-i", str(take), "-ss", f"{s:.3f}", "-to", f"{e:.3f}", str(out / f"{stem}-{n:02d}.wav")], f"cut {stem} {n}")
         mine = [{**w, "start": round(w["start"] - s, 3), "end": round(w["end"] - s, 3)} for w in words if s <= w["start"] < e]
         (work / "tx" / f"{words_file(stem)}-{n:02d}.json").write_text(json.dumps(mine, indent=1), encoding="utf-8")
 
@@ -185,7 +184,7 @@ def kokoro_voice(text: str, audio: dict) -> str:
 def kokoro(scenes: list[dict], audio: dict, out: Path, work: Path, run: Run, voice: str = KOKORO_VOICE, stem: str = "scene") -> None:
     for sc in scenes:
         clip = out / f"{stem}-{sc['n']:02d}.wav"
-        checked(run, [shutil.which("npx") or "npx", HYPERFRAMES, "tts", spoken(sc), "--voice", voice, "--output", str(clip)], f"tts scene {sc['n']}")
+        checked(run, hyperframes("tts", spoken(sc), "--voice", voice, "--output", clip), f"tts scene {sc['n']}")
         words = transcribe(run, clip, work / "tx")
         (work / "tx" / f"{words_file(stem)}-{sc['n']:02d}.json").write_text(json.dumps(words, indent=1), encoding="utf-8")
 

@@ -5,9 +5,10 @@
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/cast.py inject <composition-dir> [--cast-dir <dir>]
 
 A kit is a folder ~/.showhow/cast/<name>/ with character.svg (one <svg> with a viewBox; each movable part a <g id="<part>">,
-"head" required) and cast.json ({"name": ..., "pivots": {"<part>": "<x>% <y>%"}, "source": ..., "licence": ...}).
+"head" required) and cast.json ({"name": <the folder name>, "pivots": {"<part>": "<x>% <y>%"}, "source": ..., "licence": ...}).
+This module owns that format: write() makes a kit, check() validates one, load() reads one; nothing else touches cast.json.
 
-A kit name is looked up in --cast-dir first, then in the starter cast shipped with the skill (assets/cast/: blob, robot, fox, person).
+A kit name is looked up in --cast-dir first, then in the starter cast shipped with the skill (assets/cast/).
 inject fills every <svg data-cast="<name>" id="<prefix>"> in index.html and compositions/*.html with that kit's drawing:
 part ids become "<prefix>-<part>", the viewBox and data-pivots are set from the kit, and anything already inside is replaced,
 so a re-run after editing a kit refreshes every scene. It exits 1 naming the file when a kit is missing or fails its check.
@@ -21,9 +22,22 @@ import sys
 from pathlib import Path
 
 CAST = Path.home() / ".showhow" / "cast"
-STARTERS = Path(__file__).resolve().parent.parent / "assets" / "cast"  # the CC0 starter cast: blob, robot, fox, person
+STARTERS = Path(__file__).resolve().parent.parent / "assets" / "cast"  # the CC0 starter cast, built by assets/cast/make_starters.py
 PIVOT = re.compile(r"^-?\d+(\.\d+)?% -?\d+(\.\d+)?%$")
 PLACEHOLDER = re.compile(r'(<svg\b[^>]*\bdata-cast="([\w-]+)"[^>]*>)(.*?)(</svg>)', re.S)
+
+
+def write(cast_dir: Path, name: str, svg: str, meta: dict) -> Path:
+    """Write kit `name` (character.svg and cast.json, whose name is the folder name) and return its folder;
+    raises ValueError with every problem, so a writer can never leave a kit that fails check."""
+    kit = cast_dir / name
+    kit.mkdir(parents=True, exist_ok=True)
+    (kit / "character.svg").write_text(svg, encoding="utf-8")
+    (kit / "cast.json").write_text(json.dumps({"name": name, **meta}, indent=2) + "\n", encoding="utf-8")
+    problems = check(kit)
+    if problems:
+        raise ValueError("; ".join(problems))
+    return kit
 
 
 def load(kit: Path) -> tuple[str, str, dict]:
@@ -47,7 +61,7 @@ def check(kit: Path) -> list[str]:
         return [f"{kit.name}: character.svg needs one <svg> with a viewBox"]
     if len(m.group(1).split()) != 4:
         out.append(f"{kit.name}: viewBox needs four numbers")
-    if re.search(r"<script|on\w+=|href=\"(?!#)", svg, re.I):
+    if re.search(r"<script|\bon\w+\s*=|href\s*=\s*[\"'](?!#)", svg, re.I):
         out.append(f"{kit.name}: character.svg may hold only drawing, no scripts, handlers or outside links")
     parts = set(re.findall(r'<g\b[^>]*\bid="([\w-]+)"', m.group(2)))
     if "head" not in parts:
@@ -62,10 +76,15 @@ def check(kit: Path) -> list[str]:
         meta = json.loads(meta_p.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         return out + [f"{kit.name}: cast.json does not parse ({e.msg})"]
+    if not isinstance(meta, dict):
+        return out + [f"{kit.name}: cast.json must be an object"]
     for key in ("name", "source", "licence"):
         if not str(meta.get(key, "")).strip():
             out.append(f"{kit.name}: cast.json needs {key!r}")
-    for part, pivot in (meta.get("pivots") or {}).items():
+    pivots = meta.get("pivots") or {}
+    if not isinstance(pivots, dict):
+        return out + [f'{kit.name}: pivots must be an object like {{"arm-r": "30% 6%"}}']
+    for part, pivot in pivots.items():
         if part not in parts:
             out.append(f"{kit.name}: pivot for unknown part {part!r}")
         elif not PIVOT.match(str(pivot)):
@@ -98,6 +117,7 @@ def fill(html: str, cast_dirs: list[Path], where: str) -> tuple[str, int]:
         prefix = pid.group(1)
         body = re.sub(r'\bid="([\w-]+)"', lambda i: f'id="{prefix}-{i.group(1)}"', body)
         body = re.sub(r'url\(#([\w-]+)\)', lambda u: f"url(#{prefix}-{u.group(1)})", body)
+        body = re.sub(r"""(href\s*=\s*["'])#([\w-]+)""", lambda h: f"{h.group(1)}#{prefix}-{h.group(2)}", body)
         tag = re.sub(r'\s(viewBox|data-pivots)=("[^"]*"|\'[^\']*\')', "", open_tag)
         pivots = json.dumps(meta.get("pivots") or {}).replace("'", "&#39;")
         tag = tag[:-1] + f' viewBox="{vb}" data-pivots=\'{pivots}\'>'

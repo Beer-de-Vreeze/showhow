@@ -287,6 +287,8 @@ def main() -> None:
     good_p = promo()
     assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
     assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
+    # a promo has no step chapters: P-render passes on role chapters instead of crashing
+    assert check_render(parse_plan(good_p), parse_chapters("00:00 Hook\n00:03 Promise\n00:09 Benefits\n00:35 Try it\n", 45))[1]
     # promo-general is gone: P-parse FAIL naming the replacement.
     gen_p = good_p.replace("## Mode\npromo -", "## Mode\npromo-general -")
     ok, msg = pv(gen_p)["P-parse"]

@@ -4,13 +4,15 @@ A character is a 2D figure from a local cast kit that moves in the video's own c
 Pick them with `--cast <name>[,<name>]`.
 Research behind the rules: `docs/research/characters.md`.
 
-## When a character helps, and when it hurts
+## When a character helps, and how free it is
 
-- **Helps:** a recurring mascot that gives a brand or a series a face; a promo or update outro; a beat between chapters; a scenario where the viewer must recognise a behaviour (a character showing the good and the bad way).
-- **Hurts:** anything that pulls the eye off a step being taught.
-  A character never moves while a how-to step points, acts or shows its result, never covers a highlighted target, a counter or a caption, and never stands on a rebuilt product screen.
-- A character that only decorates earns at most a few seconds: an entrance, one gesture, an exit.
-- No lip sync and no speech bubbles unless the character is the narrator; the narration stays the voice.
+- **Helps:** a recurring mascot that gives a brand or a series a face; a guide that reacts to what each scene shows; a promo or update outro; a beat between chapters; a scenario where the viewer must recognise a behaviour (a character showing the good and the bad way).
+- **Free everywhere, covering nothing important.** A character may appear in any scene of any type, for as long as it adds something: pop up from a corner, hang in from the top, point at the thing being explained, react with a face.
+  It never rests over anything the viewer must read or watch: a highlighted target, the cursor's path, a counter, a caption, a chart's data, key on-screen text.
+  Mark those elements `data-keep-clear` (Step 3 does this for captions, highlights and counters); a move that would rest the character over one throws, naming it, so the composition fails instead of hiding it.
+  During a how-to step it stays at the frame's edges (a peek, a corner) and moves less than the step does, so the eye goes to the step.
+- Never on a rebuilt product screen: around it, not inside it.
+- No speech bubbles; `talk` only while the character's own line plays (it is the narrator, or a scenario gives it a line), never as lip sync to someone else's voice.
 - At most two characters on screen at once.
 
 ## A cast kit
@@ -21,8 +23,9 @@ It holds nothing but these:
 - `character.svg`: one `<svg>` with a `viewBox`, flat drawing only (no scripts, event handlers or outside links).
   Each part that moves is a `<g id="<part>">`; `head` is required.
   Usual parts: `head`, `arm-l`, `arm-r`, `leg-l`, `leg-r`, and extras the figure has (`ear-l`, `tail`, `scarf-tail`, a strand of hair).
+  For faces: `eyes` (inside `head`; `blink` and `look` move it) and the mouth shapes `mouth-smile`, `mouth-open`, `mouth-flat` and `mouth-frown`, the smile shown and the others with `opacity="0"`; `person.py`'s `mouths()` draws all four from a smile path.
   Draw it front-facing, in the video's line weight, with the feet on the bottom edge.
-- `cast.json`: `name`, `source` (who drew it, from what), `licence` (and the permission for a character you do not own), and `pivots`: the point each part turns around, as a percentage of that part's box (`"arm-r": "30% 6%"` is the shoulder).
+- `cast.json`: `name` (the folder name), `source` (who drew it, from what), `licence` (and the permission for a character you do not own), and `pivots`: the point each part turns around, as a percentage of that part's box (`"arm-r": "30% 6%"` is the shoulder).
 
 Check a kit: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/cast.py check <kit-dir>` prints `PASS`, or one `FAIL` line per problem.
 A kit to copy the shape from: `assets/cast/bear/`.
@@ -33,7 +36,8 @@ CC0 starters ship with the skill in `assets/cast/`: showhow's own chibi mascots 
 `--cast blob` uses the starter when there is no kit of that name in `~/.showhow/cast/`; a kit of your own with the same name wins.
 They take their colours from the video's theme (body `--accent`, outline `--ink`, face `--paper`, shading a tint of the accent), so a starter wears whatever brand kit the video is staged with.
 To make one yours, copy its folder to `~/.showhow/cast/<your-name>/` and change the shapes, the marking and the name; keep the part ids so the moves still work.
-The mascots are drawn by `assets/cast/make_starters.py` and the people by `scripts/person.py`; edit those and re-run them rather than editing the SVGs by hand.
+`assets/cast/make_starters.py` builds the whole starter cast, the mascots and (through `scripts/person.py`) the people; edit those and re-run it rather than editing the SVGs by hand.
+`test_person.py` fails when a committed kit differs from a fresh build.
 
 ## People
 
@@ -61,29 +65,39 @@ Show the drawing to the user and change what they point at before animating it; 
 ## Using characters in a composition
 
 1. Put a placeholder where the character stands, inside the scene: `<svg id="s5b" data-cast="bear"></svg>`.
-   Size and place it in the scene's CSS (keep the kit's aspect ratio); give it `opacity: 0` when it enters later, or rest it just outside the frame for a `peek`.
+   Size and place it in the scene's CSS with `left`/`top` (never a CSS transform; keep the kit's aspect ratio), and give it `opacity: 0` when it appears later.
+   That resting place is where `enter` lands, and where `peek` takes its position along the edge from.
    The id is the prefix for its parts (`#s5b-arm-r`), so it must be unique in the video.
 2. After `stage.py`, run `cast.py inject composition` (and again whenever a kit changes): it fills every placeholder from its kit, prefixes the part ids and sets the `viewBox` and the pivots.
-3. Load the moves in the scene, `<script src="assets/kit/showhow-cast.js"></script>` (staging copies the kit), and write them at fixed times:
+3. Load the moves in the scene, `<script src="assets/kit/showhow-cast.js"></script>` (staging copies the kit), and write them at fixed times.
+   Moves chain, and each part remembers the pose the last move left it in, so write a character's moves in time order:
 
 ```js
-const bear = showhowCast(tl, "#s5b");
-bear.hopIn(2.35);                  // from below, lands with a small overshoot
-bear.wave(2.85, { times: 3 });     // arm up, waves, back down
-bear.wiggle(2.8, "ear-l");         // rocks one part around its pivot
-bear.hopOut(3.75);
+showhowCast(tl, "#s5b")
+  .peek(0.4, { from: "bottom-left", hold: 1.5 })        // pops up in the corner, only the head in frame
+  .enter(2.4, { from: "right", style: "hop" })          // hops in to its resting place
+  .point(3, { at: "#s5-total" }).mouth(3, "open")       // points at the number, surprised
+  .pose(4.4, { "arm-r": -40, head: 8 }).blink(4.6)      // any pose the moment needs
+  .exit(6, { to: "bottom", style: "hop" });
 ```
 
 | Move | What it does |
 |---|---|
-| `hopIn(t, { from, dist, dur })` | Enters from below (or `from: "top"`) and becomes visible |
-| `hopOut(t, { to, dist, dur })` | Leaves the same way |
-| `walkIn(t, { fromX, dur, steps, bob })` | Walks in sideways, bobbing once per step, lifting `leg-l` and `leg-r` in turn |
+| `enter(t, { from, style, dur })` | Comes in from any side or corner (`top`, `bottom-left`, ...) to its resting place and becomes visible; `style` `slide`, `hop` (an arc and a squash), `pop` (grows from nothing, in place) or `walk` (from `left` or `right`, stepping) |
+| `exit(t, { to, style, dur })` | Leaves to any side or corner; `slide`, `hop` (crouches first) or `pop` (shrinks away) |
+| `peek(t, { from, show, along, hold, tilt, curious })` | Pops up from an edge or corner with only the head in frame, the body leaning out (from `top` it hangs upside down); `show` how much head (0.5 to 1), `along` where on the edge (0 to 1), `hold` seconds before ducking back (`Infinity` stays), `curious` tilts the head while it waits |
+| `pose(t, { part: deg, ... }, { dur, ease })` | Any parts to any angle around their pivots (0 is the drawn pose), or any transform (`{ eyes: { x: 4 } }`) |
+| `move(t, { x, y, rotation, scale, dur, ease })` | The whole character relative to its resting place: lean, slide, grow |
 | `wave(t, { arm, times, up, swing })` | Raises an arm, waves, lowers it |
-| `hop(t, { height, dur })` | One hop in place |
-| `peek(t, { dist, hold, axis })` | Rises from an edge, holds, ducks back |
+| `point(t, { at, angle, arm, hold })` | Aims an arm at an element (`at`, a selector) or an angle; picks the arm on the target's side |
+| `hop(t, { height, dur })`, `squash(t, { amount })` | A hop in place that lands with a squash; a squash on its own (a landing, a crouch) |
+| `nod(t, { times })`, `shake(t, { times })`, `look(t, dir, { hold })` | Yes, no, and a glance `left`, `right`, `up` or `down` (head tilt and eyes) |
+| `blink(t, { times })`, `mouth(t, shape)`, `talk(t, { dur, rate })` | Faces: a blink; `smile`, `open`, `flat` or `frown`; the mouth flapping open and shut while its line plays |
+| `face(t, "left" \| "right")` | Mirrors the character to face a side |
 | `wiggle(t, part, { deg, times, dur })` | Rocks an ear, a tail or hair around its pivot |
+| `idle(t, { dur, sway })` | Stays alive while it waits: a slow sway and a blink every few seconds |
 
+These are building blocks: combine `pose`, `move` and the faces into the gesture a scene needs (a shrug is both arms out and the head tilted; a gasp is `mouth(t, "open")` with a `squash`) rather than reaching for the same wave every time.
 Every move writes `fromTo` tweens with `immediateRender: false`, so each frame is a function of time.
 Beat-lock entrances and the outro gesture like any other reveal (`audio.md`, "Beat and cue sources").
-`scripts/fixtures/cast-demo/` uses every move; render it after changing the moves or the injector.
+`scripts/fixtures/cast-demo/` uses the moves on three characters; render it after changing the moves, the kits or the injector.

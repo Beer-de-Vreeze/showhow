@@ -140,7 +140,7 @@ At most one tilted or device-framed hero scene.
 Benefit and step demos stay flat and legible on the real UI.
 
 **Voice:** Plain and specific, in the mode's own voice.
-The P-words gate fails "seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge" and "next-level" in narration and on-screen text.
+The P-words gate fails the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`, the one list) in narration and on-screen text.
 
 **Safety:** The no-flashing law holds: no more than 3 luminance changes per second, no full-frame white-to-black alternation, no saturated red flicker, and no strobing on the hook; prefer scale, slide and wipe over luminance changes.
 G-blank holds: no blank frames between scenes.
