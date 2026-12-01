@@ -19,7 +19,8 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 from cast import inject
-from render import run_cli, write_stills
+from render import write_stills
+from tools import run_cli
 from stage import resolve, stage
 
 HERE = Path(__file__).resolve().parent

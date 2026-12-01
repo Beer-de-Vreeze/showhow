@@ -34,7 +34,7 @@ from pathlib import Path
 from audio_common import BED_EXTRA, DUCK_DB, add_source, drop_music_credit
 from narrate import length
 from plan_gates import parse_plan
-from render import run_cli
+from tools import run_cli
 
 SCRIPTS = Path(__file__).resolve().parent
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".ogg", ".flac"}

@@ -6,7 +6,9 @@ param([switch]$Docker)
 $ErrorActionPreference = 'Stop'
 
 # Pinned versions: update them together, after a test video renders cleanly.
-$Hyperframes = 'hyperframes@0.9.85'   # keep in step with HYPERFRAMES in render.py
+# Hyperframes is pinned once, in tools.py; read it from there.
+$Hyperframes = [regex]::Match((Get-Content -Raw (Join-Path $PSScriptRoot 'tools.py')), 'HYPERFRAMES = "([^"]+)"').Groups[1].Value
+if (-not $Hyperframes) { throw 'Could not read the HYPERFRAMES pin from tools.py.' }
 $PythonPackages = 'kokoro-onnx==0.6.1', 'soundfile==0.14.0', 'numpy==2.5.3'
 $WhisperTag = 'b5130'
 $WhisperSha256 = 'F9EC6C52A2E949B62AB51FA21D0D497958F9E41C3010C157C4E42932D5316F3C'
