@@ -6,8 +6,8 @@
   </g>
   
   <path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FDCC47" d="M86 350 q-6 118 20 160 h168 q26 -42 20 -160 z"/>
-  <g id="arm-l"><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FDCC47" d="M106 356 q-44 8 -50 62 q-6 48 8 66 q22 18 40 -4 q10 -44 22 -112 z"/></g>
-  <g id="arm-r"><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FDCC47" d="M274 356 q44 8 50 62 q6 48 -8 66 q-22 18 -40 -4 q-10 -44 -22 -112 z"/></g>
+  <g id="arm-l"><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FDCC47" d="M100 352 q-56 10 -66 66 q-8 46 6 64 q22 18 40 -4 q12 -44 32 -118 z"/></g>
+  <g id="arm-r"><path stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#FDCC47" d="M280 352 q56 10 66 66 q8 46 -6 64 q-22 18 -40 -4 q-12 -44 -32 -118 z"/></g>
   <g id="head">
     <g id="ear-l"><circle stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" cx="80" cy="80" r="60" fill="#B396D9"/><circle cx="90" cy="88" r="40" fill="#FEF4DE"/><rect x="38" y="98" width="9" height="9" fill="#23201B"/><rect x="50" y="114" width="9" height="9" fill="#23201B"/></g>
     <g id="ear-r"><circle stroke="#23201B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" cx="300" cy="80" r="60" fill="#FDCC47"/><circle cx="290" cy="88" r="40" fill="#FEF4DE"/></g>
