@@ -19,7 +19,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
            still the "[codebase / general]" placeholder)
   style    clean | friendly | release | quick-tip | hype (clean when the plan names none)
   direction  the "## Style" section's "- Direction:" phrase ("" when absent or still the "[...]" placeholder)
-  formats  format names in FORMATS order: a FORMATS_MODES plan's filled "## Formats" (a placeholder, empty or n/a one
+  formats  format names in FORMATS order: a plan whose MODE_SPECS record allows "many_formats" has its filled "## Formats" (a placeholder, empty or n/a one
            counts as absent; howto ignores it), else the one "## Format: <name> - WxH", else landscape, vertical,
            square for an explainer, landscape, feed, vertical for a promo and ["landscape"] otherwise
   scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, spoken, visual, params};
@@ -35,7 +35,7 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
 
 P-parse:  the modes removed in 3.0.0 are refused with their replacement: "## Mode general" (--mode howto --source
           general) and "## Mode promo-general" (--mode promo --source general); a written "## Teaser" in a howto or
-          explainer is refused (teasers are for TEASER_MODES); the "## Source" line is codebase or general; every scene
+          explainer is refused (teasers are for the MODE_SPECS records with "teaser"); the "## Source" line is codebase or general; every scene
           heading reads as "### Scene N - name - Ns", fields are written "Field:" at the start of a
           line (no markup, each once per scene), a Counter reads as "Step 1 of 4" (or in the plan's language, "Stap 1 van 4") or none, a Preset is a known
           style and a format line names a known format.
@@ -44,7 +44,7 @@ P-steps: the step (or change) counters run 1..N with one N, and N fits the mode
 P-action: each step does one thing; catches the usual joins in its Action line: "then", ";",
           arrows, and "and click/press/select/type/open/choose/drag".
 P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the whole video stays
-          under the hard limit (HARD_LIMIT: howto 180s, quick-tip 60s, update 120s).
+          under the hard limit (MODE_SPECS "limit").
 P-end:    a howto, whatever its source, ends on a "Now try it" scene (its name in the plan's language: TRY), not a recap; a credits outro
           after it is fine; quick-tip ends on the result.
 P-teaser: (update, only with a written "## Teaser" section; without it, or with "none", no verdict) the lines
@@ -74,7 +74,7 @@ P-hook:   the first scene is the hook and has an "On screen:" text (up from 0s);
 P-teaser: the "## Teaser" lines ("- <master scene> - <N>s: <line>") are one hook, one benefit and the cta of the master, in
           that order, totalling at most TEASER_MAX, and the hook or benefit line names the ## Product; "none" opts out,
           and a promo with no "## Teaser" section (or only the template placeholder) fails.
-P-time:   total within HARD_LIMIT["promo"]; a total outside PROMO_TARGET passes with a warning.
+P-time:   total within MODE_SPECS["promo"]["limit"]; a total outside PROMO_TARGET passes with a warning.
 P-proof:  every entry in the "## Proof" section has "source:", and "permission: yes" unless it is a number; a proof
           scene needs an entry. Skipped when there is no proof beat and no entry.
 P-partner: only with a "## Partner" section (partner:, products:, status: only when the user states it). A scene with
@@ -114,12 +114,8 @@ TTS_ENGINES = ("kokoro", "elevenlabs")
 MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
 SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
-FORMATS_MODES = ("explainer", "promo", "update")  # the types that may list several formats under "## Formats"
-TEASER_MODES = ("promo", "update")  # the types that may have a "## Teaser"
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
 FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
-MIN_STEP = {"howto": 6.0, "quick-tip": 5.0, "update": 10.0}  # explainer has no steps
-HARD_LIMIT = {"howto": 180.0, "quick-tip": 60.0, "update": 120.0, "explainer": 180.0, "promo": 90.0}
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
 # Counters ("Step 1 of 4", "Stap 1 van 4") and P-render's chapter titles ("Step 2: ...", "Wijziging 1: ...") in a
@@ -127,6 +123,17 @@ TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most 
 STEP_WORD = r"step|stap|schritt|[ée]tape|paso|passo"
 CHANGE_WORD = r"change|wijziging|änderung|modification|cambio|modifica"
 OF_WORD = r"of|van|von|sur|de|di"
+# One record per rule set (gate_mode: a quick-tip is a howto in the quick-tip style); a new type or a changed limit
+# is one edit here. limit: hard limit in seconds; step: each step's minimum seconds; steps: (min, max) step count;
+# unit and counter: what a step is called and the counter word P-render reads; formats: the default formats;
+# many_formats: may list several under "## Formats"; teaser: may have a "## Teaser".
+MODE_SPECS = {
+    "howto": {"limit": 180.0, "step": 6.0, "steps": (1, 8), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "teaser": False},
+    "quick-tip": {"limit": 60.0, "step": 5.0, "steps": (1, 3), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "teaser": False},
+    "update": {"limit": 120.0, "step": 10.0, "steps": (2, 5), "unit": "changes", "counter": CHANGE_WORD, "formats": ("landscape",), "many_formats": True, "teaser": True},
+    "explainer": {"limit": 180.0, "formats": FORMATS[:3], "many_formats": True, "teaser": False},
+    "promo": {"limit": 90.0, "formats": ("landscape", "feed", "vertical"), "many_formats": True, "teaser": True},
+}
 # P-end: "Now try it" as a translated plan names it (en try, nl probeer, de probier, fr essayez/essaie, es prueba,
 # it/sv prova, pt experimente/tente); a new language is one word here.
 TRY = re.compile(r"\b(try|probeer|probier|essa[iy]|pru[eé]b|prova|experimente|tente)", re.I)
@@ -136,7 +143,6 @@ VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-ty
 FIRST_SCENE_ONLY = ("parallax",)  # intro motion; it never competes with an explanation
 # Params.kind values with a recipe in assets/scene3d (references/3d-scenes.md); Params.model replaces any kind.
 SCENE3D_KINDS = ("machine", "globe", "hero-number")
-MAX_STEPS = {"howto": 8, "quick-tip": 3, "update": 5}
 MULTI_ACTION = re.compile(r"\bthen\b|;|->|→|\band\s+(?:click|press|select|type|open|choose|drag)\b", re.I)
 
 
@@ -221,10 +227,10 @@ def parse_plan(text: str) -> dict:
         for k, sc in enumerate(acts, 1):
             sc["counter"] = (k, len(acts))
 
-    formats = list(FORMATS[:3]) if mode == "explainer" else ["landscape", "feed", "vertical"] if mode == "promo" else ["landscape"]
-    # In FORMATS_MODES a filled "## Formats" wins over the single "## Format: <name> - WxH" line; a "## Formats" that is
+    formats = list(MODE_SPECS[mode]["formats"])
+    # Where the record allows many_formats, a filled "## Formats" wins over the single "## Format: <name> - WxH" line; a "## Formats" that is
     # still the template placeholder, empty or n/a counts as absent, and a howto reads only the single line.
-    many = re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S) if mode in FORMATS_MODES else None
+    many = re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S) if MODE_SPECS[mode].get("many_formats") else None
     if many and unfilled(many.group(1)):
         many = None
     source = many or re.search(r"^## Format:(.*)$", text, re.M)
@@ -251,7 +257,7 @@ def parse_plan(text: str) -> dict:
         errors.append(f"no '## Source' section; write one line, {' or '.join(SOURCES)}")
 
     teaser = section(text, "Teaser")
-    if mode not in TEASER_MODES and teaser_state(teaser) == "lines":
+    if not MODE_SPECS[mode]["teaser"] and teaser_state(teaser) == "lines":
         errors.append("teasers are for promo and update; remove the '## Teaser' section")
 
     kv = {k.lower().replace("-", "_"): v.strip().strip("`") for k, v in re.findall(r"^[-*]\s*([\w-]+):[ \t]*(.*)$", section(text, "Audio"), re.M)}
@@ -304,7 +310,7 @@ def teaser_lines(teaser: str) -> list[re.Match | None]:
 
 def has_teaser(plan: dict) -> bool:
     """A promo or update with a written "## Teaser" section; render.py renders and previews it."""
-    return plan["mode"] in TEASER_MODES and teaser_state(plan["teaser"]) == "lines"
+    return MODE_SPECS[plan["mode"]]["teaser"] and teaser_state(plan["teaser"]) == "lines"
 
 
 def gate_mode(plan: dict) -> str:
@@ -399,9 +405,10 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     distinct = [n for i, n in enumerate(order) if i == 0 or n != order[i - 1]]
     n = max(totals) if totals else 0
     ok = bool(steps) and len(totals) == 1 and distinct == list(range(1, n + 1))
-    low = 2 if mode == "update" else 1
-    ok = ok and low <= n <= MAX_STEPS[mode]
-    results.append(("P-steps", ok, f"{n} {'changes' if mode == 'update' else 'steps'}, counters {distinct or 'none'} of {sorted(totals) or 'none'} (allowed {low}-{MAX_STEPS[mode]})"))
+    spec = MODE_SPECS[mode]
+    low, high = spec["steps"]
+    ok = ok and low <= n <= high
+    results.append(("P-steps", ok, f"{n} {spec['unit']}, counters {distinct or 'none'} of {sorted(totals) or 'none'} (allowed {low}-{high})"))
 
     bad = [f"scene {s['n']}: {s['action']}" for s in steps if MULTI_ACTION.search(s["action"])]
     results.append(("P-action", not bad, "one action per step" if not bad else "more than one action in " + " | ".join(bad)))
@@ -409,18 +416,19 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     per_step: dict[int, float] = {}
     for s in steps:
         per_step[s["counter"][0]] = per_step.get(s["counter"][0], 0.0) + s["secs"]
-    short = [f"step {k} {v:.1f}s" for k, v in per_step.items() if v < MIN_STEP[mode]]
+    short = [f"step {k} {v:.1f}s" for k, v in per_step.items() if v < spec["step"]]
     total = sum(s["secs"] for s in scenes)
-    over = total > HARD_LIMIT[mode]
-    msg = f"total {total:.0f}s (limit {HARD_LIMIT[mode]:.0f}s), each step at least {MIN_STEP[mode]:.0f}s"
+    over = total > spec["limit"]
+    msg = f"total {total:.0f}s (limit {spec['limit']:.0f}s), each step at least {spec['step']:.0f}s"
     if short:
         msg += "; too short: " + ", ".join(short)
     results.append(("P-time", not short and not over, msg))
 
     if mode == "howto":
         body = body_scenes(scenes)
-        ok = bool(TRY.search(body[-1]["name"]))
-        results.append(("P-end", ok, f"last scene is {body[-1]['name']!r}" + ("" if ok else "; end on 'Now try it' with a concrete example, not a recap")))
+        last = body[-1]["name"] if body else "none"
+        ok = bool(TRY.search(last))
+        results.append(("P-end", ok, f"last scene is {last!r}" + ("" if ok else "; end on 'Now try it' with a concrete example, not a recap")))
 
     if has_teaser(plan):
         product = plan["product"].splitlines()[0].strip("[]*` ") if plan["product"] else ""
@@ -467,10 +475,10 @@ def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
     results.append(("P-visual", not bad, "one known visual per voiced scene" if not bad else "; ".join(bad)))
 
     total = sum(s["secs"] for s in scenes)
-    msg = f"total {total:.0f}s (limit {HARD_LIMIT['explainer']:.0f}s)"
+    msg = f"total {total:.0f}s (limit {MODE_SPECS['explainer']['limit']:.0f}s)"
     if not 60 <= total <= 120:
         msg += "; warning: outside 60-120s"
-    results.append(("P-time", total <= HARD_LIMIT["explainer"], msg))
+    results.append(("P-time", total <= MODE_SPECS["explainer"]["limit"], msg))
 
     body = body_scenes(scenes)
     ok = "recap" in body[-1]["name"].lower()
@@ -505,10 +513,10 @@ def check_promo(plan: dict) -> list[tuple[str, bool, str]]:
     results.append(("P-hook", not problems, "; ".join(problems) or f"hook text from 0s, {product} named by {PROMO_NAME_BY:.0f}s"))
 
     total = sum(s["secs"] for s in scenes)
-    msg = f"total {total:.0f}s (limit {HARD_LIMIT['promo']:.0f}s)"
+    msg = f"total {total:.0f}s (limit {MODE_SPECS['promo']['limit']:.0f}s)"
     if not PROMO_TARGET[0] <= total <= PROMO_TARGET[1]:
         msg += f"; warning: outside {PROMO_TARGET[0]}-{PROMO_TARGET[1]}s"
-    results.append(("P-time", total <= HARD_LIMIT["promo"], msg))
+    results.append(("P-time", total <= MODE_SPECS["promo"]["limit"], msg))
 
     state = teaser_state(plan["teaser"])
     if state == "missing":
@@ -669,10 +677,10 @@ def check_render(plan: dict, chapters: list[tuple[str, float]]) -> tuple[str, bo
         sections = len(re.findall(r"^### ", plan["script"], re.M))
         ok = len(chapters) == sections if sections else 2 <= len(chapters) <= 4
         return ("P-render", ok, f"{len(chapters)} chapters vs " + (f"{sections} sections in the narration script" if sections else "2-4 sections expected"))
-    word = rf"^(?:{CHANGE_WORD if mode == 'update' else STEP_WORD})\s*\d+"
+    word = rf"^(?:{MODE_SPECS[mode]['counter']})\s*\d+"
     steps = [(t, d) for t, d in chapters if re.match(word, t, re.I)]
     planned = max((s["counter"][1] for s in step_scenes(plan)), default=0)
-    short = [f"{t!r} {d:.0f}s" for t, d in steps if d < MIN_STEP[mode]]
+    short = [f"{t!r} {d:.0f}s" for t, d in steps if d < MODE_SPECS[mode]["step"]]
     ok = len(steps) == planned and not short
     msg = f"{len(steps)} rendered steps vs {planned} planned"
     if short:
