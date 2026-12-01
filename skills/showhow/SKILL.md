@@ -24,6 +24,7 @@ Options (flags or plain language):
 | `--audience <who>` | inferred |
 | `--theme <frame preset>` (`assets/frame-presets/` here, then `../hyperframes/assets/frame-presets/`) | follows the source: `codebase` the product's own theme, `general` the preset that fits the topic; an explainer `showhow` |
 | `--brand <name>` (a local brand kit in `~/.showhow/brands/<name>/`; `references/brand-kits.md`) | none |
+| `--reel` | off; promo and update only: a 15-25s voiceless cut on the music's beat grid, brag-style (`references/reel.md`); howto and explainer refuse it, and a reel has no teaser |
 | `--cast <name>[,<name>]` (2D characters from local cast kits in `~/.showhow/cast/<name>/`; `references/characters.md`) | none |
 | `--voice <Kokoro id>` (`npx hyperframes tts --list`) | `af_heart` |
 | `--title <text>` | inferred |
@@ -80,6 +81,8 @@ In short:
 **explainer:** a topic or a pasted script, not a task.
 Read `references/explainer.md` and follow it; it reuses `references/general.md` for sourcing, licensing, schematics, chart honesty and the design system, and replaces the step shape.
 In short: a pasted script is narrated word for word; a topic gets a drafted, sourced script and the run stops for approval; a fact you can't source is written `[NEED: <what>]`.
+
+**Reel (`--reel`):** a promo or update as a 15-25s voiceless cut on the beat; read `references/reel.md` before the plan, and write its `## Reel` section and `Beats:` lines (P-beat, P-hold, P-poster).
 
 **promo:** a commercial video for a product, not a task.
 Read `references/promo.md` and follow it; it reuses `references/general.md` for sourcing and licensing.

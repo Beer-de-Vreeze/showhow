@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from video_gates import blank_runs, caption_problems, last_caption_end, measure
+from video_gates import blank_runs, caption_problems, frames_problem, last_caption_end, measure
 
 HERE = Path(__file__).parent
 
@@ -113,4 +113,7 @@ if __name__ == "__main__":
     units()
     caption_units()
     end_to_end()
+    # G-frames: duration x 30fps within one frame; a dropped run fails
+    assert frames_problem(750, 25.0) == "" and frames_problem(751, 25.0) == ""
+    assert "needs 750" in frames_problem(700, 25.0)
     print("ok")

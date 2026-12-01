@@ -174,6 +174,16 @@ The most visual change is already moving, with "What's new in [version]" on scre
 A fixed or redesigned screen can morph from the previous release's real screen into the new one.
 `--teaser` adds a short second video: the hook, one change and how to get it.
 
+### Reel
+
+`--reel` turns a promo or an update into a 15-25 second voiceless launch reel, built for feeds and READMEs that autoplay muted.
+It follows [brag](https://github.com/latent-spaces/brag)'s craft: a hook in the first two seconds, one claim per scene, every cut on the music's beat, at most 7 words on a card, and a settled end card as the thumbnail.
+The plan gates check it before anything is built: every scene a whole number of beats (P-beat), every card long enough to read (P-hold), and a settled poster frame (P-poster); after the render, G-frames checks no frame was dropped.
+
+```text
+/showhow --mode promo --reel --music suno
+```
+
 ### Explainer
 
 A narrated video about an idea, where every spoken sentence gets one picture drawn in code.
@@ -273,6 +283,7 @@ Every video also follows the teaching rules: outcome first, point before acting,
 | `--audience` | Freeform, such as "new users" | Inferred |
 | `--title` | Text | Inferred |
 | `--duration` | Seconds | Set by the narration |
+| `--reel` | Flag, promo and update | Off: a 15-25s voiceless cut on the beat |
 | `--teaser` / `--no-teaser` | Flag | On for promos, off for updates, never for how-tos and explainers |
 | `--music` / `--no-music` | Flag | Bed off for `clean`, `friendly` and `quick-tip`; on for `release`, explainers and promos |
 | `--no-voice`, `--no-captions`, `--no-sfx` | Flag | All on |
@@ -305,6 +316,7 @@ showhow skips `.env` files, keys and credentials while it reads your project, re
 - The design floor (`references/design-floor.md`) is adapted from [impeccable](https://github.com/pbakaus/impeccable), [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), rewritten for video.
 - The house-style files, the video gates, the review step and the motion values come from [motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing), [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), rewritten in our own words.
 - Design-floor rules and the optional before and after change come from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); a video that uses the before and after credits it on the outro.
+- The reel's craft (`--reel`) is adapted from [brag](https://github.com/latent-spaces/brag) by Shunit Haviv Hakimi (MIT).
 - The pictured-promise and one-view-per-point rules come from [taste-skill](https://github.com/Leonxlnx/taste-skill), [MIT](https://opensource.org/licenses/MIT).
 - Fonts in the `showhow` theme: EB Garamond and Inter, [SIL Open Font License](https://openfontlicense.org).
 - Country shapes for the `globe` scene: [Natural Earth](https://www.naturalearthdata.com), public domain.

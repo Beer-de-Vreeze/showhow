@@ -98,6 +98,15 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 ## Teaser (promo; update with --teaser)
 [one line per master scene: "- Hook - 3s: <short narration line>"; scene names as in the storyboard; promo: hook, one benefit, CTA, `none` only when the user opts out; update: the hook scene, one change scene, the last scene (omit the section without --teaser)]
 
+## Reel (promo and update with --reel only)
+[omit without --reel; references/reel.md]
+- narrate: [no / yes]
+- track: [work/music/<file>]
+- tempo: [BPM from the cue analysis]
+- offset: [seconds into the track that play at frame 0, so a beat lands on frame 0]
+- strong-cues: [1-3 video times, seconds, of the locked reveals]
+- poster: [seconds: a settled frame, the reel's thumbnail]
+
 ## Render count (promo only)
 [videos to render: languages x formats x (1 master + 1 teaser); shown at stop 1]
 
@@ -129,6 +138,7 @@ Visual: [explainer only: exactly one type from the visual menu in `references/ex
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
 On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
+Beats: [reel only: the scene's length in beats of the track, a whole number (P-beat); omit outside a reel]
 Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
 Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 
