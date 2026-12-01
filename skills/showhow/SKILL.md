@@ -106,7 +106,7 @@ Write `showhow-plan.md` using the template in `references/step-2-plan.md`, headi
 **Script first; the voice sets the pace.**
 Second person, present tense, 8-16 words per sentence, one sentence per action plus at most one of why.
 Name controls by their exact label.
-No "in this video", "simply", "just", "seamless", "powerful".
+No "in this video" or "just", and none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`, the one list); the gate enforces them for hype and promo, the rule holds everywhere.
 Plan about 2.5 words per second.
 
 **Say the result:** every result that matters is spoken ("the file now appears under **Knowledge**"), not only shown.

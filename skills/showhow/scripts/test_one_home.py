@@ -43,6 +43,11 @@ def main() -> None:
         assert len(found) <= (0 if name.startswith("promo") else 1), f"{name} is stated in {len(found)} docs, keep one (promo: none) and name the gate: {found}"
         if gate:
             assert number in (SCRIPTS / gate).read_text(encoding="utf-8"), f"{name}: {gate} must own the number"
+    # the P-words: BANNED_WORDS is the one list; a doc names the gate instead of quoting its words
+    from plan_gates import BANNED_WORDS
+    for word in BANNED_WORDS:
+        found = docs_stating(rf'"{re.escape(word)}"')
+        assert not found, f'"{word}" is quoted in {found}; name the P-words gate (BANNED_WORDS) instead'
     print("ok")
 
 
