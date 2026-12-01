@@ -12,9 +12,9 @@
 It reads your code, docs and git history, writes the script, rebuilds the real screens, and renders an MP4 with voice-over, captions, music and sound effects.
 No screen recording, no live URL, no video editor.
 
-<p align="center"><a href="docs/assets/showhow-promo.mp4"><img src="docs/assets/showhow-promo.jpg" width="100%" alt="The showhow promo video: showhow 3.0, point it at any topic or at your code and get a narrated video back. Click to play." /></a></p>
+<p align="center"><a href="docs/assets/showhow-reel.mp4"><img src="docs/assets/showhow-reel.gif" width="100%" alt="The showhow reel: Still screen-recording every tutorial? showhow: turn any topic, or your code, into a finished video. 4 kinds of video. Any topic, or your code. Any voice, any language. Every cut on the beat. Every screen size. It checks its own work. Bring your own cast, with showhow's bear and owl. npx skills add Beer-de-Vreeze/showhow." /></a></p>
 
-*The showhow promo, made with showhow (74 seconds, narrated). Click the picture to play it.*
+*The showhow reel, made with showhow (25 seconds). Click it for the version with music, or watch the [narrated promo](docs/assets/showhow-promo.mp4) (74 seconds).*
 
 ```text
 /showhow how to export a report
