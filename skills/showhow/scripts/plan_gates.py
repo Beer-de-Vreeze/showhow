@@ -126,13 +126,14 @@ OF_WORD = r"of|van|von|sur|de|di"
 # One record per rule set (gate_mode: a quick-tip is a howto in the quick-tip style); a new type or a changed limit
 # is one edit here. limit: hard limit in seconds; step: each step's minimum seconds; steps: (min, max) step count;
 # unit and counter: what a step is called and the counter word P-render reads; formats: the default formats;
-# many_formats: may list several under "## Formats"; teaser: may have a "## Teaser".
+# many_formats: may list several under "## Formats"; teaser: may have a "## Teaser". Every record has every key;
+# None means the type has no steps (P-render then counts "Step N" chapters against none planned).
 MODE_SPECS = {
-    "howto": {"limit": 180.0, "step": 6.0, "steps": (1, 8), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "teaser": False},
-    "quick-tip": {"limit": 60.0, "step": 5.0, "steps": (1, 3), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "teaser": False},
+    "howto": {"limit": 180.0, "step": 6.0, "steps": (1, 8), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "many_formats": False, "teaser": False},
+    "quick-tip": {"limit": 60.0, "step": 5.0, "steps": (1, 3), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "many_formats": False, "teaser": False},
     "update": {"limit": 120.0, "step": 10.0, "steps": (2, 5), "unit": "changes", "counter": CHANGE_WORD, "formats": ("landscape",), "many_formats": True, "teaser": True},
-    "explainer": {"limit": 180.0, "formats": FORMATS[:3], "many_formats": True, "teaser": False},
-    "promo": {"limit": 90.0, "formats": ("landscape", "feed", "vertical"), "many_formats": True, "teaser": True},
+    "explainer": {"limit": 180.0, "step": None, "steps": None, "unit": None, "counter": None, "formats": FORMATS[:3], "many_formats": True, "teaser": False},
+    "promo": {"limit": 90.0, "step": None, "steps": None, "unit": None, "counter": None, "formats": ("landscape", "feed", "vertical"), "many_formats": True, "teaser": True},
 }
 # P-end: "Now try it" as a translated plan names it (en try, nl probeer, de probier, fr essayez/essaie, es prueba,
 # it/sv prova, pt experimente/tente); a new language is one word here.
@@ -230,7 +231,7 @@ def parse_plan(text: str) -> dict:
     formats = list(MODE_SPECS[mode]["formats"])
     # Where the record allows many_formats, a filled "## Formats" wins over the single "## Format: <name> - WxH" line; a "## Formats" that is
     # still the template placeholder, empty or n/a counts as absent, and a howto reads only the single line.
-    many = re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S) if MODE_SPECS[mode].get("many_formats") else None
+    many = re.search(r"^## Formats\b[^\n]*\n?(.*?)(?=^#|\Z)", text, re.M | re.S) if MODE_SPECS[mode]["many_formats"] else None
     if many and unfilled(many.group(1)):
         many = None
     source = many or re.search(r"^## Format:(.*)$", text, re.M)
@@ -677,10 +678,11 @@ def check_render(plan: dict, chapters: list[tuple[str, float]]) -> tuple[str, bo
         sections = len(re.findall(r"^### ", plan["script"], re.M))
         ok = len(chapters) == sections if sections else 2 <= len(chapters) <= 4
         return ("P-render", ok, f"{len(chapters)} chapters vs " + (f"{sections} sections in the narration script" if sections else "2-4 sections expected"))
-    word = rf"^(?:{MODE_SPECS[mode]['counter']})\s*\d+"
+    spec = MODE_SPECS[mode]
+    word = rf"^(?:{spec['counter'] or STEP_WORD})\s*\d+"
     steps = [(t, d) for t, d in chapters if re.match(word, t, re.I)]
     planned = max((s["counter"][1] for s in step_scenes(plan)), default=0)
-    short = [f"{t!r} {d:.0f}s" for t, d in steps if d < MODE_SPECS[mode]["step"]]
+    short = [f"{t!r} {d:.0f}s" for t, d in steps if spec["step"] and d < spec["step"]]
     ok = len(steps) == planned and not short
     msg = f"{len(steps)} rendered steps vs {planned} planned"
     if short:

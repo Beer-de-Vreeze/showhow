@@ -62,6 +62,8 @@
       return { W, H, box };
     };
     // Throws when a box the character rests in at time t overlaps a data-keep-clear element visible then.
+    // shortcut: checks where a move comes to rest (the unrotated box; for a peek, the head), not the path on the way or a
+    // tilted or scaled outline; check the path too if a character ever crosses a caption in a render.
     const keepClear = (b, t, what) => {
       const { box } = geo();
       for (const n of document.querySelectorAll("[data-keep-clear]")) {
@@ -135,7 +137,7 @@
           }
           if (style === "hop") api.squash(t + d);
         }
-        keepClear(restBox(t), t + (dur ?? 0.6), "enter");
+        keepClear(restBox(t), t + (dur ?? { pop: 0.45, walk: 0.9, hop: 0.5 }[style] ?? 0.6), "enter");
         return api;
       },
       // Leaves to any side or corner; style: slide, hop (a small crouch first) or pop (shrinks away).
@@ -237,8 +239,9 @@
       },
       // Looks left, right, up or down: the head tilts and the eyes (when the kit has them) shift; hold then back.
       look(t, dir = "right", { hold = 1 } = {}) {
-        const tiltBy = { left: -10, right: 10, up: 0, down: 0 }[dir] ?? 0;
-        const [ex, ey] = { left: [-5, 0], right: [5, 0], up: [0, -4], down: [0, 4] }[dir] || [0, 0];
+        const eyes = { left: [-5, 0], right: [5, 0], up: [0, -4], down: [0, 4] }[dir];
+        if (!eyes) throw new Error(`showhowCast: look "${dir}"; use left, right, up or down`);
+        const tiltBy = { left: -10, right: 10, up: 0, down: 0 }[dir], [ex, ey] = eyes;
         api.pose(t, { head: tiltBy }, { dur: 0.25 });
         if (has("eyes")) api.pose(t, { eyes: { x: ex, y: ey } }, { dur: 0.2 });
         if (!Number.isFinite(hold)) return api;

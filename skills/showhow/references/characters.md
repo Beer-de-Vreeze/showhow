@@ -36,7 +36,8 @@ CC0 starters ship with the skill in `assets/cast/`: showhow's own chibi mascots 
 `--cast blob` uses the starter when there is no kit of that name in `~/.showhow/cast/`; a kit of your own with the same name wins.
 They take their colours from the video's theme (body `--accent`, outline `--ink`, face `--paper`, shading a tint of the accent), so a starter wears whatever brand kit the video is staged with.
 To make one yours, copy its folder to `~/.showhow/cast/<your-name>/` and change the shapes, the marking and the name; keep the part ids so the moves still work.
-`assets/cast/make_starters.py` builds the whole starter cast, the mascots and (through `scripts/person.py`) the people; edit those and re-run it rather than editing the SVGs by hand. `test_person.py` fails when a committed kit differs from a fresh build.
+`assets/cast/make_starters.py` builds the whole starter cast, the mascots and (through `scripts/person.py`) the people; edit those and re-run it rather than editing the SVGs by hand.
+`test_person.py` fails when a committed kit differs from a fresh build.
 
 ## People
 

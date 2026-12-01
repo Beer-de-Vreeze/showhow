@@ -70,6 +70,7 @@ def nf(fill: str) -> str:
     return f'style="fill:{fill};stroke:none"'
 
 
+HIDE = ' opacity="0"'  # the mouth shapes other than the smile start hidden; showhow-cast.js mouth() swaps them
 MOUTH = re.compile(r"M(-?[\d.]+) (-?[\d.]+) q(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) 0$")
 
 
@@ -77,11 +78,10 @@ def mouths(smile: str, w: float) -> str:
     """The four mouth shapes showhow-cast.js swaps between, built from the drawn smile "M x y q dx k width 0".
     The smile shows at rest; open, flat and frown start hidden."""
     x, y, _, k, mw = (float(v) for v in MOUTH.match(smile).groups())
-    hide = ' opacity="0"'
     return (f'<g id="mouth-smile"><path d="{smile}" {ln(w)}/></g>'
-            f'<g id="mouth-open"{hide}><ellipse cx="{x + mw / 2:g}" cy="{y + k * 0.45:g}" rx="{mw * 0.3:g}" ry="{mw * 0.36:g}" {st(I, w * 0.6)}/></g>'
-            f'<g id="mouth-flat"{hide}><path d="M{x + mw * 0.15:g} {y + k * 0.4:g} h{mw * 0.7:g}" {ln(w)}/></g>'
-            f'<g id="mouth-frown"{hide}><path d="M{x:g} {y + k * 0.75:g} q{mw / 2:g} {-k:g} {mw:g} 0" {ln(w)}/></g>')
+            f'<g id="mouth-open"{HIDE}><ellipse cx="{x + mw / 2:g}" cy="{y + k * 0.45:g}" rx="{mw * 0.3:g}" ry="{mw * 0.36:g}" {st(I, w * 0.6)}/></g>'
+            f'<g id="mouth-flat"{HIDE}><path d="M{x + mw * 0.15:g} {y + k * 0.4:g} h{mw * 0.7:g}" {ln(w)}/></g>'
+            f'<g id="mouth-frown"{HIDE}><path d="M{x:g} {y + k * 0.75:g} q{mw / 2:g} {-k:g} {mw:g} 0" {ln(w)}/></g>')
 
 
 # ---- layers ----------------------------------------------------------------------------------------------------------

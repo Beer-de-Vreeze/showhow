@@ -14,9 +14,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "scripts"))
 import cast  # noqa: E402
 import person  # noqa: E402
-from person import A, CC0, I, P, T, ln, mouths, nf, st  # noqa: E402
+from person import A, CC0, HIDE, I, P, T, ln, mouths, nf, st  # noqa: E402
 
-HIDE = ' opacity="0"'  # mouth shapes other than the smile start hidden; showhow-cast.js mouth() swaps them
 PEOPLE = {"person": "plain", "librarian": "librarian", "developer": "developer", "nurse": "nurse", "presenter": "presenter"}
 
 
