@@ -6,7 +6,9 @@
 //       .pose(5, { "arm-r": -60, head: 8 }).mouth(5, "open").blink(5.6).exit(7, { to: "right" });
 //
 // Moves chain and remember: every part keeps the pose its last move left it in, and the next move starts from there,
-// so combine them freely; write each character's moves in time order, since a move starts from the ones written before it. Angles are degrees clockwise around the part's pivot (cast.json).
+// so combine them freely; write each character's moves in time order, since a move starts from the ones written before it,
+// and let a move on a part finish before the next one on that part starts (a move that starts mid-way starts from the
+// earlier move's end pose, a visible snap). Angles are degrees clockwise around the part's pivot (cast.json).
 // The character rests where its CSS puts it (left/top, never a CSS transform); give it opacity: 0 when it enters later.
 // It never comes to rest over an element marked data-keep-clear (captions, highlights, counters, key text): such a
 // move throws, naming the element, so the composition fails loudly instead of hiding what the viewer must see.
@@ -61,16 +63,17 @@
       const box = (n) => { const r = n.getBoundingClientRect(); return { x: (r.left - f.left) / k, y: (r.top - f.top) / k, w: r.width / k, h: r.height / k }; };
       return { W, H, box };
     };
-    // Throws when a box the character rests in at time t overlaps a data-keep-clear element visible then.
-    // shortcut: checks where a move comes to rest (the unrotated box; for a peek, the head), not the path on the way or a
-    // tilted or scaled outline; check the path too if a character ever crosses a caption in a render.
-    const keepClear = (b, t, what) => {
+    // Throws when a box the character rests in from t to `until` overlaps a data-keep-clear element visible then.
+    // shortcut: checks where a move comes to rest (the unrotated box; for a peek, the head, over its hold), not the path on
+    // the way, a tilted or scaled outline, or a caption that appears later while the character still stands there (the
+    // next move is not known yet); check those too if a character ever covers a caption in a render.
+    const keepClear = (b, t, what, until = t) => {
       const { box } = geo();
       for (const n of document.querySelectorAll("[data-keep-clear]")) {
         const clip = n.closest("[data-start]");
         if (clip && frameEl.contains(clip) && clip !== frameEl) {
           const s = Number(clip.getAttribute("data-start")), d = Number(clip.getAttribute("data-duration"));
-          if (t < s || (d && t > s + d)) continue;
+          if (until < s || (d && t > s + d)) continue;
         }
         const o = box(n);
         if (b.x < o.x + o.w + CLEAR && b.x + b.w + CLEAR > o.x && b.y < o.y + o.h + CLEAR && b.y + b.h + CLEAR > o.y) {
@@ -88,6 +91,7 @@
     const side = (from) => { if (!OUT[from]) throw new Error(`showhowCast: unknown side "${from}"; use ${Object.keys(OUT).join(", ")}`); return from; };
 
     el.style.transformOrigin = "50% 100%"; // the whole character turns and squashes around its feet
+    const facingAt = (t) => valueAt(sel, "facing", t) || 1; // 1 right, -1 left (face); kept apart from scaleX, which a pop zeroes
 
     const api = {
       // Any parts to any pose: { "arm-r": -60, head: 8 } rotates around each pivot; an object sets any GSAP transform
@@ -100,7 +104,7 @@
       },
       // The whole character, relative to its resting place: { x, y, rotation, scale }.
       move(t, { dur = 0.6, ease = "power2.inOut", ...props } = {}) {
-        if ("scale" in props) { props.scaleY = props.scale; props.scaleX = props.scale * Math.sign(valueAt(sel, "scaleX", t) || 1); delete props.scale; }
+        if ("scale" in props) { props.scaleY = props.scale; props.scaleX = props.scale * facingAt(t); delete props.scale; }
         to(sel, props, t, { dur, ease });
         keepClear(restBox(t, props.x ?? valueAt(sel, "x", t), props.y ?? valueAt(sel, "y", t)), t + dur, "move");
         return api;
@@ -108,14 +112,15 @@
       // Comes in from any side or corner and lands in its resting place. style: slide, hop (an arc and a squash), pop
       // (grows in place, from nowhere) or walk (from left or right, stepping).
       enter(t, { from = "bottom", style = "slide", dur } = {}) {
-        const facing = Math.sign(valueAt(sel, "scaleX", t) || 1);
+        const facing = facingAt(t);
         to(sel, { opacity: 1 }, t, { dur: 0 });
         if (style === "pop") {
           to(sel, { x: 0, y: 0, rotation: 0, scaleX: 0, scaleY: 0 }, t, { dur: 0 });
           to(sel, { scaleX: facing, scaleY: 1 }, t, { dur: dur ?? 0.45, ease: "back.out(2.2)" });
         } else if (style === "walk") {
           const d = dur ?? 0.9, steps = Math.max(2, Math.round(d / 0.22)), step = d / steps;
-          const o = offstage(from === "right" ? "right" : "left");
+          if (from !== "left" && from !== "right") throw new Error(`showhowCast: ${sel} walks in from left or right, not "${from}"`);
+          const o = offstage(from);
           to(sel, { x: o.x, y: 0, rotation: 0, scaleX: facing, scaleY: 1 }, t, { dur: 0 });
           to(sel, { x: 0 }, t, { dur: d, ease: "power1.out" });
           for (let i = 0; i < steps; i++) {
@@ -166,11 +171,11 @@
         const py = oy < 0 ? inset : oy > 0 ? H - inset : along != null ? along * H : hy;
         // translate so the head centre lands on (px, py) after turning around the feet
         const deg = LEAN[from] + tilt, a = (deg * Math.PI) / 180, fx = b.x + b.w / 2, fy = b.y + b.h;
-        const vx = hx - fx, vy = hy - fy;
+        const vx = (hx - fx) * facingAt(t), vy = hy - fy;
         const x = px - fx - (vx * Math.cos(a) - vy * Math.sin(a)), y = py - fy - (vx * Math.sin(a) + vy * Math.cos(a));
         const len = Math.hypot(ox, oy), away = 2 * r + 60;
         const hidden = { x: x + (ox / len) * away, y: y + (oy / len) * away };
-        keepClear({ x: px - r, y: py - r, w: 2 * r, h: 2 * r }, t + 0.45, "peek");
+        keepClear({ x: px - r, y: py - r, w: 2 * r, h: 2 * r }, t + 0.45, "peek", t + 0.45 + (Number.isFinite(hold) ? hold : 1e9));
         to(sel, { opacity: 1 }, t, { dur: 0 });
         to(sel, { ...hidden, rotation: deg, scaleY: 1 }, t, { dur: 0 });
         to(sel, { x, y }, t, { dur: 0.45, ease: "back.out(1.7)" });
@@ -199,10 +204,11 @@
         return api.pose(t + 0.25 + times * 0.25, { [arm]: 0 }, { dur: 0.3 });
       },
       // Points an arm at an element (at: a selector) or at an angle, holds, lowers it. Without `arm` it uses the arm on
-      // the target's side, so the arm never swings across the body or behind the head.
+      // the target's side, so the arm never swings across the body or behind the head. It aims from the upright pose:
+      // point while standing, not while leaning in a peek.
       point(t, { arm, at, angle, hold = 1.2 } = {}) {
         let deg = angle;
-        const facing = Math.sign(valueAt(sel, "scaleX", t) || 1), b = restBox(0);
+        const facing = facingAt(t), b = restBox(0);
         if (at != null) {
           const target = document.querySelector(at);
           if (!target) throw new Error(`showhowCast: ${sel} point: no element ${at}`);
@@ -250,7 +256,10 @@
       },
       // Turns to face left or right (a mirror; the starters are drawn front-facing, so this swaps the hand holding a prop).
       face(t, dir = "right") {
-        to(sel, { scaleX: (dir === "left" ? -1 : 1) * Math.abs(valueAt(sel, "scaleY", t) || 1) }, t, { dur: 0.2 });
+        if (dir !== "left" && dir !== "right") throw new Error(`showhowCast: face "${dir}"; use left or right`);
+        const f = dir === "left" ? -1 : 1;
+        (mem.get(sel + "|facing") || mem.set(sel + "|facing", []).get(sel + "|facing")).push({ start: t, value: f });
+        to(sel, { scaleX: f * Math.abs(valueAt(sel, "scaleY", t) || 1) }, t, { dur: 0.2 });
         return api;
       },
       // Blinks `times` times (needs an "eyes" part).

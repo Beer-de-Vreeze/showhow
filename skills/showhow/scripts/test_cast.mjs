@@ -72,9 +72,17 @@ const c = window.showhowCast(tl, "#b");
 try { c.enter(1); fail("an entrance over a data-keep-clear element did not throw"); } catch (e) { if (!/#cap/.test(e.message)) throw e; }
 keepClear[0].closest = () => ({ getAttribute: (n) => ({ "data-start": "5", "data-duration": "2" })[n] });
 c.enter(1);
+// a caption that appears during a peek's hold is caught too
+keepClear = [Object.assign(node(rect(0, 900, 300, 60)), { id: "late", closest: () => ({ getAttribute: (n) => ({ "data-start": "3", "data-duration": "2" })[n] }) })];
+try { window.showhowCast(tl, "#b").peek(1, { from: "bottom-left", hold: 3 }); fail("a peek holding over a later caption did not throw"); } catch (e) { if (!/#late/.test(e.message)) throw e; }
 keepClear = [];
 
-for (const bad of [() => b.pose(1, { tail: 10 }), () => window.showhowCast(tl, "#ghost"), () => b.mouth(1, "yell"), () => b.enter(1, { from: "middle" })]) {
+// facing survives a pop exit: a character that faced left comes back facing left
+calls = [];
+window.showhowCast(tl, "#b").enter(1).face(2, "left").exit(3, { style: "pop" }).enter(4, { style: "pop" });
+if (last("#b", "scaleX").to.scaleX !== -1) fail("a pop exit lost the facing");
+
+for (const bad of [() => b.pose(1, { tail: 10 }), () => window.showhowCast(tl, "#ghost"), () => b.mouth(1, "yell"), () => b.enter(1, { from: "middle" }), () => b.enter(1, { from: "top", style: "walk" }), () => b.look(1, "sideways")]) {
   try { bad(); fail("a missing part, character, shape or side did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }
 }
 console.log("ok");
