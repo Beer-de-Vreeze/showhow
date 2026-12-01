@@ -1,6 +1,6 @@
 {
   "name": "showhow",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Turn any topic, or your code, into a finished video: how-tos, what's new, explainers and promos, with captions and an optional cast of characters. Built with Hyperframes.",
   "author": { "name": "Beer de Vreeze", "url": "https://github.com/Beer-de-Vreeze" },
   "homepage": "https://github.com/Beer-de-Vreeze/showhow",
