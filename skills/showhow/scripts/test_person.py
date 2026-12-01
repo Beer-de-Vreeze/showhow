@@ -1,4 +1,5 @@
 """Self-check for person.py. Run: uv run --project <skill-dir>/scripts python <skill-dir>/scripts/test_person.py"""
+import importlib.util
 import json
 import tempfile
 from pathlib import Path
@@ -33,6 +34,15 @@ def run() -> None:
             raise AssertionError("an unknown role was accepted")
         except KeyError:
             pass
+    # the committed starter cast is exactly what make_starters.py builds: no hand edits, no drift from ROLES
+    spec = importlib.util.spec_from_file_location("make_starters", STARTERS / "make_starters.py")
+    starters = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(starters)
+    with tempfile.TemporaryDirectory() as t:
+        for kit in starters.build_all(Path(t)):
+            for f in ("character.svg", "cast.json"):
+                fresh, committed = (kit / f).read_text(encoding="utf-8"), (STARTERS / kit.name / f).read_text(encoding="utf-8")
+                assert fresh == committed, f"assets/cast/{kit.name}/{f} differs from make_starters.py; re-run it"
     # the shipped Geometric people pass the kit check
     for name in ("person", "librarian", "developer", "nurse", "presenter"):
         assert check(STARTERS / name) == [], (name, check(STARTERS / name))

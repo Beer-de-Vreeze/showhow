@@ -22,7 +22,7 @@ It holds nothing but these:
   Each part that moves is a `<g id="<part>">`; `head` is required.
   Usual parts: `head`, `arm-l`, `arm-r`, `leg-l`, `leg-r`, and extras the figure has (`ear-l`, `tail`, `scarf-tail`, a strand of hair).
   Draw it front-facing, in the video's line weight, with the feet on the bottom edge.
-- `cast.json`: `name`, `source` (who drew it, from what), `licence` (and the permission for a character you do not own), and `pivots`: the point each part turns around, as a percentage of that part's box (`"arm-r": "30% 6%"` is the shoulder).
+- `cast.json`: `name` (the folder name), `source` (who drew it, from what), `licence` (and the permission for a character you do not own), and `pivots`: the point each part turns around, as a percentage of that part's box (`"arm-r": "30% 6%"` is the shoulder).
 
 Check a kit: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/cast.py check <kit-dir>` prints `PASS`, or one `FAIL` line per problem.
 A kit to copy the shape from: `assets/cast/bear/`.
@@ -33,7 +33,7 @@ CC0 starters ship with the skill in `assets/cast/`: showhow's own chibi mascots 
 `--cast blob` uses the starter when there is no kit of that name in `~/.showhow/cast/`; a kit of your own with the same name wins.
 They take their colours from the video's theme (body `--accent`, outline `--ink`, face `--paper`, shading a tint of the accent), so a starter wears whatever brand kit the video is staged with.
 To make one yours, copy its folder to `~/.showhow/cast/<your-name>/` and change the shapes, the marking and the name; keep the part ids so the moves still work.
-The mascots are drawn by `assets/cast/make_starters.py` and the people by `scripts/person.py`; edit those and re-run them rather than editing the SVGs by hand.
+`assets/cast/make_starters.py` builds the whole starter cast, the mascots and (through `scripts/person.py`) the people; edit those and re-run it rather than editing the SVGs by hand. `test_person.py` fails when a committed kit differs from a fresh build.
 
 ## People
 

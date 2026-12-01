@@ -1,24 +1,30 @@
-"""Write the starter cast kits next to this file (CC0): blob, robot, fox. The people (person, librarian, developer, nurse, presenter) come from scripts/person.py. Re-run after editing a drawing.
+"""Write every starter cast kit next to this file (CC0): blob, robot, fox, bear, owl, and the Geometric people
+(person, librarian, developer, nurse, presenter) from scripts/person.py. Re-run after editing a drawing or a role;
+test_person.py fails when the committed kits differ from a fresh build.
 
     python skills/showhow/assets/cast/make_starters.py
 
-Colours come from the video's theme tokens, so a starter wears the brand kit it is staged with:
+Colours come from the video's theme tokens in person.py, so a starter wears the brand kit it is staged with:
 body var(--accent), outline var(--ink), face var(--paper), shading a 35% accent tint.
 """
-import json
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-A, I, P = "var(--accent)", "var(--ink)", "var(--paper)"
-T = "color-mix(in srgb, var(--accent) 35%, var(--paper))"
+sys.path.insert(0, str(HERE.parent.parent / "scripts"))
+import cast  # noqa: E402
+import person  # noqa: E402
+from person import A, CC0, I, P, T, ln, nf, st  # noqa: E402
+
+PEOPLE = {"person": "plain", "librarian": "librarian", "developer": "developer", "nurse": "nurse", "presenter": "presenter"}
 
 
 def s(fill, outline=True, w=6):
-    return f'style="fill:{fill};' + (f'stroke:{I};stroke-width:{w};stroke-linejoin:round;stroke-linecap:round"' if outline else 'stroke:none"')
+    return st(fill, w) if outline else nf(fill)
 
 
 def line(w=6):
-    return f'style="fill:none;stroke:{I};stroke-width:{w};stroke-linecap:round;stroke-linejoin:round"'
+    return ln(w)
 
 
 def legs(y, xl, xr, h=46, wdt=40):
@@ -106,11 +112,14 @@ KITS = {
     },
 }
 
-for name, k in KITS.items():
-    d = HERE / name
-    d.mkdir(exist_ok=True)
-    (d / "character.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">\n{k["svg"]}\n</svg>\n', encoding="utf-8")
-    meta = {"name": name.capitalize(), "concept": k["concept"], "pivots": k["pivots"],
-            "source": "showhow starter cast (docs/research/business-characters.md)", "licence": "CC0 1.0: copy, change and use it as your own"}
-    (d / "cast.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    print("wrote", d)
+def build_all(out: Path) -> list[Path]:
+    kits = [cast.write(out, name, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">\n{k["svg"]}\n</svg>\n',
+                       {"concept": k["concept"], "pivots": k["pivots"],
+                        "source": "showhow starter cast (docs/research/business-characters.md)", "licence": CC0})
+            for name, k in KITS.items()]
+    return kits + [person.write(out, name, "geo", role, 2, "brown") for name, role in PEOPLE.items()]
+
+
+if __name__ == "__main__":
+    for d in build_all(HERE):
+        print("wrote", d)

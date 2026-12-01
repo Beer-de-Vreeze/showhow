@@ -12,10 +12,13 @@ skin and hair come from the small palettes below. Add a role by adding a ROLES e
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
+import cast
+
+CC0 = "CC0 1.0: copy, change and use it as your own"
+# The house palette: theme tokens, so a character wears the brand kit it is staged with (make_starters.py shares it).
 A, I, P = "var(--accent)", "var(--ink)", "var(--paper)"
 T = "color-mix(in srgb, var(--accent) 35%, var(--paper))"
 D = "color-mix(in srgb, var(--accent) 70%, var(--ink))"
@@ -169,13 +172,9 @@ def build(style: str = "geo", role: str = "plain", skin: int = 2, hair_colour: s
 
 
 def write(cast_dir: Path, name: str, style: str, role: str, skin: int, hair_colour: str) -> Path:
-    kit = cast_dir / name
-    kit.mkdir(parents=True, exist_ok=True)
-    (kit / "character.svg").write_text(build(style, role, skin, hair_colour), encoding="utf-8")
-    meta = {"name": name, "style": style, "role": role, "skin": skin, "hair": hair_colour, "concept": ROLES[role]["about"], "pivots": PIVOTS,
-            "source": f"showhow person.py, style {style}, role {role}", "licence": "CC0 1.0: copy, change and use it as your own"}
-    (kit / "cast.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    return kit
+    meta = {"style": style, "role": role, "skin": skin, "hair": hair_colour, "concept": ROLES[role]["about"], "pivots": PIVOTS,
+            "source": f"showhow person.py, style {style}, role {role}", "licence": CC0}
+    return cast.write(cast_dir, name, build(style, role, skin, hair_colour), meta)
 
 
 def main(argv: list[str] | None = None) -> int:
