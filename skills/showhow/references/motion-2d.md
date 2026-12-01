@@ -63,7 +63,7 @@ For an abstract process that needs a concrete picture: flat fills, a small palet
 - Isometric: build solids from three flat-toned polygons (top, left, right) on a 30 degree grid and stack by explicit z-order.
 - `kit.rise(t, ["#a", "#b", "#c"])` settles each element up 24px, 0.15s apart, in depth order.
 - `kit.along(t, "#dot", "#route", d)` moves something that travels (a packet, a signal) along a drawn route.
-- No rigged characters and no hand-made art; limit what moves at once to what the sentence is about.
+- No hand-made art; characters come only from a `--cast` kit (`characters.md`); limit what moves at once to what the sentence is about.
 
 ## parallax
 

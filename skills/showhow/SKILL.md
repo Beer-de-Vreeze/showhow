@@ -24,6 +24,7 @@ Options (flags or plain language):
 | `--audience <who>` | inferred |
 | `--theme <frame preset>` (`assets/frame-presets/` here, then `../hyperframes/assets/frame-presets/`) | follows the source: `codebase` the product's own theme, `general` the preset that fits the topic; an explainer `showhow` |
 | `--brand <name>` (a local brand kit in `~/.showhow/brands/<name>/`; `references/brand-kits.md`) | none |
+| `--cast <name>[,<name>]` (2D characters from local cast kits in `~/.showhow/cast/<name>/`; `references/characters.md`) | none |
 | `--voice <Kokoro id>` (`npx hyperframes tts --list`) | `af_heart` |
 | `--title <text>` | inferred |
 | `--duration <seconds>` | none: the narration sets the length; a typed value is the target the script is written to, within the limits below |
@@ -43,8 +44,9 @@ The first line that applies wins.
 
 **Other inputs.**
 `brand <name> <repo path or URL>`: make no video; create a brand kit (`references/brand-kits.md`) and stop.
+`cast <name> <character sheet>`: make no video; draw a 2D cast kit from the sheet, show it for approval (`references/characters.md`) and stop.
 `install`: on Windows run `powershell -NoProfile -ExecutionPolicy Bypass -File <skill-dir>/scripts/install.ps1`, report the result, tell the user to restart their agent app (a running session keeps its old PATH), and stop; elsewhere say the installer is Windows-only, list what README.md "Install" lists, and stop.
-`options`: list the types (`--mode howto|update|explainer|promo`; `--mode general` is gone, use `--mode howto --source general`, or `--mode explainer --source general` for a topic; `--mode promo-general` is now `--mode promo --source general`), the sources (`--source codebase|general`, each type takes either), which types take a teaser (promo: on by default, `--no-teaser` turns it off; update: off by default, `--teaser` turns it on; howto and explainer: never), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
+`options`: list the types (`--mode howto|update|explainer|promo`; `--mode general` is gone, use `--mode howto --source general`, or `--mode explainer --source general` for a topic; `--mode promo-general` is now `--mode promo --source general`), the sources (`--source codebase|general`, each type takes either), which types take a teaser (promo: on by default, `--no-teaser` turns it off; update: off by default, `--teaser` turns it on; howto and explainer: never), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe` and `hero-number`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the cast kits in `~/.showhow/cast/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
 `learn <output-dir>`: make no video; record lessons from that run (`references/house-style.md`, "`/showhow learn`") and stop.
 
 `<skill-dir>` is the folder holding this file (Claude Code prints it as "Base directory for this skill"); bundled files are in `assets/` and `scripts/`.
@@ -173,6 +175,7 @@ SFX confirm visible actions in how-tos and score the hook, cards and outro in up
 
 Before building any chrome (title, cards, counters, caption plate, outro), read `references/design-floor.md` and follow it; it covers the chrome only, rebuilt screens keep the product's look, and a `--theme` preset overrides its Refuse list.
 Before hand-building an effect, layout, transition or caption style, look it up in `references/motion-blocks.md`: ready-made HyperFrames blocks by job, how to search and install more, and the promo layout menu.
+With `--cast`, read `references/characters.md` first: characters move only in the chrome (never during a step's point, act or result), placed with `cast.py inject` and moved with `assets/kit/showhow-cast.js`.
 Build by `references/step-3-compose.md`: narration and caption timing, the composition brief, staging, the kit (rings and the cursor placed by element), baked rings for screenshot videos, `fromTo` tweens, overlays and the outro credit line.
 Check and render by `references/step-4-deliver.md`, in this order:
 

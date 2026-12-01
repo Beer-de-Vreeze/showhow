@@ -1,0 +1,13 @@
+{
+  "name": "Beertje",
+  "pivots": {
+    "head": "50% 90%",
+    "arm-l": "80% 10%",
+    "arm-r": "20% 10%",
+    "ear-l": "80% 90%",
+    "ear-r": "20% 90%",
+    "scarf-tail": "50% 0%"
+  },
+  "source": "Drawn as SVG for the showhow 3.0 promo from Beer de Vreeze's character sheets",
+  "licence": "Beer de Vreeze, all rights reserved; used with permission in showhow's README and fixtures"
+}

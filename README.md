@@ -152,6 +152,7 @@ Commands that make no video:
 | `/showhow options` | Lists every type, source, style, visual type, theme, brand kit, voice and format on your machine |
 | `/showhow install` | Installs the tools (Windows) |
 | `/showhow brand <name> <repo or URL>` | Saves a brand kit from a codebase or website |
+| `/showhow cast <name> <character sheet>` | Draws a 2D cast kit from your character sheet |
 | `/showhow learn <output-dir>` | Records the lessons from a past video as house style |
 
 ## Video types
@@ -235,6 +236,7 @@ Add freeform direction on top, such as `--style "calm, like Apple support videos
 
 - **Themes:** `--theme <preset>` dresses the titles, cards, captions and counters: `showhow` (warm paper, ink line drawings and one teal accent) or any Hyperframes frame preset. Rebuilt product screens keep their own look.
 - **Brand kits:** `--brand <name>` uses your colours, fonts and logo from `~/.showhow/brands/<name>/` (never committed); 3D scenes and 2D motion take their colours from it too. After a run on a repo, showhow offers once to save the theme it found as a kit.
+- **Characters:** `--cast mika,beertje` brings 2D characters from local kits in `~/.showhow/cast/<name>/` into the video's chrome: they hop in beside a card, wave at the outro or peek up at the call to action, and never move during a step being taught. `/showhow cast <name> <character sheet>` draws a kit from your own character sheet for you to approve.
 - **House style:** showhow reads `~/.showhow/verdicts.md` (your defaults and always and never rules) and `~/.showhow/edits.md` (before and after lessons) at the start of every run. When you ask for changes, it keeps the lasting ones there and shows you the diff.
 - **Design floor:** the video's own chrome follows contrast and type checks and refuses generated-design defaults such as eyebrow labels and blurred gradient backgrounds.
 - **Formats:** `landscape` (1920x1080), `vertical` (1080x1920), `square` (1080x1080) and `feed` (1080x1350); `--format all` or a comma list renders several in one run.
@@ -267,6 +269,7 @@ Every video also follows the teaching rules: outcome first, point before acting,
 | `--lang` | One or more language codes, such as `en,nl` | `en` |
 | `--theme` | A frame preset, `showhow` first | The product's theme (`codebase`), a preset that fits the topic (`general`), `showhow` for explainers |
 | `--brand` | A local brand kit name | None |
+| `--cast` | One or two local cast kit names, such as `mika,beertje` | None |
 | `--audience` | Freeform, such as "new users" | Inferred |
 | `--title` | Text | Inferred |
 | `--duration` | Seconds | Set by the narration |
