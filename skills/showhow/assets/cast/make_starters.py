@@ -1,4 +1,4 @@
-"""Write the starter cast kits next to this file (CC0): blob, robot, fox, person. Re-run after editing a drawing.
+"""Write the starter cast kits next to this file (CC0): blob, robot, fox. The people (person, librarian, developer, nurse, presenter) come from scripts/person.py. Re-run after editing a drawing.
 
     python skills/showhow/assets/cast/make_starters.py
 
@@ -64,17 +64,6 @@ KITS = {
                f'<g id="ear-r"><path d="M230 106 L216 26 L166 78 z" {s(A)}/><path d="M212 84 L208 50 L186 74 z" {s(T, False)}/></g>'
                f'<circle cx="150" cy="140" r="92" {s(A)}/><ellipse cx="150" cy="186" rx="50" ry="34" {s(P, False)}/>'
                f'{eyes(118, 182, 132)}<ellipse cx="150" cy="172" rx="13" ry="9" {s(I, False)}/><path d="M150 181 v12 M138 196 q12 8 24 0" {line(5)}/></g>',
-    },
-    "person": {
-        "concept": "A plain flat person: round head, hair tuft, bean torso. For training, onboarding, healthcare and education how-tos.",
-        "pivots": {"arm-l": "70% 6%", "arm-r": "30% 6%", "leg-l": "50% 0%", "leg-r": "50% 0%", "hair": "50% 100%", "head": "50% 100%"},
-        "svg": f'<g id="leg-l"><rect x="112" y="300" width="34" height="80" rx="14" {s(I)}/></g><g id="leg-r"><rect x="154" y="300" width="34" height="80" rx="14" {s(I)}/></g>'
-               f'<path d="M96 196 q54 -26 108 0 l10 120 h-128 z" {s(A)}/>'
-               f'<g id="arm-l"><rect x="66" y="204" width="32" height="104" rx="16" {s(A)}/><circle cx="82" cy="314" r="14" {s(P)}/></g>'
-               f'<g id="arm-r"><rect x="202" y="204" width="32" height="104" rx="16" {s(A)}/><circle cx="218" cy="314" r="14" {s(P)}/></g>'
-               f'<g id="head"><circle cx="150" cy="110" r="66" {s(P)}/>'
-               f'<g id="hair"><path d="M84 112 q-4 -76 66 -78 q70 2 66 78 q-30 -40 -70 -36 q-30 4 -62 36 z" {s(I)}/></g>'
-               f'{eyes(126, 174, 118, 8)}<path d="M134 146 q16 14 32 0" {line(5)}/></g>',
     },
 }
 

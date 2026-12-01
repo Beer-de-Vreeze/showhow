@@ -1,0 +1,18 @@
+{
+  "name": "developer",
+  "style": "geo",
+  "role": "developer",
+  "skin": 2,
+  "hair": "brown",
+  "concept": "Hoodie and a laptop.",
+  "pivots": {
+    "head": "50% 95%",
+    "hair": "50% 100%",
+    "arm-l": "70% 8%",
+    "arm-r": "30% 8%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%"
+  },
+  "source": "showhow person.py, style geo, role developer",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

@@ -1,14 +1,18 @@
 {
-  "name": "Person",
-  "concept": "A plain flat person: round head, hair tuft, bean torso. For training, onboarding, healthcare and education how-tos.",
+  "name": "person",
+  "style": "geo",
+  "role": "plain",
+  "skin": 2,
+  "hair": "brown",
+  "concept": "A plain person: the base to dress yourself.",
   "pivots": {
-    "arm-l": "70% 6%",
-    "arm-r": "30% 6%",
-    "leg-l": "50% 0%",
-    "leg-r": "50% 0%",
+    "head": "50% 95%",
     "hair": "50% 100%",
-    "head": "50% 100%"
+    "arm-l": "70% 8%",
+    "arm-r": "30% 8%",
+    "leg-l": "50% 0%",
+    "leg-r": "50% 0%"
   },
-  "source": "showhow starter cast (docs/research/business-characters.md)",
+  "source": "showhow person.py, style geo, role plain",
   "licence": "CC0 1.0: copy, change and use it as your own"
 }
