@@ -315,6 +315,9 @@ def main() -> None:
     assert not ok and "at most one slam" in msg and "scenes 2 and 4" in msg, msg
     ok, msg = lay("L6", "L4", "L8, L2", "L7", "L9")
     assert not ok and "scene 3" in msg, msg
+    # A silent scene between two voiced scenes does not break the run: L8, a silent L2 beat, L8 still fails.
+    ok, msg = pv(promo().replace("Layout: L3\n", "Layout: L8\n").replace("### Scene 4 -", "### Scene 9 - Beat - 2s\nCounter: none\nAction: none\nResult: x\nLayout: L2\n\n### Scene 4 -").replace("Layout: L4\n", "Layout: L8\n"))["P-layout"]
+    assert not ok and "both use L8" in msg, msg
     # An outro or an unvoiced scene needs no layout; how-to and explainer plans get no P-layout line.
     outro = promo([("Hook", 3), ("Promise", 6), ("Benefit 1", 13), ("Benefit 2", 13), ("CTA", 10), ("Outro", 3)]).replace("Layout: L6\n", "Layout: L99\n")
     assert pv(outro)["P-layout"][0]
@@ -418,11 +421,11 @@ def main() -> None:
     # P-partner: a "## Partner" section turns on the partner rules (docs/research/commercial-video.md section 4).
     ms_card = "Microsoft and Teams are trademarks of the Microsoft group of companies. Used with permission from Microsoft."
 
-    def partner(status: str = "", end: str = ms_card, hl: str = "none", tr: str = "cut", narr: str = "You see the Teams admin screen.") -> str:
+    def partner(status: str = "", end: str = ms_card, hl: str = "none", tr: str = "cut", narr: str = "You see the Teams admin screen.", lay3: str = "L7") -> str:
         sec = "## Partner\n- partner: Microsoft\n- products: Microsoft Teams\n" + (f"- status: {status}\n" if status else "") + "\n"
         body = (scene(1, "Hook", 3, on_screen="Still copying data by hand?", narration="Still copying data by hand?")
                 + scene(2, "Promise", 6, narration="AI Workbench answers from your files.")
-                + scene(3, "Benefit 1", 13, narration=narr).replace("Result: x", f"Source: partner\nHighlight: {hl}\nResult: x\nTransition: {tr} -> Scene 4")
+                + scene(3, "Benefit 1", 13, narration=narr, layout=lay3).replace("Result: x", f"Source: partner\nHighlight: {hl}\nResult: x\nTransition: {tr} -> Scene 4")
                 + scene(4, "Benefit 2", 13, narration="Line 4.")
                 + scene(5, "CTA", 10, narration="Book a demo.")
                 + scene(6, "Outro", 4, on_screen=end))
@@ -437,6 +440,11 @@ def main() -> None:
     assert not pv(partner(narr="We are a Microsoft partner."))["P-partner"][0]
     assert pv(partner(status="Microsoft Solutions Partner for Security", narr="We are a Microsoft partner."))["P-partner"][0]
     assert not pv(partner(end=ms_card + " Not affiliated."))["P-partner"][0]
+    # A partner screen is shown at 1x: P-layout fails it on a layout that zooms the page (slam, lean-scroll, rail, deal, pull-back).
+    for zoom in ("L3", "L4", "L8", "L9", "L11 Pull-back"):
+        ok, msg = pv(partner(lay3=zoom))["P-layout"]
+        assert not ok and "scene 3 is a partner screen" in msg, (zoom, msg)
+    assert pv(partner(lay3="L1"))["P-layout"][0] and pv(partner(lay3="L5"))["P-layout"][0]
 
     # ## Source (ticket #41): every type parses with both sources and returns it; missing or unknown is P-parse.
     def typed(mode: str, source: str) -> str:

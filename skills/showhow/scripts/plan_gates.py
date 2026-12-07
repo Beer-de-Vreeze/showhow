@@ -48,7 +48,8 @@ P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the wh
 P-end:    a howto, whatever its source, ends on a "Now try it" scene (its name in the plan's language: TRY), not a recap; a credits outro
           after it is fine; quick-tip ends on the result.
 P-layout: (promo and update: MODE_SPECS "layouts") every voiced body scene has exactly one "Layout:" from the layout menu
-          (LAYOUTS, L1-L12 or the name), no two scenes in a row share one, at most one L3 (slam).
+          (LAYOUTS, L1-L12 or the name), no two voiced scenes in a row share one (a silent scene between does not break
+          the run), at most one L3 (slam), and a "Source: partner" scene never takes a layout that zooms the page (ZOOMS).
 P-teaser: (update, only with a written "## Teaser" section; without it, or with "none", no verdict) the lines
           ("- <master scene> - <N>s: <line>") are the hook (first scene), one change (a scene with a Change counter)
           and the last non-credit scene, in that order, totalling at most TEASER_MAX; the hook or change line names
@@ -147,6 +148,9 @@ FIRST_SCENE_ONLY = ("parallax",)  # intro motion; it never competes with an expl
 # The layout menu of references/motion-blocks.md, L1-L12 in order; a Layout: line names one by code, name or both.
 LAYOUTS = ("Full-bleed", "Split", "Big number", "Device hero", "Fan of cards", "Kinetic type", "Before and after", "Zoomed detail", "Glimpse grid", "Logo sting", "Pull-back", "Overwhelm")
 SLAM = 3  # L3 Big number: at most one per video
+# The layouts whose recipe or definition zooms the page: L3 slam, L4 lean-scroll, L8 rail-window and rail-tilt, L9 deal-cta
+# (each tile fits its rect), L11 Pull-back. A partner screen is never zoomed (promo.md, "Partner products").
+ZOOMS = (3, 4, 8, 9, 11)
 # Params.kind values with a recipe in assets/scene3d (references/3d-scenes.md); Params.model replaces any kind.
 SCENE3D_KINDS = ("machine", "globe", "hero-number", "custom")
 MULTI_ACTION = re.compile(r"\bthen\b|;|->|→|\band\s+(?:click|press|select|type|open|choose|drag)\b", re.I)
@@ -476,7 +480,8 @@ def layout_number(value: str) -> int | None:
 
 
 def check_layout(plan: dict) -> tuple[str, bool, str]:
-    """P-layout: every voiced body scene has exactly one known layout, no two in a row share one, at most one slam."""
+    """P-layout: every voiced body scene has exactly one known layout, no two in a row share one, at most one slam, no
+    partner screen on a zooming layout."""
     bad, picked = [], []
     for s in (s for s in body_scenes(plan["scenes"]) if s["narration"]):
         value = s["layout"]
@@ -487,6 +492,8 @@ def check_layout(plan: dict) -> tuple[str, bool, str]:
             bad.append(f"scene {s['n']} has no known single layout: {value!r} (menu: L1-L{len(LAYOUTS)} in references/motion-blocks.md)")
         else:
             picked.append((s["n"], n))
+            if s["source"] == "partner" and n in ZOOMS:
+                bad.append(f"scene {s['n']} is a partner screen on L{n} {LAYOUTS[n - 1]}, which zooms the page; pick a layout that shows it at 1x")
     for (a, x), (b, y) in zip(picked, picked[1:]):
         if x == y:
             bad.append(f"scenes {a} and {b} both use L{x} {LAYOUTS[x - 1]}")
