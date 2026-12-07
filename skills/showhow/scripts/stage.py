@@ -6,8 +6,8 @@ Copies into <composition-dir>/assets/: kit/, recipes/ (layout recipe templates a
 SplitText and MotionPath plugins), three/ (build, examples/jsm addons, the helvetiker_bold typeface), fonts/
 (the theme's font files and licences), brand/ (the FRAME.md `logo:` and `music:` files, when given), and writes theme.css: @font-face for each font file and one :root
 token set, --paper --ink --accent --muted --font-display --font-body, from the theme's FRAME.md.
-A stock Hyperframes preset (no fonts/ folder, other colour keys) is mapped by the ALIASES rule below and
-gets its font names with a system-font fallback stack instead of @font-face. A preset the table can't map, or
+One of the 13 stock Hyperframes presets is mapped from its STOCK row; any other preset (no fonts/ folder, other colour keys) by the ALIASES rule below. Both
+get its font names with a system-font fallback stack instead of @font-face. A preset the table can't map, or
 an accent under 3:1 against paper, stops staging and names the work/theme path.
 Copies FRAME.md to <composition-dir>/frame.md and writes a block into index.html's <head> (between
 BEGIN and END, replaced on every run) with the three.js import map and the theme.css link.
@@ -80,6 +80,25 @@ ALIASES = {
     "muted": ("muted", "text-muted", "gray", "grey", "text-light"),
 }
 MIN_ACCENT_CONTRAST = 3.0  # WCAG 1.4.11 non-text contrast: rings, ripples and highlights sit on paper
+# The 13 stock presets, one explicit row each (paper, ink, accent, muted, display font, body font), so --theme <name> never
+# depends on the alias rule. Values come from each FRAME.md; where a preset has no muted, or its accent is under 3:1 on
+# paper (biennale-yellow, blockframe, daisy-days), the row holds a darker tone of the preset's own ink or accent.
+# Broadside is a dark preset: its ink-black is the paper. A row applies to a theme folder of that name, never a brand kit.
+STOCK = {
+    "biennale-yellow": ("#E9E5DB", "#1B2566", "#1B2566", "#4A5088", "Instrument Serif", "Archivo"),
+    "blockframe": ("#FFFDF5", "#000000", "#000000", "#555555", "Inter", "Space Grotesk"),
+    "blue-professional": ("#fdfae7", "#111111", "#1e2bfa", "#6b6b6b", "Space Grotesk", "Inter"),
+    "bold-poster": ("#FFFFFF", "#1C1410", "#D8000F", "#6B5F58", "Shrikhand", "Libre Baskerville"),
+    "broadside": ("#111111", "#F0ECE5", "#E85D26", "#888880", "Barlow", "Barlow"),
+    "capsule": ("#F5F5F0", "#1A1A1A", "#E85D4E", "#5F5F58", "Bodoni Moda", "Space Grotesk"),
+    "cartesian": ("#EDE8E0", "#1A1A1A", "#8A8178", "#5A5A5A", "Playfair Display", "Inter"),
+    "cobalt-grid": ("#F0EBDE", "#1F2BE0", "#1F2BE0", "#4650C8", "Newsreader", "Hanken Grotesk"),
+    "code-editorial": ("#FAF9F5", "#141413", "#CC785C", "#6B6A63", "EB Garamond", "Inter"),
+    "coral": ("#F5F0E8", "#1A1A1A", "#D44A4A", "#6B6B6B", "Bebas Neue", "Inter"),
+    "creative-mode": ("#EFE9D9", "#0F0F0F", "#1F8A4C", "#555555", "Archivo Black", "Space Grotesk"),
+    "daisy-days": ("#F5F0E6", "#2D2D2D", "#D93F3B", "#6B6B6B", "Fredoka One", "Quicksand"),
+    "editorial-forest": ("#efe7d4", "#1a1a17", "#2e4a2a", "#5A5A4E", "Source Serif 4", "Source Serif 4"),
+}
 UNMAPPED = "write work/theme/FRAME.md with paper, ink, accent and muted picked for this video and pass --theme work/theme (general.md)"
 
 
@@ -107,8 +126,13 @@ def map_colors(colors: dict[str, str]) -> tuple[dict[str, str | None], list[str]
 def theme_css(theme: Path) -> str:
     """@font-face rules and the :root token set, from theme/FRAME.md and the files in theme/fonts/."""
     head = frontmatter((theme / "FRAME.md").read_text(encoding="utf-8"))
-    colors, problems = map_colors(parse_colors(head))
     families, faces, font_problems = font_faces(theme, head)
+    if row := STOCK.get(theme.name):
+        colors, problems = dict(zip(TOKENS, row[:4])), []
+        families = {"title": row[4], "label": row[5]}
+        font_problems = [p for p in font_problems if not p.startswith("FRAME.md typography")]  # the row names the fonts
+    else:
+        colors, problems = map_colors(parse_colors(head))
     problems += font_problems
     stock = not (theme / "fonts").is_dir()
     if problems:

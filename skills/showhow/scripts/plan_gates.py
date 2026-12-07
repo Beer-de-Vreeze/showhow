@@ -47,6 +47,8 @@ P-time:   each step lasts at least 6s (quick-tip 5s, update changes 10s); the wh
           under the hard limit (MODE_SPECS "limit").
 P-end:    a howto, whatever its source, ends on a "Now try it" scene (its name in the plan's language: TRY), not a recap; a credits outro
           after it is fine; quick-tip ends on the result.
+P-layout: (promo and update: MODE_SPECS "layouts") every voiced body scene has exactly one "Layout:" from the layout menu
+          (LAYOUTS, L1-L12 or the name), no two scenes in a row share one, at most one L3 (slam).
 P-teaser: (update, only with a written "## Teaser" section; without it, or with "none", no verdict) the lines
           ("- <master scene> - <N>s: <line>") are the hook (first scene), one change (a scene with a Change counter)
           and the last non-credit scene, in that order, totalling at most TEASER_MAX; the hook or change line names
@@ -63,7 +65,7 @@ P-visual: every voiced scene has exactly one "Visual:" from VISUALS; parallax on
 P-time:   total under 180s; a total outside 60-120s passes with a warning.
 P-end:    the last scene before the outro is a recap.
 P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "kind" (SCENE3D_KINDS) or a
-          "model"; a globe has a known "country" code or a "route" of 2+ {name, lat, lon} places; every number in it, strings included, appears in the narration ("stages": 12 and "value": "40%" need "12" and "40" spoken).
+          "model"; a custom kind names its "module" (.js); a globe has a known "country" code or a "route" of 2+ {name, lat, lon} places; every number in it, strings included, appears in the narration ("stages": 12 and "value": "40%" need "12" and "40" spoken).
 P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS in any scene's narration or "On screen:" text;
           the failure names the word and scene. Other styles skip it.
 Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
@@ -115,7 +117,7 @@ MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
 SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
-FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
+FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Layout", "Params", "Caption", "On screen", "Audio", "Transition", "Hold")
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
 # Counters ("Step 1 of 4", "Stap 1 van 4") and P-render's chapter titles ("Step 2: ...", "Wijziging 1: ...") in a
@@ -126,14 +128,14 @@ OF_WORD = r"of|van|von|sur|de|di"
 # One record per rule set (gate_mode: a quick-tip is a howto in the quick-tip style); a new type or a changed limit
 # is one edit here. limit: hard limit in seconds; step: each step's minimum seconds; steps: (min, max) step count;
 # unit and counter: what a step is called and the counter word P-render reads; formats: the default formats;
-# many_formats: may list several under "## Formats"; teaser: may have a "## Teaser". Every record has every key;
+# many_formats: may list several under "## Formats"; teaser: may have a "## Teaser"; layouts: P-layout runs. Every record has every key;
 # None means the type has no steps (P-render then counts "Step N" chapters against none planned).
 MODE_SPECS = {
-    "howto": {"limit": 180.0, "step": 6.0, "steps": (1, 8), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "many_formats": False, "teaser": False},
-    "quick-tip": {"limit": 60.0, "step": 5.0, "steps": (1, 3), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "many_formats": False, "teaser": False},
-    "update": {"limit": 120.0, "step": 10.0, "steps": (2, 5), "unit": "changes", "counter": CHANGE_WORD, "formats": ("landscape",), "many_formats": True, "teaser": True},
-    "explainer": {"limit": 180.0, "step": None, "steps": None, "unit": None, "counter": None, "formats": FORMATS[:3], "many_formats": True, "teaser": False},
-    "promo": {"limit": 90.0, "step": None, "steps": None, "unit": None, "counter": None, "formats": ("landscape", "feed", "vertical"), "many_formats": True, "teaser": True},
+    "howto": {"limit": 180.0, "step": 6.0, "steps": (1, 8), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "many_formats": False, "teaser": False, "layouts": False},
+    "quick-tip": {"limit": 60.0, "step": 5.0, "steps": (1, 3), "unit": "steps", "counter": STEP_WORD, "formats": ("landscape",), "many_formats": False, "teaser": False, "layouts": False},
+    "update": {"limit": 120.0, "step": 10.0, "steps": (2, 5), "unit": "changes", "counter": CHANGE_WORD, "formats": ("landscape",), "many_formats": True, "teaser": True, "layouts": True},
+    "explainer": {"limit": 180.0, "step": None, "steps": None, "unit": None, "counter": None, "formats": FORMATS[:3], "many_formats": True, "teaser": False, "layouts": False},
+    "promo": {"limit": 90.0, "step": None, "steps": None, "unit": None, "counter": None, "formats": ("landscape", "feed", "vertical"), "many_formats": True, "teaser": True, "layouts": True},
 }
 # P-end: "Now try it" as a translated plan names it (en try, nl probeer, de probier, fr essayez/essaie, es prueba,
 # it/sv prova, pt experimente/tente); a new language is one word here.
@@ -142,8 +144,11 @@ PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 # The visual menu for explainer scenes; a new type is one entry here and one row in references/explainer.md.
 VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d")
 FIRST_SCENE_ONLY = ("parallax",)  # intro motion; it never competes with an explanation
+# The layout menu of references/motion-blocks.md, L1-L12 in order; a Layout: line names one by code, name or both.
+LAYOUTS = ("Full-bleed", "Split", "Big number", "Device hero", "Fan of cards", "Kinetic type", "Before and after", "Zoomed detail", "Glimpse grid", "Logo sting", "Pull-back", "Overwhelm")
+SLAM = 3  # L3 Big number: at most one per video
 # Params.kind values with a recipe in assets/scene3d (references/3d-scenes.md); Params.model replaces any kind.
-SCENE3D_KINDS = ("machine", "globe", "hero-number")
+SCENE3D_KINDS = ("machine", "globe", "hero-number", "custom")
 MULTI_ACTION = re.compile(r"\bthen\b|;|->|→|\band\s+(?:click|press|select|type|open|choose|drag)\b", re.I)
 
 
@@ -213,11 +218,13 @@ def parse_plan(text: str) -> dict:
             "narration": f.get("Narration", ""),
             "spoken": f.get("Spoken", ""),
             "visual": f.get("Visual", "").strip("[]*` ").lower(),
+            "layout": f.get("Layout", "").strip("[]*` "),
             "params": f.get("Params", "").strip("`"),
             "source": f.get("Source", "").strip("[]*` ").lower(),
             "highlight": f.get("Highlight", "").strip("[]*` "),
             "transition": f.get("Transition", ""),
             "audio": f.get("Audio", ""),
+            "hold": f.get("Hold", "").strip("[]*` ").lower().startswith("yes"),  # a deliberate still: G-still skips the scene
         })
         start += sc["secs"]
     if not scenes and not errors:
@@ -395,10 +402,11 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
         return [("P-parse", False, "; ".join(plan["errors"]))]
     mode, scenes, steps = gate_mode(plan), plan["scenes"], step_scenes(plan)
     results = []
+    layout = [check_layout(plan)] if MODE_SPECS[mode]["layouts"] else []
     if mode == "explainer":
         return check_explainer(plan) + check_described(scenes)
     if mode == "promo":
-        return check_promo(plan) + check_described(scenes)
+        return check_promo(plan) + layout + check_described(scenes)
 
     totals = {c[1] for c in (s["counter"] for s in steps)}
     order = [s["counter"][0] for s in steps]
@@ -434,7 +442,7 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     if has_teaser(plan):
         product = plan["product"].splitlines()[0].strip("[]*` ") if plan["product"] else ""
         results.append(check_teaser(plan, product, "hook change get", update_role(scenes), ("hook", "change")))
-    return results + check_need(plan, []) + check_described(scenes)
+    return results + layout + check_need(plan, []) + check_described(scenes)
 
 
 def check_need(plan: dict, own: list[str]) -> list[tuple[str, bool, str]]:
@@ -455,6 +463,37 @@ def check_described(scenes: list[dict]) -> list[tuple[str, bool, str]]:
     # The outro's credit line ("CC BY 4.0") is a licence notice, not a fact the voice must say.
     gaps = [f"scene {s['n']} missing {', '.join(g)}" for s in body_scenes(scenes) if s["on_screen"] and (g := described_gaps(s))]
     return [("P-described", not gaps, "on-screen facts are spoken" if not gaps else "; ".join(gaps))]
+
+
+def layout_number(value: str) -> int | None:
+    """The menu number (1-12) a Layout: value names by code ("L8"), name ("Zoomed detail") or both; None if unknown."""
+    m = re.fullmatch(r"L(\d+)(?:\s+(.+))?", value, re.I)
+    if m:
+        n = int(m.group(1))
+        named = not m.group(2) or m.group(2).strip().lower() == LAYOUTS[n - 1].lower() if 1 <= n <= len(LAYOUTS) else False
+        return n if named else None
+    return next((i for i, name in enumerate(LAYOUTS, 1) if name.lower() == value.lower()), None)
+
+
+def check_layout(plan: dict) -> tuple[str, bool, str]:
+    """P-layout: every voiced body scene has exactly one known layout, no two in a row share one, at most one slam."""
+    bad, picked = [], []
+    for s in (s for s in body_scenes(plan["scenes"]) if s["narration"]):
+        value = s["layout"]
+        n = None if re.search(r"[,/+]", value) else layout_number(value)
+        if not value:
+            bad.append(f"scene {s['n']} has no Layout:")
+        elif n is None:
+            bad.append(f"scene {s['n']} has no known single layout: {value!r} (menu: L1-L{len(LAYOUTS)} in references/motion-blocks.md)")
+        else:
+            picked.append((s["n"], n))
+    for (a, x), (b, y) in zip(picked, picked[1:]):
+        if x == y:
+            bad.append(f"scenes {a} and {b} both use L{x} {LAYOUTS[x - 1]}")
+    slams = [str(a) for a, x in picked if x == SLAM]
+    if len(slams) > 1:
+        bad.append(f"at most one slam (L{SLAM} {LAYOUTS[SLAM - 1]}): scenes {' and '.join(slams)}")
+    return ("P-layout", not bad, "; ".join(bad) or "one known layout per scene, no repeat in a row, at most one slam")
 
 
 def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
@@ -603,8 +642,8 @@ def check_partner(plan: dict, texts: list[str]) -> tuple[str, bool, str]:
 def param_numbers(value) -> list[str]:
     """Every figure in Params, normalised like numbers(): strings too ("40%" reaches the screen as text)."""
     if isinstance(value, dict):
-        # lat and lon are map coordinates the plan states, not figures; a model's file name is not a figure either.
-        return [n for k, v in value.items() if k not in ("lat", "lon", "model") for n in param_numbers(v)]
+        # lat and lon are map coordinates the plan states, not figures; a model's or custom module's file name is not a figure either.
+        return [n for k, v in value.items() if k not in ("lat", "lon", "model", "module") for n in param_numbers(v)]
     if isinstance(value, list):
         return [n for v in value for n in param_numbers(v)]
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -643,6 +682,8 @@ def check_params(plan: dict) -> list[tuple[str, bool, str]]:
         kind = params.get("kind")
         if not params.get("model") and kind not in SCENE3D_KINDS:
             bad.append(f"scene {s['n']} unknown kind {kind!r} and no model (kinds: {', '.join(SCENE3D_KINDS)})")
+        if not params.get("model") and kind == "custom" and not str(params.get("module") or "").endswith(".js"):
+            bad.append(f"scene {s['n']} custom kind needs Params.module, the scene's .js file in the composition folder")
         if not params.get("model") and kind == "globe":
             route, country = params.get("route"), params.get("country")
             if not country and not (isinstance(route, list) and len(route) >= 2):

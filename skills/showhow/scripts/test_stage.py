@@ -140,6 +140,24 @@ def main() -> None:
             assert decl in css, f"missing {decl} in stock-blue-professional theme.css:\n{css}"
         assert "@font-face" not in css, css
 
+        # Each of the 13 stock presets has an explicit row: a folder named after it stages from the row alone, even with
+        # a FRAME.md the alias rule could not map (no colours, no fonts), every slot filled and the accent over 3:1.
+        assert len(stage.STOCK) == 13, sorted(stage.STOCK)
+        for name, (paper, ink, accent, muted, display, body) in stage.STOCK.items():
+            assert stage.contrast(accent, paper) >= stage.MIN_ACCENT_CONTRAST, f"{name}: accent under 3:1"
+            bare = tmp / "stock" / name
+            bare.mkdir(parents=True)
+            (bare / "FRAME.md").write_text('---\ncolors:\n  sun: "#F1EE2E"\n---\n', encoding="utf-8")
+            comp = composition(tmp / f"row-{name}")
+            stage.stage(comp, bare, fetch=fetch)
+            css = (comp / "assets" / "theme.css").read_text(encoding="utf-8")
+            for decl in (f"--paper: {paper};", f"--ink: {ink};", f"--accent: {accent};", f"--muted: {muted};",
+                         f'--font-display: "{display}", {sys_stack}', f'--font-body: "{body}", {sys_stack}'):
+                assert decl in css, f"{name}: missing {decl} in theme.css:\n{css}"
+
+        # A preset outside the table still maps by the alias rule (the fixtures are not named like a stock preset).
+        assert "stock-blue-professional" not in stage.STOCK and "stock-capsule" not in stage.STOCK
+
         # A preset with no accent key is not guessed (capsule's colours are named cream, coral, lime): it fails and
         # names the work/theme path, where the agent picks the accent with judgment.
         fails(lambda: stage.stage(composition(tmp / "c0"), HERE / "fixtures" / "stock-capsule", fetch=fetch), "work/theme")
