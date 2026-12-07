@@ -63,7 +63,7 @@ P-visual: every voiced scene has exactly one "Visual:" from VISUALS; parallax on
 P-time:   total under 180s; a total outside 60-120s passes with a warning.
 P-end:    the last scene before the outro is a recap.
 P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "kind" (SCENE3D_KINDS) or a
-          "model"; a globe has a known "country" code or a "route" of 2+ {name, lat, lon} places; every number in it, strings included, appears in the narration ("stages": 12 and "value": "40%" need "12" and "40" spoken).
+          "model"; a custom kind names its "module" (.js); a globe has a known "country" code or a "route" of 2+ {name, lat, lon} places; every number in it, strings included, appears in the narration ("stages": 12 and "value": "40%" need "12" and "40" spoken).
 P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS in any scene's narration or "On screen:" text;
           the failure names the word and scene. Other styles skip it.
 Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
@@ -143,7 +143,7 @@ PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d")
 FIRST_SCENE_ONLY = ("parallax",)  # intro motion; it never competes with an explanation
 # Params.kind values with a recipe in assets/scene3d (references/3d-scenes.md); Params.model replaces any kind.
-SCENE3D_KINDS = ("machine", "globe", "hero-number")
+SCENE3D_KINDS = ("machine", "globe", "hero-number", "custom")
 MULTI_ACTION = re.compile(r"\bthen\b|;|->|→|\band\s+(?:click|press|select|type|open|choose|drag)\b", re.I)
 
 
@@ -603,8 +603,8 @@ def check_partner(plan: dict, texts: list[str]) -> tuple[str, bool, str]:
 def param_numbers(value) -> list[str]:
     """Every figure in Params, normalised like numbers(): strings too ("40%" reaches the screen as text)."""
     if isinstance(value, dict):
-        # lat and lon are map coordinates the plan states, not figures; a model's file name is not a figure either.
-        return [n for k, v in value.items() if k not in ("lat", "lon", "model") for n in param_numbers(v)]
+        # lat and lon are map coordinates the plan states, not figures; a model's or custom module's file name is not a figure either.
+        return [n for k, v in value.items() if k not in ("lat", "lon", "model", "module") for n in param_numbers(v)]
     if isinstance(value, list):
         return [n for v in value for n in param_numbers(v)]
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -643,6 +643,8 @@ def check_params(plan: dict) -> list[tuple[str, bool, str]]:
         kind = params.get("kind")
         if not params.get("model") and kind not in SCENE3D_KINDS:
             bad.append(f"scene {s['n']} unknown kind {kind!r} and no model (kinds: {', '.join(SCENE3D_KINDS)})")
+        if not params.get("model") and kind == "custom" and not str(params.get("module") or "").endswith(".js"):
+            bad.append(f"scene {s['n']} custom kind needs Params.module, the scene's .js file in the composition folder")
         if not params.get("model") and kind == "globe":
             route, country = params.get("route"), params.get("country")
             if not country and not (isinstance(route, list) and len(route) >= 2):

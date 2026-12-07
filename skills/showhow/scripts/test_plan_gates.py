@@ -174,6 +174,13 @@ def main() -> None:
     assert said("A gap of 0.00001 metres.", '{"kind": "hero-number", "value": 1e-05}')[0]
     assert said("A gearbox.", '{"model": "gear-v2.glb"}')[0]
 
+    # custom kind (spec #59): a one-off module on the scaffold; the every-number-spoken rule still holds, the module's file name is no figure.
+    assert said("The helix turns once every 10 base pairs.", '{"kind": "custom", "module": "helix2.js", "pairs": 10}')[0]
+    ok, msg = said("The helix turns once every 10 base pairs.", '{"kind": "custom", "module": "helix2.js", "pairs": 10, "turns": 47}')
+    assert not ok and "47" in msg and "10" not in msg, msg
+    ok, msg = said("A helix.", '{"kind": "custom"}')
+    assert not ok and "module" in msg, msg
+
     # globe kind needs a country or a route of 2+ places (spec #14); route coordinates are not narration numbers.
     def p_params(params: str) -> tuple[bool, str]:
         return [r for r in check_plan(parse_plan(s3d(params))) if r[0] == "P-params"][0][1:]

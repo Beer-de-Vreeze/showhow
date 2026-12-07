@@ -241,6 +241,17 @@ Check against the mode limits in `SKILL.md`.
 If over the hard limit: cut the least important step or change, or split the video.
 If a step's narration needs more than ~15s, the step is too big; split it.
 
+## Custom 3D still
+
+A `scene3d` scene with `"kind": "custom"` (`3d-scenes.md`, "Custom") is the one picture the user can't judge from the plan's words, so Stop 1 shows a still of it.
+
+1. Before Stop 1, write the module and a one-scene composition for it in `work/scene3d-preview/`, starting from a copy of `<skill-dir>/scripts/fixtures/custom-helix/`.
+2. Stage it with `stage.py` and the video's theme or brand, as in `step-3-compose.md`.
+3. Snapshot the moment the narration names its key part: `npx hyperframes snapshot work/scene3d-preview --at <seconds>`.
+4. Look at the still yourself and fix what reads as programmer art (grey fills, missing outlines, the object clipped or under a label), then show it with the script and wait.
+
+A rejected still means a changed module or a different `Visual:`, never a build that goes on past it.
+
 ## Audio planning
 
 - **Voice** leads. Everything else sits under it.
