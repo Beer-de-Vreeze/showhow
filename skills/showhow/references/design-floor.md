@@ -29,6 +29,7 @@ Check these on snapshot frames of the title, one step and the outro, together in
   - No bounce or overshoot on chrome; at most one visible spring in the whole video.
   - Nothing scales up from zero.
     Things arrive by moving a short way (16-40px), by unmasking, or by settling down from slightly oversize (about 1.05-1.1x).
+    One exception: a promo's dark hero number (`kit.slam`, promo.md "Motion and layout") drops from 2.6x and lands on the video's one visible spring.
   - Exits ease in and are shorter than entrances (about 0.2s).
   - Words arrive as whole words, 4-6 frames apart in a title, never letter by letter.
     Letter-by-letter typing is only for the product's own input fields.

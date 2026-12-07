@@ -14,7 +14,7 @@
     /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
     .rw .sh-cam-page { width: 1440px; height: 1300px; }
     .rw .sh-scrim { --sh-scrim-dir: 270deg; }
-    .rw-rail { position: absolute; left: 1316px; top: 170px; width: 508px; }
+    .rw-rail { position: absolute; left: 1316px; top: 172px; width: 508px; }
     .rw-title {
       margin: 0 0 56px;
       font: 700 60px/1.05 var(--font-display);
@@ -102,6 +102,8 @@
         kit.rise(T_2 + 0.1, ["#rw-fig-2"]);
         kit.count(T_2 + 0.25, "#rw-num-2", FIG_2[0], FIG_2[1], 0.87, { decimals: FIG_2[2] });
         window.__timelines["rail-window"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
       });
     })();
   </script>

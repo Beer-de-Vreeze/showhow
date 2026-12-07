@@ -30,6 +30,7 @@
 //                                                    // promo and update captions: grey words turn ink as they are spoken
 //   kit.ease.expo, kit.ease.inOut, kit.ease.in, kit.bez(x1, y1, x2, y2)  // entrance, camera and exit eases, any cubic-bezier
 //   kit.spring(14, 260, 1)                           // a damped spring (damping, stiffness, tween seconds) as an ease
+//   kit.grey(ink, plate)                             // the lightest ink-on-plate grey with 4.5:1, for unspoken words
 (function () {
   window.showhowKit = function (tl, opts) {
     // tip: offset from the cursor element's top-left to its arrow tip, shared by move and the press.
@@ -209,8 +210,9 @@
         if (!(k.t >= (i ? keys[i - 1].t : 0))) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} (t ${k.t}) is before the key ahead of it; keys go in time order from 0`);
         if (!(k.z > 0)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} needs a zoom z above 0`);
       });
-      // Measured before the keys set --z (kit.css starts it at 1), so the sizes are page pixels.
-      const [, , pw, ph] = R(page, 0), [, , vw, vh] = R(vp, 0);
+      // Measured before the keys set --z (kit.css starts it at 1), so the sizes are page pixels; a second cam on the
+      // same viewport reuses the first size, since the page is zoomed by then.
+      const [pw, ph] = pages.get(vp) ?? R(page, 0).slice(2), [, , vw, vh] = R(vp, 0);
       if (cover) keys = keys.map((k) => coverKey(k, [vw, vh], [pw, ph]));
       keys.forEach((k, i) => {
         if (!(k.cx >= 0 && k.cx <= pw && k.cy >= 0 && k.cy <= ph)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} looks at ${k.cx},${k.cy}, outside the ${pw}x${ph} page`);
@@ -318,8 +320,10 @@
     }
 
     // A damped spring (mass 1) as a closed-form ease over a tween of T seconds; never back or elastic, which change the curve.
+    // Underdamped only (damping under 2 * sqrt(stiffness)): that is the form with a visible overshoot.
     function spring(damping, stiffness, T) {
       const w = Math.sqrt(stiffness), z = damping / (2 * w), wd = w * Math.sqrt(1 - z * z);
+      if (!(stiffness > 0 && damping > 0 && z < 1 && T > 0)) throw new Error(`showhowKit: spring(${damping}, ${stiffness}, ${T}) needs stiffness, damping and T above 0 and damping under 2 * sqrt(stiffness)`);
       return (p) => (p >= 1 ? 1 : 1 - Math.exp(-z * w * p * T) * (Math.cos(wd * p * T) + ((z * w) / wd) * Math.sin(wd * p * T)));
     }
 
@@ -401,6 +405,6 @@
       return (x + 0.05) / (y + 0.05);
     }
 
-    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, coverKey, dim, chip, grain, whip, slam, karaoke, grey, onScrim, spring, bez, ease };
+    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, karaoke, grey, spring, bez, ease };
   };
 })();

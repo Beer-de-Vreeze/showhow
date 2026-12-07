@@ -10,7 +10,7 @@ it is not 0. The stills stay in scripts/out/<fixture>/stills for a look.
 A fixture named after a recipe (assets/recipes/<fixture>.html) gets the staged recipe copied to
 compositions/<fixture>.html, the step the agent takes, and must pass `hyperframes check` there (lint, layout,
 contrast), as the agent's composition must before its stills. --format checks resized copies (render.size_copy, as
-render.py makes them) instead, each with its stills in scripts/out/<fixture>/<format>/stills.
+render.py makes them) instead, each with `hyperframes check` and its stills in scripts/out/<fixture>/<format>/stills.
 --captions also checks the caption band of the first still, taken mid-cue on a plain ground: the ink and the grey of
 the unspoken words must each have at least 4.5:1 on the plate (design-floor.md), and the grey must not be the ink.
 """
@@ -29,7 +29,7 @@ from cast import inject
 from render import parse_formats, size_copy, write_stills
 from tools import hyperframes, run_cli
 from video_gates import KEEP_ABOVE_CAPTIONS
-from stage import resolve, stage
+from stage import contrast, resolve, stage
 
 HERE = Path(__file__).resolve().parent
 
@@ -61,16 +61,6 @@ def changed_pixels(a: Path, b: Path) -> int:
     # A pixel is changed when any channel differs: the per-pixel channel maximum is above 0.
     most = ImageChops.lighter(ImageChops.lighter(r, g), b)
     return most.width * most.height - most.histogram()[0]
-
-
-def contrast(a: tuple, b: tuple) -> float:
-    """WCAG contrast ratio of two sRGB colours."""
-    def lum(c):
-        v = [x / 255 for x in c[:3]]
-        v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
-        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
-    hi, lo = sorted((lum(a), lum(b)), reverse=True)
-    return (hi + 0.05) / (lo + 0.05)
 
 
 def caption_contrast(still: Path) -> tuple[float, float]:
@@ -110,11 +100,12 @@ def main(argv: list[str] | None = None) -> int:
     if recipe.is_file():
         (comp / "compositions").mkdir(exist_ok=True)
         shutil.copy2(recipe, comp / "compositions" / recipe.name)
-    failed = 0 if not recipe.is_file() else int(not check(comp))
+    failed = 0
     for fmt in parse_formats(args.format) if args.format else [None]:
         target, name = (comp, args.fixture) if fmt is None else (out / fmt / "composition", f"{args.fixture} {fmt}")
         if fmt:
             size_copy(comp, target, fmt)
+        failed += recipe.is_file() and not check(target)  # each format's copy is checked, as the agent renders each
         first, last = snapshot_pair(target, args.at, target.parent / "stills")
         n = changed_pixels(first, last)
         print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")

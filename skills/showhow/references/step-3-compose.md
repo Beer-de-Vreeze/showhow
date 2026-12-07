@@ -28,6 +28,7 @@ Write a `Spoken:` line for any figure, symbol or abbreviation a voice could misr
 Each scene's length must be at least its clip plus 0.8s (0.3s before the voice starts, 0.5s after it ends); `narrate.py` lengthens a shorter scene in `showhow-plan.md` and prints which, and never shortens one.
 After lengthening it re-runs the plan gates and exits non-zero naming any gate the longer scenes broke (P-time over the hard limit, say); trim words, never steps, and narrate again.
 Lengthen by hand where the plan asks for more: up to `clip length + 1.0s` after a step's result, and `clip length + about 2s` for a scene that ends a subtask (marked in the plan).
+Write every length change into the scene's plan heading too: the composition's scene times are the plan's, and `video_gates.py --plan` times the `Hold: yes` scenes from it.
 Start each clip about 0.3s after its scene starts, so the voice doesn't collide with the transition.
 Each clip is an `<audio id="voice-NN" data-start data-duration data-track-index data-volume src>` in the composition; an `<audio>` without an `id` renders silent, and `check` fails it as `media_missing_id`.
 

@@ -20,4 +20,5 @@ Expect, in every format:
 - The screen fills the frame and runs off its edges; no window, no frame around it.
 - The two-line caption pill floats over the screen, clear of the rail and the dimmed region.
 - The "Northwind" mark chip top left and the "Example data" chip top right.
-- Landscape: the rail on the left on the paper scrim, the page leaning in from the right. Feed and vertical: the title and figures across the top on the scrim, the focus under them, above the caption pill.
+- Landscape: the rail on the left on the paper scrim, the page leaning in from the right.
+- Feed and vertical: the title and figures across the top on the scrim, the focus under them, above the caption pill.

@@ -12,15 +12,15 @@ G-end:   the video ends no more than 1.4s after the last caption (needs --srt); 
 
 G-still: no run longer than 3s where the picture above the caption band barely changes (a dead stretch:
          nothing moves; film grain does not count as moving). The caption band is cropped off
-         first (it keeps the top 78% of a landscape frame, the top 55% of a portrait one). Exempt: everything after the
-         last caption (needs --srt) and scenes the plan marks `Hold: yes` (needs --plan). Tuned on two local reference
-         promos, see STILL_CHANGE.
+         first (KEEP_ABOVE_CAPTIONS). Exempt: everything after the last caption (needs --srt) and scenes the plan marks
+         `Hold: yes` (needs --plan), timed from the plan's scene lengths, which the composition follows (step-3-compose.md).
+         Tuned on two local reference promos, see STILL_CHANGE.
 
 G-captions: every srt cue has lines of at most 37 characters (BBC), at most 2 lines in every format (a third line
          lifts the plate into the content on feed and vertical), and stays on screen at least 0.3s per word (needs --srt).
 
 Adapted from motionmaxxing's G2 and G3 gates (github.com/Tejashmakwana/motionmaxxing, Apache-2.0).
-Mid-video holds are not gated: showhow holds results on purpose.
+A mid-video hold over 3s fails G-still unless its scene is marked `Hold: yes`: showhow holds results on purpose, never by accident.
 Exit code 1 when a gate fails.
 """
 
@@ -62,7 +62,10 @@ STILL_LAG = 15  # frames
 STILL_DEADBAND = 1  # gray levels (of 255), after averaging
 STILL_SIZE = (80, 45)
 STILL_MAX_RUN = 3.0  # seconds
-KEEP_ABOVE_CAPTIONS = {"landscape": 0.78, "portrait": 0.55}  # captions: bottom 70px landscape; ~59% down in vertical and feed
+# The share of the frame above the caption band, kept by G-still. A two-line karaoke plate (kit.karaoke) stays under the
+# line in every format, feed the tightest; test_video_gates.py checks it against the kit's CSS and offsets. Other
+# caption blocks sit lower (bottom 70px landscape, about 59% down on vertical and feed).
+KEEP_ABOVE_CAPTIONS = {"landscape": 0.78, "portrait": 0.55}
 
 
 def blank_runs(frames: list[tuple[float, int]]) -> list[tuple[float, int]]:
@@ -186,7 +189,7 @@ def still_runs(motion: list[tuple[float, float]], exempt: list[tuple[float, floa
 
 def measure_motion(video: Path) -> list[tuple[float, float]]:
     """Per frame from the STILL_LAG-th on: how far the picture above the caption band moved against the frame STILL_LAG
-    frames earlier, in percent of full scale. Each frame is averaged down to 80 px wide first and differences inside
+    frames earlier, in percent of full scale. Each frame is averaged down to STILL_SIZE first and differences inside
     STILL_DEADBAND levels count as zero, so film grain and encoder noise read as nothing and slow drift still builds up."""
     width, height = frame_size(video)
     keep = KEEP_ABOVE_CAPTIONS["landscape" if width >= height else "portrait"]

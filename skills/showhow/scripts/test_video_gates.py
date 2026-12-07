@@ -6,10 +6,11 @@ The end-to-end part needs ffmpeg on PATH and is skipped without it.
 import shutil
 import subprocess
 import sys
+import re
 import tempfile
 from pathlib import Path
 
-from video_gates import blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
+from video_gates import KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
 
 HERE = Path(__file__).parent
 
@@ -164,4 +165,20 @@ if __name__ == "__main__":
     # G-frames: duration x 30fps within one frame; a dropped run fails
     assert frames_problem(750, 25.0) == "" and frames_problem(751, 25.0) == ""
     assert "needs 750" in frames_problem(700, 25.0)
+    # G-still crops the caption band off: a two-line karaoke plate (kit.karaoke, its CSS in showhow-kit.css) must sit
+    # wholly below the kept area in every format, or the plate would hide a dead stretch above it.
+    kit = Path(__file__).resolve().parent.parent / "assets" / "kit"
+    css, js = (kit / "showhow-kit.css").read_text(encoding="utf-8"), (kit / "showhow-kit.js").read_text(encoding="utf-8")
+    cue = re.search(r"\.sh-kara-cue \{[^}]*padding: (\d+)px[^}]*font: 700 (\d+)px/([\d.]+)", css)
+    tall = re.search(r"\.sh-karaoke-tall \.sh-kara-cue \{ padding: (\d+)px \d+px; font-size: (\d+)px; \}", css)
+    lift = re.search(r"\(tall \? h \* ([\d.]+) : (\d+)\) / 4\) \* 4", js)
+    assert cue and tall and lift, "karaoke plate CSS or offsets changed shape; update this check"
+    lh = float(cue.group(3))
+    for w, h in ((1920, 1080), (1080, 1350), (1080, 1920)):
+        portrait = h > w
+        pad, size = (int(tall.group(1)), int(tall.group(2))) if portrait else (int(cue.group(1)), int(cue.group(2)))
+        bottom = round((h * float(lift.group(1)) if portrait else int(lift.group(2))) / 4) * 4
+        top = h - bottom - (2 * size * lh + 2 * pad)
+        keep = KEEP_ABOVE_CAPTIONS["portrait" if portrait else "landscape"] * h
+        assert top >= keep, f"{w}x{h}: a two-line plate reaches {top:.0f}px, above the G-still crop at {keep:.0f}px"
     print("ok")

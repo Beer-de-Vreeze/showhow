@@ -166,6 +166,7 @@ P-partner checks the plan text; it runs only when the section exists.
 - Mark each partner screen `Source: partner`.
   It is shown full-frame and unaltered: no crop, zoom, ring, cursor or overlay.
   The page camera may frame it at 1x only: `z` 1, no tilt and no dim.
+  So its scene never takes a layout that zooms the page (motion-blocks.md, "Layout menu"; P-layout checks it).
   Its scene has no `Highlight:` and no zoom in `Transition:`; the narration and the captions outside the screen do the pointing.
 - Show no tenant data, real people, third-party content, or beta and unreleased screens.
 - The last scene's `On screen:` carries the end card, with the partner's trademark line and the permission line.

@@ -17,4 +17,5 @@ Expect, in every format:
 - 1s: line 1 in ink, "before" in the accent, the rest of line 2 still grey.
 - 2s: both lines in ink, "before" underlined in the accent.
 - 3.2s: the type zooming through, larger and blurred.
-- Landscape: two centred lines. Feed and vertical: three lines centred above the caption band, clear of the mark chip.
+- Landscape: two centred lines.
+- Feed and vertical: three lines centred above the caption band, clear of the mark chip.

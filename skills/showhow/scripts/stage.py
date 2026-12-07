@@ -83,7 +83,8 @@ MIN_ACCENT_CONTRAST = 3.0  # WCAG 1.4.11 non-text contrast: rings, ripples and h
 # The 13 stock presets, one explicit row each (paper, ink, accent, muted, display font, body font), so --theme <name> never
 # depends on the alias rule. Values come from each FRAME.md; where a preset has no muted, or its accent is under 3:1 on
 # paper (biennale-yellow, blockframe, daisy-days), the row holds a darker tone of the preset's own ink or accent.
-# Broadside is a dark preset: its ink-black is the paper. A row applies to a theme folder of that name, never a brand kit.
+# Broadside is a dark preset: its ink-black is the paper. A row applies to that preset's folder in a PRESETS root only,
+# never to a brand kit or an own theme folder that shares the name.
 STOCK = {
     "biennale-yellow": ("#E9E5DB", "#1B2566", "#1B2566", "#4A5088", "Instrument Serif", "Archivo"),
     "blockframe": ("#FFFDF5", "#000000", "#000000", "#555555", "Inter", "Space Grotesk"),
@@ -102,10 +103,10 @@ STOCK = {
 UNMAPPED = "write work/theme/FRAME.md with paper, ink, accent and muted picked for this video and pass --theme work/theme (general.md)"
 
 
-def contrast(a: str, b: str) -> float:
-    """WCAG contrast ratio of two CSS colours (1 to 21)."""
-    def lum(c: str) -> float:
-        rgb = (v / 255 for v in ImageColor.getrgb(c)[:3])
+def contrast(a: str | tuple, b: str | tuple) -> float:
+    """WCAG contrast ratio of two colours, CSS strings or (r, g, b) tuples (1 to 21)."""
+    def lum(c: str | tuple) -> float:
+        rgb = (v / 255 for v in (ImageColor.getrgb(c) if isinstance(c, str) else c)[:3])
         return sum(w * (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for w, v in zip((0.2126, 0.7152, 0.0722), rgb))
     hi, lo = sorted((lum(a), lum(b)), reverse=True)
     return (hi + 0.05) / (lo + 0.05)
@@ -127,7 +128,8 @@ def theme_css(theme: Path) -> str:
     """@font-face rules and the :root token set, from theme/FRAME.md and the files in theme/fonts/."""
     head = frontmatter((theme / "FRAME.md").read_text(encoding="utf-8"))
     families, faces, font_problems = font_faces(theme, head)
-    if row := STOCK.get(theme.name):
+    preset = theme.resolve().parent in {r.resolve() for r in PRESETS}
+    if row := (STOCK.get(theme.name) if preset else None):
         colors, problems = dict(zip(TOKENS, row[:4])), []
         families = {"title": row[4], "label": row[5]}
         font_problems = [p for p in font_problems if not p.startswith("FRAME.md typography")]  # the row names the fonts

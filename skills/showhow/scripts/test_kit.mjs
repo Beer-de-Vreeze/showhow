@@ -122,24 +122,56 @@ expectThrow(() => kit.morph(6, "#path", "#missing", 1), "no element #missing");
   expectThrow(() => kit.cam(1, "#vp", [{ t: 0, cx: 720, cy: 420, z: 0.8 }, { t: 2, cx: 751, cy: 220, z: 2.1 }, { t: 1, cx: 720, cy: 420, z: 1 }]), "key 3");
   expectThrow(() => kit.dim(1, "#missing", [659, 125, 185, 154], 2), "no element #missing");
   expectThrow(() => kit.chip("#a", "other"), "other");
+  // A missing or sizeless target names itself, for cam, chip and grain alike.
+  expectThrow(() => kit.cam(0, "#missing", [{ t: 0, cx: 1, cy: 1, z: 1 }]), "no element #missing");
+  node("#vp0", nodes["#root"], 1180, 760).querySelector = (s) => (s === ".sh-cam-page" ? nodes["#hidden"] : null);
+  expectThrow(() => kit.cam(0, "#vp0", [{ t: 0, cx: 1, cy: 1, z: 1 }]), "has no size");
+  expectThrow(() => kit.chip("#missing", "mark"), "no element #missing");
+  expectThrow(() => kit.grain("#missing", 10), "no element #missing");
+  node("#grain0", nodes["#root"]).getElementsByTagName = () => [];
+  expectThrow(() => kit.grain("#grain0", 10), "no feTurbulence");
+  node("#grain1", nodes["#root"]).getElementsByTagName = () => [{}];
+  expectThrow(() => kit.grain("#grain1", 0), "above 0");
+  const before = calls.length;
+  kit.grain("#grain1", 2);
+  if (calls.at(-1).attr.seed !== 60 || calls.length !== before + 1) throw new Error("grain steps its seed once a frame: 60 over 2s");
+}
+
+// cam reads the page size once per viewport: a second cam on it, after the first zoomed the page, still uses page pixels.
+{
+  const page = node("#page2", nodes["#root"], 1440, 1300);
+  const vp = node("#vp2", nodes["#root"], 1180, 760);
+  vp.querySelector = (s) => (s === ".sh-cam-page" ? page : null);
+  vp.style = { setProperty: () => {} };
+  kit.cam(0, "#vp2", [{ t: 0, cx: 720, cy: 650, z: 2 }]);
+  page.offsetWidth = 2880; // zoomed 2x by the first cam
+  kit.cam(3, "#vp2", [{ t: 0, cx: 1400, cy: 650, z: 2 }]);
+  expectThrow(() => kit.cam(3, "#vp2", [{ t: 0, cx: 1500, cy: 650, z: 2 }]), "1440x1300 page");
 }
 
 // cam cover (portrait full bleed): a key that would show a page edge on a 1080x1920 frame is moved the least so the
-// 1440x1300 page covers it; a key that already covers is left alone.
+// 1440x1300 page covers it; a key that already covers is left alone. Read back from the viewport's first-key properties.
 {
   const edges = (k, [vw, vh], [pw, ph]) => {
     const l = vw / 2 + (k.ox ?? 0) - k.cx * k.z, t = vh / 2 + (k.oy ?? 0) - k.cy * k.z;
     return [l, t, l + pw * k.z - vw, t + ph * k.z - vh]; // left/top must be <= 0, right/bottom overhang >= 0
   };
   const covers = (k, v, p) => { const [l, t, r, b] = edges(k, v, p); return l <= 1e-9 && t <= 1e-9 && r >= -1e-9 && b >= -1e-9; };
-  const V = [1080, 1920], P = [1440, 1300];
+  const V = [1080, 1920], P = [1440, 1300], props = {};
+  const page = node("#pagec", nodes["#root"], ...P), vp = node("#vpc", nodes["#root"], ...V);
+  vp.querySelector = (s) => (s === ".sh-cam-page" ? page : null);
+  vp.style = { setProperty: (k, v) => (props[k] = v) };
+  const cover = (k) => {
+    kit.cam(0, "#vpc", [{ t: 0, ...k }], { cover: true });
+    return Object.fromEntries(["cx", "cy", "z", "rx", "ry", "rz", "ox", "oy"].map((p) => [p, props[`--${p}`]]));
+  };
   for (const k of [{ cx: 720, cy: 420, z: 1.34 }, { cx: 975, cy: 1250, z: 2.6, oy: -160 }, { cx: 0, cy: 0, z: 0.5 }, { cx: 1440, cy: 1300, z: 1.8, ox: 40 }]) {
-    const c = kit.coverKey(k, V, P);
-    if (!covers(c, V, P)) throw new Error(`coverKey ${JSON.stringify(k)} gave ${JSON.stringify(c)}, which shows a page edge`);
+    const c = cover(k);
+    if (!covers(c, V, P)) throw new Error(`cam cover ${JSON.stringify(k)} gave ${JSON.stringify(c)}, which shows a page edge`);
   }
-  if (Math.abs(kit.coverKey({ cx: 720, cy: 420, z: 1.34 }, V, P).z - 1920 * 1.06 / 1300) > 1e-9) throw new Error("coverKey must raise z to the least cover zoom");
-  const fine = { t: 2, cx: 900, cy: 600, z: 2.5, ry: -3 };
-  if (JSON.stringify(kit.coverKey(fine, V, P)) !== JSON.stringify(fine)) throw new Error("coverKey moved a key that already covers");
+  if (Math.abs(cover({ cx: 720, cy: 420, z: 1.34 }).z - 1920 * 1.06 / 1300) > 1e-9) throw new Error("cam cover must raise z to the least cover zoom");
+  const fine = { cx: 900, cy: 600, z: 2.5, rx: 0, ry: -3, rz: 0, ox: 0, oy: 0 };
+  if (JSON.stringify(cover(fine)) !== JSON.stringify(fine)) throw new Error("cam cover moved a key that already covers");
 }
 
 // Whip and slam (ticket #62): a wrong direction or a sizeless hero number fails at build time.
@@ -148,14 +180,19 @@ expectThrow(() => kit.morph(6, "#path", "#missing", 1), "no element #missing");
   expectThrow(() => kit.whip(1, "#missing", "in"), "no element #missing");
   expectThrow(() => kit.slam(1, "#hidden"), "has no size");
   expectThrow(() => kit.slam(1, "#missing"), "no element #missing");
-  // The slam scrim is 82% near-black, so the page shows through: text must hold 4.5:1 with a white page under it
-  // (the worst case for light text). The house figure colour passes, a mid grey fails, a see-through colour throws.
-  const scrim = "rgb(14, 13, 11)";
-  if (!(kit.onScrim("rgb(250, 247, 241)", scrim, 0.82) >= 4.5)) throw new Error("the figure colour fails on the slam scrim");
-  if (!(kit.onScrim("rgb(201, 193, 180)", scrim, 0.82) >= 4.5)) throw new Error("the sub-label colour fails on the slam scrim");
-  if (!(kit.onScrim("rgb(120, 120, 120)", scrim, 0.82) < 4.5)) throw new Error("a mid grey must fail on the slam scrim");
-  if (!(kit.onScrim("rgb(250, 250, 250)", scrim, 0.82) < kit.onScrim("rgb(250, 250, 250)", scrim, 1))) throw new Error("a see-through scrim must lower the contrast");
-  expectThrow(() => kit.onScrim("rgba(255, 255, 255, 0.8)", scrim, 0.82), "opaque");
+  // The slam scrim is near-black at SLAM_SCRIM, so the page shows through: text must hold 4.5:1 with a white page under
+  // it (the worst case for light text). The house figure and sub-label colours pass, a mid grey fails, a see-through colour throws.
+  const slamIn = (color) => {
+    const circle = {}, scrim = {}, ring = { querySelector: () => circle, previousElementSibling: scrim };
+    const hero = node("#hero", nodes["#root"], 400, 200);
+    Object.assign(hero, { color, parentElement: {}, querySelector: () => null, insertAdjacentHTML: () => { hero.previousElementSibling = ring; } });
+    globalThis.getComputedStyle = (n) => ({ display: "block", color: n.color, backgroundColor: "rgb(14, 13, 11)" });
+    kit.slam(1, "#hero");
+  };
+  slamIn("rgb(250, 247, 241)");
+  slamIn("rgb(201, 193, 180)");
+  expectThrow(() => slamIn("rgb(120, 120, 120)"), "under 4.5:1");
+  expectThrow(() => slamIn("rgba(255, 255, 255, 0.8)"), "opaque");
 }
 
 // Every plugin-backed helper fails loudly when its plugin is missing, like words() does, instead of a still frame.
@@ -170,6 +207,10 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
 {
   const s = kit.spring(14, 260, 1);
   if (Math.abs(s(0.216) - 1.22) > 0.01 || s(1) !== 1 || s(0) !== 0) throw new Error(`spring gave ${s(0)}, ${s(0.216)}, ${s(1)}`);
+  // Critically damped or overdamped (damping >= 2 * sqrt(stiffness)) has no overshoot and the closed form gives NaN: it throws.
+  expectThrow(() => kit.spring(2 * Math.sqrt(260), 260, 1), "damping under");
+  expectThrow(() => kit.spring(40, 260, 1), "damping under");
+  expectThrow(() => kit.spring(14, 0, 1), "above 0");
 }
 
 // Karaoke captions (ticket #66): unspoken words sit at the lightest mix of ink into the plate that still has 4.5:1

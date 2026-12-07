@@ -29,7 +29,7 @@
     .sl-sub { max-width: 1200px; margin-top: 20px; font: 400 44px/1.25 var(--font-body); text-wrap: balance; } /* colour: kit .sh-slam-sub */
     .sl[data-shape="tall"] .sl-num { font-size: 280px; }
     .sl[data-shape="tall"] .sl-sub { max-width: 824px; font-size: 34px; }
-    .sl[data-shape="feed"] .sl-slam { padding-bottom: 350px; } /* centre at 500px: the sub-label clears a two-line caption pill */
+    .sl[data-shape="feed"] .sl-slam { padding-bottom: 352px; } /* centre at 499px: the sub-label clears a two-line caption pill */
     .sl[data-shape="feed"] .sl-num { font-size: 260px; }
     .sl[data-shape="feed"] .sl-sub { max-width: 952px; font-size: 36px; }
   </style>
@@ -82,6 +82,8 @@
         kit.slam(IMPACT, "#sl-fig");
         kit.whip(END - 0.23, "#sl-scene", "out"); // FILL: delete when this is the last scene
         window.__timelines["slam"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
       });
     })();
   </script>

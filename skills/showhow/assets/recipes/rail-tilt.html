@@ -15,7 +15,7 @@
     /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
     .rt .sh-cam-page { width: 1440px; height: 1300px; }
     .rt .sh-cam-page > img { box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.25); }
-    .rt-rail { position: absolute; left: 96px; top: 170px; width: 508px; }
+    .rt-rail { position: absolute; left: 96px; top: 172px; width: 508px; }
     .rt-title {
       margin: 0 0 56px;
       font: 700 60px/1.05 var(--font-display);
@@ -104,6 +104,8 @@
         kit.rise(T_2 + 0.1, ["#rt-fig-2"]);
         kit.count(T_2 + 0.25, "#rt-num-2", FIG_2[0], FIG_2[1], 0.87, { decimals: FIG_2[2] });
         window.__timelines["rail-tilt"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
       });
     })();
   </script>

@@ -136,7 +136,7 @@ def hair(kind: str, f: dict, colour: str) -> str:
         curls = [(cx + r * c, cy + r * s) for c, s in ((-0.98, 0.0), (-0.85, -0.5), (-0.5, -0.86), (0.0, -1.0), (0.5, -0.86), (0.85, -0.5), (0.98, 0.0))]
         under = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(0.36 * r)}" {st(I, 2 * w)}/>' for x, y in curls)
         over = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(0.36 * r)}" {nf(colour)}/>' for x, y in curls)
-        fill_only = cap.replace(st(colour, w), nf(colour)).replace("<path", "<path", 1)
+        fill_only = cap.replace(st(colour, w), nf(colour))
         edge = f'<path d="M{n(cx + 0.84 * r)} {n(cy - 0.1 * r)} {fringe}" {ln(w)}/>'
         return f'<g id="hair">{under}{over}{fill_only}{edge}</g>'
     raise ValueError(kind)
@@ -164,7 +164,7 @@ def top(kind: str, f: dict) -> str:
     if kind == "cardigan":
         def side(sg):
             return poly([(cx + sg * sw, sy + 10 * k), (cx + sg * (sw - 10), sy - 2), (cx + sg * nr * 0.6, sy - 2),
-                         (cx + sg * 4, hy - 30 * k), (cx + sg * 4, hy), (cx + sg * hw, hy)], st(CLOTH["mustard"], w))
+                         (cx + sg * 4, hy - 30 * k), (cx + sg * 4, hy), (cx + sg * hw, hy)], st(TOPS["cardigan"][1], w))  # the fronts match the sleeves
         buttons = "".join(f'<circle cx="{n(cx - 10)}" cy="{n(sy + (hy - sy) * t)}" r="{n(w * 0.7)}" {nf(I)}/>' for t in (0.55, 0.72, 0.89))
         return torso(f, colour) + side(-1) + side(1) + buttons
     if kind == "hoodie":

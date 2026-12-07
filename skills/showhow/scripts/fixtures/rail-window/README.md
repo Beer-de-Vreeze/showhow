@@ -18,4 +18,5 @@ Expect, in every format:
 - The screen fills the frame and runs off its edges; no window, no frame around it.
 - The two-line caption pill floats over the screen, clear of the rail and the dimmed card.
 - The "Northwind" mark chip top left and the "Example data" chip top right.
-- Landscape: the rail on the right on the paper scrim. Feed and vertical: the rail across the top on the scrim, figures side by side, the card under it, above the caption pill.
+- Landscape: the rail on the right on the paper scrim.
+- Feed and vertical: the rail across the top on the scrim, figures side by side, the card under it, above the caption pill.

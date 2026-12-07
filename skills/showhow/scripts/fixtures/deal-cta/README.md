@@ -20,4 +20,6 @@ Expect, in every format:
 - 3s: the tiles flat in their slots with no overshoot, each a window with its benefit in a title bar: the orders chart, the Average delivery card, the Top regions table; the "Try Northwind free" capsule under them.
 - The "Northwind" mark chip top left and the "Example data" chip top right, clear of the tiles.
 - The capsule clearly apart from the two-line caption pill under it: about 100px of ground between them in every format.
-- Landscape: the big tile left, the small ones stacked right. Vertical: the big tile on top, the small ones side by side, the capsule under them. Feed: only tiles 1 and 2, side by side and large enough to read, the capsule under them.
+- Landscape: the big tile left, the small ones stacked right.
+- Vertical: the big tile on top, the small ones side by side, the capsule under them.
+- Feed: only tiles 1 and 2, side by side and large enough to read, the capsule under them.
