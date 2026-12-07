@@ -94,12 +94,14 @@
   position: absolute;
   z-index: 70;
   box-sizing: border-box;
-  background: color-mix(in srgb, var(--paper) 30%, #fff);
+  /* The text is the surface mixed toward black, so it holds 4.5:1 on every theme, a dark paper too (test_stage.py). */
+  --sh-chip-surface: color-mix(in srgb, var(--paper) 30%, #fff);
+  background: var(--sh-chip-surface);
   box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.3);
-  color: var(--muted);
+  color: color-mix(in srgb, var(--sh-chip-surface), #000 62%);
   font: 400 28px/1 var(--font-body);
 }
-.sh-chip-mark { padding: 14px 18px; border-radius: 14px; }
+.sh-chip-mark { padding: 16px 20px; border-radius: 14px; }
 .sh-chip-mark > img, .sh-chip-mark > svg { display: block; height: 32px; width: auto; }
 .sh-chip-example { padding: 12px 20px; border-radius: 999px; }
 /* Grain (kit.grain): <div class="sh-grain"><svg width="100%" height="100%"><filter id="..."><feTurbulence
@@ -115,7 +117,7 @@
 }
 .sh-grain > svg { display: block; }
 /* Slam (kit.slam): the kit adds the scrim and the ring under the hero number. The scrim overhangs the frame so the
-   shake never shows an edge. It is near-black, tinted from the ink; the kit takes it to 82%, so the page shows faintly. */
+   shake never shows an edge. It is near-black, tinted from the ink; the kit takes it to SLAM_SCRIM (showhow-kit.js), so the page shows faintly. */
 .sh-slam-scrim {
   position: absolute;
   inset: -40px;
