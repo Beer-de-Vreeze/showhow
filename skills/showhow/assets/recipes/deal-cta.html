@@ -2,8 +2,9 @@
      the benefits, dealt in one after another, then a capsule button with the call to action.
      One dominant tile and two smaller ones, each framing one page rect, with its benefit in the tile's title bar.
      The tiles settle with the expo-out entrance and never overshoot: the video's one visible spring belongs to the slam.
-     Landscape: the big tile left, the two small ones stacked right. Feed and vertical: the big tile on top, the two
-     small ones side by side under it, the capsule under them, all above the caption band.
+     Landscape: the big tile left, the two small ones stacked right. Vertical: the big tile on top, the two small ones
+     side by side under it. Feed: tiles 1 and 2 side by side, larger, and no tile 3 (three tiles are too small to read
+     there). The capsule sits under the tiles, a clear gap (about 100px) above the floating caption pill.
      Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with the Northwind demo screen.
      Video-level chrome (the mark chip, grain, captions) lives in index.html, not here. -->
 <template>
@@ -37,29 +38,29 @@
       opacity: 0;
     }
     /* Landscape: big tile left, two small tiles stacked right, the capsule centred under them. */
-    .dc[data-shape="wide"] #dc-tile-1 { left: 96px; top: 152px; width: 1040px; height: 536px; }
-    .dc[data-shape="wide"] #dc-tile-2 { left: 1168px; top: 152px; width: 656px; height: 252px; }
-    .dc[data-shape="wide"] #dc-tile-3 { left: 1168px; top: 436px; width: 656px; height: 252px; }
-    .dc[data-shape="wide"] .dc-cta { top: 720px; } /* ends at 816px, clear of a two-line caption pill (from 856px) */
+    .dc[data-shape="wide"] #dc-tile-1 { left: 96px; top: 152px; width: 1040px; height: 440px; }
+    .dc[data-shape="wide"] #dc-tile-2 { left: 1168px; top: 152px; width: 656px; height: 204px; }
+    .dc[data-shape="wide"] #dc-tile-3 { left: 1168px; top: 388px; width: 656px; height: 204px; }
+    .dc[data-shape="wide"] .dc-cta { top: 632px; } /* ends at 728px, 128px above a two-line caption pill (from 856px) */
     /* Feed 4:5 and vertical 9:16: under the chips (top 14%) and above a two-line caption pill (its bottom edge 35% up);
        the big tile on top, the small ones side by side, the capsule under them. */
     .dc:not([data-shape="wide"]) .dc-label { height: 56px; padding: 0 20px; font-size: 28px; }
     .dc:not([data-shape="wide"]) .sh-cam { top: 56px; }
     .dc:not([data-shape="wide"]) .dc-capsule { font-size: 40px; padding: 20px 48px; }
-    .dc[data-shape="tall"] #dc-tile-1 { left: 64px; top: 360px; width: 952px; height: 384px; }
-    .dc[data-shape="tall"] #dc-tile-2 { left: 64px; top: 776px; width: 460px; height: 184px; }
-    .dc[data-shape="tall"] #dc-tile-3 { left: 556px; top: 776px; width: 460px; height: 184px; }
-    .dc[data-shape="tall"] .dc-cta { top: 1000px; } /* ends at 1080px; the pill starts about 1128px */
-    .dc[data-shape="feed"] #dc-tile-1 { left: 64px; top: 256px; width: 952px; height: 212px; }
-    .dc[data-shape="feed"] #dc-tile-2 { left: 64px; top: 492px; width: 460px; height: 144px; }
-    .dc[data-shape="feed"] #dc-tile-3 { left: 556px; top: 492px; width: 460px; height: 144px; }
-    .dc[data-shape="feed"] .dc-cta { top: 660px; } /* ends at 728px; the pill starts about 758px */
+    .dc[data-shape="tall"] #dc-tile-1 { left: 64px; top: 352px; width: 952px; height: 328px; }
+    .dc[data-shape="tall"] #dc-tile-2 { left: 64px; top: 704px; width: 460px; height: 200px; }
+    .dc[data-shape="tall"] #dc-tile-3 { left: 556px; top: 704px; width: 460px; height: 200px; }
+    .dc[data-shape="tall"] .dc-cta { top: 948px; } /* ends at 1028px, 100px above the pill (from about 1128px) */
+    .dc[data-shape="feed"] #dc-tile-1 { left: 64px; top: 272px; width: 460px; height: 280px; }
+    .dc[data-shape="feed"] #dc-tile-2 { left: 556px; top: 272px; width: 460px; height: 280px; }
+    .dc[data-shape="feed"] #dc-tile-3 { display: none; } /* the script deals two tiles on feed */
+    .dc[data-shape="feed"] .dc-cta { top: 592px; } /* ends at 660px, about 100px above the pill (from about 758px) */
     .dc[data-shape="feed"] .dc-capsule { font-size: 32px; padding: 18px 44px; }
   </style>
   <!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the dc- ids when a video uses the recipe twice. -->
   <div id="root" data-composition-id="deal-cta" data-width="1920" data-height="1080">
     <div class="dc">
-      <!-- FILL: one benefit per tile, under 5 words; tile 1 is the big one, so give it the strongest benefit. -->
+      <!-- FILL: one benefit per tile, under 5 words; tile 1 is the big one, so give it the strongest benefit; feed shows tiles 1 and 2 only. -->
       <div id="dc-tile-1" class="dc-tile">
         <div id="dc-vp-1" class="sh-cam"><div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div></div><!-- FILL: the screenshot, in all three tiles -->
         <p class="dc-label">Every order in one place</p>
@@ -90,9 +91,11 @@
       Promise.all([document.fonts.ready, ...imgs.map((i) => i.decode())]).then(() => {
         const kit = showhowKit(tl, { root: ROOT });
         const [, , w, h] = kit.R(ROOT, 0), [, , pw, ph] = kit.R(root.querySelector(".sh-cam-page"), 0);
-        root.querySelector(".dc").dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        const shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        root.querySelector(".dc").dataset.shape = shape;
         kit.chip("#dc-example", "example");
-        FRAMES.forEach(([x, y, fw, fh], i) => {
+        // Feed has room for two readable tiles, not three: tile 3 is hidden there (CSS) and not dealt.
+        (shape === "feed" ? FRAMES.slice(0, 2) : FRAMES).forEach(([x, y, fw, fh], i) => {
           const n = i + 1, [, , vw, vh] = kit.R("#dc-vp-" + n, 0);
           // Fit the rect in this format's window, then creep in 6% over the scene so the held frame stays alive.
           // Never zoomed out past the page, and the centre clamped, so the window never looks past the page edge.

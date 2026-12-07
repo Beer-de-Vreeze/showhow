@@ -81,7 +81,7 @@
         const kit = showhowKit(tl, { root: ROOT });
         const [, , w, h] = kit.R(ROOT, 0), shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed", f = PORTRAIT[shape];
         root.querySelector(".ls").dataset.shape = shape;
-        kit.cam(0, "#ls-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS);
+        kit.cam(0, "#ls-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS, { cover: !!f }); // feed and vertical: the page always covers the frame
         kit.chip("#ls-example", "example");
         kit.rise(0.3, ["#ls-title", "#ls-line"]);
         window.__timelines["lean-scroll"] = tl; // FILL: the composition id

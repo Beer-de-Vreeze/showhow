@@ -198,7 +198,9 @@
     // into zoom (re-rasterised, so text stays sharp) plus translate and tilt about the point looked at.
     const CAM = ["cx", "cy", "z", "rx", "ry", "rz", "ox", "oy"];
     const pages = new Map();
-    function cam(t, viewport, keys) {
+    // cover: true moves each key only as far as needed so the page covers the whole viewport (zoom raised to the
+    // least that covers, the look point pulled in from the page edge), for full-bleed screens on feed and vertical.
+    function cam(t, viewport, keys, { cover = false } = {}) {
       const vp = el(viewport);
       const page = vp.querySelector(".sh-cam-page");
       if (!page) throw new Error(`showhowKit: cam ${viewport} has no .sh-cam-page inside`);
@@ -209,6 +211,7 @@
       });
       // Measured before the keys set --z (kit.css starts it at 1), so the sizes are page pixels.
       const [, , pw, ph] = R(page, 0), [, , vw, vh] = R(vp, 0);
+      if (cover) keys = keys.map((k) => coverKey(k, [vw, vh], [pw, ph]));
       keys.forEach((k, i) => {
         if (!(k.cx >= 0 && k.cx <= pw && k.cy >= 0 && k.cy <= ph)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} looks at ${k.cx},${k.cy}, outside the ${pw}x${ph} page`);
       });
@@ -222,6 +225,20 @@
         if (CAM.every((p) => (a[p] ?? 0) === (b[p] ?? 0))) return; // a hold
         tl.fromTo(vp, at(a), { ...at(b), duration: b.t - a.t, ease: ease.inOut, immediateRender: false }, t + a.t);
       });
+    }
+
+    // The key moved the least so a flat page covers the viewport: z at least the cover zoom, then (cx, cy) clamped so
+    // no page edge comes inside. The point looked at sits at the viewport centre plus (ox, oy).
+    // An overhang on every side absorbs tilt: 3% flat (rail-tilt feed showed a corner at ry -2) plus 0.6% per degree
+    // of the key's steepest angle, since a tilted page swings its far corners in.
+    // shortcut: the in-between frames of a segment are not checked (z and cx mix linearly, their product does not);
+    // raise the pad if a still shows a sliver of page edge.
+    function coverKey(k, [vw, vh], [pw, ph]) {
+      const pad = 0.03 + 0.006 * Math.max(...["rx", "ry", "rz"].map((a) => Math.abs(k[a] ?? 0)));
+      const mx = vw * pad, my = vh * pad, ox = k.ox ?? 0, oy = k.oy ?? 0;
+      const z = Math.max(k.z, (vw + 2 * mx) / pw, (vh + 2 * my) / ph);
+      const clamp = (c, lo, hi) => Math.min(Math.max(c, lo), hi);
+      return { ...k, z, cx: clamp(k.cx, (vw / 2 + ox + mx) / z, pw - (vw / 2 - ox + mx) / z), cy: clamp(k.cy, (vh / 2 + oy + my) / z, ph - (vh / 2 - oy + my) / z) };
     }
 
     // Spotlight: everything outside rect ([x, y, w, h] in page pixels) darkens, holds for d and lifts.
@@ -271,15 +288,24 @@
     }
 
     // Slam: the hero number drops from 2.6x to 0.96x in 0.23s and lands at t (put t on its spoken word), then springs
-    // to rest; a near-black scrim drops with it and stays, an accent ring pulses out from the number and the frame
-    // shakes for 5 frames. The video's one visible spring. el sits in a full-frame layer that starts at the root's
-    // top left; the kit adds the scrim and the ring to that layer, under el. Hide el in CSS (opacity 0).
+    // to rest; a near-black scrim drops with it to 82% and stays, so the dimmed page shows faintly through, an accent
+    // ring pulses out from the number and the frame shakes for 5 frames. The video's one visible spring. el sits in a
+    // full-frame layer that starts at the root's top left; the kit adds the scrim and the ring to that layer, under el.
+    // Hide el in CSS (opacity 0). An optional sub-label inside el takes class sh-slam-sub. el's colour and the
+    // sub-label's must hold 4.5:1 over the scrim with a white or a black page under it, or slam throws.
+    const SLAM_SCRIM = 0.82;
     function slam(t, sel) {
       const [x, y, w, h] = R(sel, 0), e = el(sel), layer = e.parentElement, [, , fw, fh] = R(o.root, 0);
       if (!(t >= 0.25)) throw new Error(`showhowKit: slam ${sel} at ${t}s; the drop starts 0.23s before the impact, so t must be 0.25 or later`);
-      e.insertAdjacentHTML("beforebegin", `<div class="sh-slam-scrim" data-layout-ignore></div><svg class="sh-slam-ring" data-layout-ignore><circle cx="${x + w / 2}" cy="${y + h / 2}" r="80" /></svg>`);
+      const sub = e.querySelector(".sh-slam-sub"), [rx, ry, rw, rh] = sub ? R(sub.previousElementSibling || e, 0) : [x, y, w, h];
+      e.insertAdjacentHTML("beforebegin", `<div class="sh-slam-scrim" data-layout-ignore></div><svg class="sh-slam-ring" data-layout-ignore><circle cx="${rx + rw / 2}" cy="${ry + rh / 2}" r="80" /></svg>`);
       const ring = e.previousElementSibling, scrim = ring.previousElementSibling, t0 = t - 0.23;
-      tl.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.23, ease: ease.in, immediateRender: false }, t0);
+      const under = getComputedStyle(scrim).backgroundColor;
+      for (const n of sub ? [e, sub] : [e]) {
+        const c = getComputedStyle(n).color, r = onScrim(c, under, SLAM_SCRIM);
+        if (!(r >= 4.5)) throw new Error(`showhowKit: slam ${sel}: text ${c} is ${r.toFixed(2)}:1 over the scrim, under 4.5:1`);
+      }
+      tl.fromTo(scrim, { opacity: 0 }, { opacity: SLAM_SCRIM, duration: 0.23, ease: ease.in, immediateRender: false }, t0);
       tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 1 / 30, ease: "none", immediateRender: false }, t0);
       tl.fromTo(e, { scale: 2.6 }, { scale: 0.96, duration: 0.23, ease: ease.in, immediateRender: false }, t0);
       tl.fromTo(e, { scale: 0.96 }, { scale: 1, duration: 1, ease: spring(14, 260, 1), immediateRender: false }, t);
@@ -348,14 +374,9 @@
     // The lightest mix of ink into the plate whose text still has 4.5:1 on the plate (WCAG, design-floor.md), as rgb().
     // Takes computed colours: rgb()/rgba() or color(srgb ...). Throws when the ink itself fails, or the plate is see-through.
     function grey(ink, plate) {
-      const rgb = (c) => {
-        const n = c.match(/[\d.]+/g).map(Number), f = c.startsWith("color(") ? 255 : 1;
-        return [n.slice(0, 3).map((v) => v * f), n[3] ?? 1];
-      };
       const [i, ia] = rgb(ink), [p, pa] = rgb(plate);
       if (ia < 1 || pa < 1) throw new Error(`showhowKit: karaoke needs an opaque plate and ink, got ${plate} and ${ink}`);
-      const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, k) => s + v * [0.2126, 0.7152, 0.0722][k], 0);
-      const ratio = (a) => { const [x, y] = [lum(a), lum(p)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const ratio = (a) => contrast(a, p);
       if (!(ratio(i) >= 4.5)) throw new Error(`showhowKit: karaoke ink ${ink} is ${ratio(i).toFixed(2)}:1 on its plate ${plate}, under 4.5:1`);
       for (let k = 0; k <= 100; k++) {
         const m = p.map((v, j) => Math.round(v + ((i[j] - v) * k) / 100));
@@ -363,6 +384,23 @@
       }
     }
 
-    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, karaoke, grey, spring, bez, ease };
+    // The worst contrast of opaque text over a scrim of colour `scrim` at `alpha`, with a white or a black page under it.
+    function onScrim(text, scrim, alpha) {
+      const [t, ta] = rgb(text), [s] = rgb(scrim);
+      if (ta < 1) throw new Error(`showhowKit: text over a scrim needs an opaque colour, got ${text}`);
+      return Math.min(...[0, 255].map((page) => contrast(t, s.map((v) => v * alpha + page * (1 - alpha)))));
+    }
+    // Computed colours, rgb()/rgba() or color(srgb ...), as [[r, g, b], alpha]; WCAG contrast of two [r, g, b].
+    function rgb(c) {
+      const n = c.match(/[\d.]+/g).map(Number), f = c.startsWith("color(") ? 255 : 1;
+      return [n.slice(0, 3).map((v) => v * f), n[3] ?? 1];
+    }
+    function contrast(a, b) {
+      const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, k) => s + v * [0.2126, 0.7152, 0.0722][k], 0);
+      const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    }
+
+    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, coverKey, dim, chip, grain, whip, slam, karaoke, grey, onScrim, spring, bez, ease };
   };
 })();

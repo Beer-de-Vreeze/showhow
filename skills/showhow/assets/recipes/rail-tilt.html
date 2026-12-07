@@ -94,7 +94,7 @@
         const kit = showhowKit(tl, { root: ROOT });
         const [, , w, h] = kit.R(ROOT, 0), shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed", f = PORTRAIT[shape];
         root.querySelector(".rt").dataset.shape = shape;
-        kit.cam(0, "#rt-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS);
+        kit.cam(0, "#rt-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS, { cover: !!f }); // feed and vertical: the page always covers the frame
         kit.chip("#rt-example", "example");
         kit.rise(0.3, ["#rt-title"]);
         kit.dim(READ, "#rt-vp", DIM_1, KEYS[2].t - READ - 0.3);
