@@ -10,8 +10,8 @@ G-end:   the video ends no more than 1.4s after the last caption (needs --srt); 
          credits.txt sits next to the srt, because the outro credit line needs 2.5s with no caption
          over it. Under 0.5s is a note: the result may cut off before the viewer has read it.
 
-G-still: no run longer than 3s where the picture above the caption band changes by less than 0.015% mean luma
-         from one frame to the next (a dead stretch: nothing moves, not even grain). The caption band is cropped off
+G-still: no run longer than 3s where the picture above the caption band barely changes (a dead stretch:
+         nothing moves; film grain does not count as moving). The caption band is cropped off
          first (it keeps the top 78% of a landscape frame, the top 55% of a portrait one). Exempt: everything after the
          last caption (needs --srt) and scenes the plan marks `Hold: yes` (needs --plan). Tuned on two local reference
          promos, see STILL_CHANGE.
@@ -43,12 +43,19 @@ END_TAIL_MAX_CREDITS = 3.5  # 2.5s credit line + the outro's entrance + a short 
 END_TAIL_MIN = 0.5
 CAPTION_LINE_MAX = 37  # characters, BBC subtitle guidelines
 CAPTION_SECONDS_PER_WORD = 0.3
-# G-still. STILL_CHANGE is the mean luma change per frame, in percent of full scale. Measured on the two reference
-# promos (landscape, caption band cropped): the dead stretches of the HyperFrames original read 0.00-0.01, every
-# stretch of the Remotion reference (film grain, slow drift) reads 0.02 or more, so 0.5% would fail both and
-# 0.015 separates them. shortcut: a video with no grain and a frozen screen reads dead even if a cursor blinks;
-# upgrade to a region-based measure if that bites.
-STILL_CHANGE = 0.015
+# G-still. A frame is compared with the one STILL_LAG frames earlier (so slow drift adds up), after both are averaged
+# down to STILL_SIZE (so film grain averages out) and with differences under STILL_DEADBAND gray levels ignored (so
+# what grain is left, and encoder noise, read as zero). STILL_CHANGE is the mean remaining change, in percent of full
+# scale. Measured on the two local reference promos (landscape, caption band cropped): the HyperFrames original's dead
+# stretches read 0.000-0.001, a frozen frame under strong synthetic grain reads 0.008-0.010, the Remotion reference's
+# quiet stretches read 0.02 or more
+# (the end card, partly exempt) (its median is 0.23). The 0.5% of the spec would fail the Remotion reference too.
+# shortcut: a flicker larger than the deadband (a blinking cursor, a spinner) counts as motion; upgrade to a
+# region-based measure if a real render shows it.
+STILL_CHANGE = 0.016  # between the grain reading (0.013 at most) and the Remotion reference's quietest (0.02)
+STILL_LAG = 15  # frames
+STILL_DEADBAND = 1  # gray levels (of 255), after averaging
+STILL_SIZE = (80, 45)
 STILL_MAX_RUN = 3.0  # seconds
 KEEP_ABOVE_CAPTIONS = {"landscape": 0.78, "portrait": 0.55}  # captions: bottom 70px landscape; ~59% down in vertical and feed
 
@@ -158,39 +165,40 @@ FPS = 30
 
 
 def still_runs(motion: list[tuple[float, float]], exempt: list[tuple[float, float]] = (), fps: int = FPS) -> list[tuple[float, float]]:
-    """motion: (time, % mean luma change from the previous frame). Returns (start, seconds) of runs under STILL_CHANGE
-    longer than STILL_MAX_RUN. A frame inside an exempt (start, end) window breaks the run, so a hold is never counted."""
+    """motion: (time, % change against the frame STILL_LAG frames earlier). Returns (start, seconds) of runs under
+    STILL_CHANGE longer than STILL_MAX_RUN. A reading under the threshold means the picture was still for the whole lag
+    before it, so a run lasts count + STILL_LAG frames. A frame inside an exempt (start, end) window breaks the run, so a
+    hold is never counted."""
     runs, start, count = [], None, 0
-    for t, change in motion[1:] + [(0.0, 99.0)]:  # the first frame has nothing before it; the sentinel closes a trailing run
+    for t, change in list(motion) + [(0.0, 99.0)]:  # the sentinel closes a trailing run
         if change < STILL_CHANGE and not any(a <= t < b for a, b in exempt):
             start, count = (t, 1) if start is None else (start, count + 1)
             continue
-        if start is not None and count / fps > STILL_MAX_RUN:
-            runs.append((start, count / fps))
+        if start is not None and (count + STILL_LAG) / fps > STILL_MAX_RUN:
+            runs.append((start - STILL_LAG / fps, (count + STILL_LAG) / fps))
         start = None
     return runs
 
 
 def measure_motion(video: Path) -> list[tuple[float, float]]:
-    """Per frame, the mean absolute luma difference from the previous frame, as a percent, above the caption band."""
+    """Per frame from the STILL_LAG-th on: how far the picture above the caption band moved against the frame STILL_LAG
+    frames earlier, in percent of full scale. Each frame is averaged down to 80 px wide first and differences inside
+    STILL_DEADBAND levels count as zero, so film grain and encoder noise read as nothing and slow drift still builds up."""
     width, height = frame_size(video)
     keep = KEEP_ABOVE_CAPTIONS["landscape" if width >= height else "portrait"]
-    # tblend keeps the previous frame, so each output frame is |this - previous|; signalstats reads its mean.
-    vf = (f"crop=iw:trunc(ih*{keep}/2)*2:0:0,scale=320:-2,format=gray,tblend=all_mode=difference,"
-          "signalstats,metadata=mode=print:file=-")
-    result = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", vf, "-f", "null", "-"],
-                            capture_output=True, encoding="utf-8", errors="replace", check=False)
+    w, h = STILL_SIZE
+    vf = f"crop=iw:trunc(ih*{keep}/2)*2:0:0,scale={w}:{h}:flags=area,format=gray"
+    result = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", vf, "-f", "rawvideo", "-"],
+                            capture_output=True, check=False)
     if result.returncode != 0:
-        raise SystemExit(f"ffmpeg failed on {video}: {(result.stderr or '').strip()[-500:]}")
-    motion, t = [], 0.0
-    for line in (result.stdout or "").splitlines():
-        if line.startswith("frame:"):
-            t = float(line.rsplit("pts_time:", 1)[1])
-        elif line.startswith("lavfi.signalstats.YAVG="):
-            motion.append((t, float(line.split("=")[1]) / 255 * 100))
-    if not motion:
+        raise SystemExit(f"ffmpeg failed on {video}: {result.stderr.decode('utf-8', 'replace').strip()[-500:]}")
+    size = w * h
+    frames = [result.stdout[i:i + size] for i in range(0, len(result.stdout) - size + 1, size)]
+    if not frames:
         raise SystemExit(f"no frames measured in {video}")
-    return motion
+    # Pure Python, about 3600 values per frame: a minute of 30fps video takes a few seconds.
+    return [(i / FPS, sum(max(0, abs(a - b) - STILL_DEADBAND) for a, b in zip(frames[i], frames[i - STILL_LAG])) / size / 255 * 100)
+            for i in range(STILL_LAG, len(frames))]
 
 
 def frames_problem(count: int, duration: float, fps: int = FPS) -> str:

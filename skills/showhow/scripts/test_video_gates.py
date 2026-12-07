@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from video_gates import blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs
+from video_gates import blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
 
 HERE = Path(__file__).parent
 
@@ -38,12 +38,12 @@ def units() -> None:
 
 
 def still_units() -> None:
-    f = 1 / 30
+    f, lag = 1 / 30, STILL_LAG
     moving, dead = 5.0, 0.0
-    # 3.0s of dead frames passes, a few frames more fails.
-    assert still_runs([(i * f, dead if 10 <= i < 100 else moving) for i in range(200)]) == []
-    (start, length), = still_runs([(i * f, dead if 10 <= i < 102 else moving) for i in range(200)])
-    assert abs(start - 10 * f) < 1e-9 and abs(length - 92 * f) < 1e-9
+    # A dead reading means the picture was still for the whole lag before it: count + lag frames. 3.0s passes, a few more fail.
+    assert still_runs([(i * f, dead if 10 <= i < 10 + 90 - lag else moving) for i in range(200)]) == []
+    (start, length), = still_runs([(i * f, dead if 10 <= i < 10 + 92 - lag else moving) for i in range(200)])
+    assert abs(start - (10 - lag) * f) < 1e-9 and abs(length - 92 * f) < 1e-9
     # An exempt window (a marked hold, the end hold) breaks the run so it is never counted.
     long = [(i * f, dead if i >= 10 else moving) for i in range(300)]
     assert len(still_runs(long)) == 1
@@ -88,6 +88,9 @@ def still_end_to_end(d: str) -> None:
     srt.write_text("1\n00:00:00,000 --> 00:00:06,000\nHello\n", encoding="utf-8")
     cli = gates(dead, srt)
     assert cli.returncode == 1 and "G-still FAIL" in cli.stdout and "add motion or cut" in cli.stdout, cli.stdout
+    # The same frozen picture under strong animated noise (fake film grain, a new pattern every frame) is still dead.
+    grain = make("grain.mp4", "testsrc2=s=1920x1080:r=30:d=1,loop=loop=-1:size=1,trim=duration=6,noise=alls=12:allf=t,setpts=N/30/TB[v]")
+    assert "G-still FAIL" in gates(grain, srt).stdout
     # Moving all the way through: passes.
     assert "G-still PASS" in gates(make("busy.mp4", "testsrc2=s=320x180:r=30:d=6[v]"), srt).stdout
     # 1s of motion then a 4s held frame: dead on its own, exempt once the last caption ends where the hold starts.
