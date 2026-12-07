@@ -53,8 +53,8 @@ The same layout is used for a scene in every format, recomposed for 16:9, 4:5 an
 | L6 Kinetic type | Type only, word by word, no screen | hook, a one-line claim | |
 | L7 Before and after | Two states with a wipe between them; the figure counts from one to the other | change, adoption, update | |
 | L8 Zoomed detail | A 2x crop of the region that matters, pushed in with the rest dimmed, a rail with the figures | benefit with two figures | `rail-window` |
-| L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA | |
-| L10 Logo sting | The logo builds on the final hit, then holds | end card | |
+| L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA | `deal-cta` |
+| L10 Logo sting | The logo builds on the final hit, then holds | end card | `logo-wipe` |
 | L11 Pull-back | Start on a detail, pull back to the whole screen | benefit, reveal | |
 | L12 Overwhelm | Many small fragments around the hook, then one clean answer | hook (alternative) | |
 
