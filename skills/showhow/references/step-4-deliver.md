@@ -191,18 +191,21 @@ With `--no-captions`, still write `captions.srt` (it only skips the burned-in ve
 Measure every mp4 the wrapper wrote, one run per file (from `<output-dir>`):
 
 ```bash
-uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --srt captions.srt
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --srt captions.srt --plan showhow-plan.md
 ```
 
 - **G-blank:** no run of more than 3 blank frames (one flat colour: an empty ground between scenes, a black or white flash).
   A dip through the background lasts 3 frames at most; a longer empty gap reads as a broken video.
   A designed cut to black at the very end may run 15 frames.
+- **G-still:** no stretch where the picture above the caption band stops changing for more than 3s (a dead stretch; film grain and a slow camera drift count as change).
+  The end hold after the last caption is exempt, and so is a scene whose plan block says `Hold: yes`; the gate reads the plan for that.
+  A FAIL names the times: add motion (a camera drift, a count-up, a reveal) or cut the stretch, and mark a deliberate hold in the plan.
 - **G-captions:** every cue in `captions.srt` keeps the "Captions match the voice" law in SKILL.md (line length, line count, reading time); the gate reads the frame size from the mp4 for the vertical line count.
 - **G-end:** the video ends at most 1.4s after the last caption, or 3.5s when `credits.txt` exists (the outro credit line needs 2.5s).
   Under 0.5s is a note: the result may be cut off.
 
-A FAIL is fixed and re-rendered, never argued; quote both lines in the delivery report.
-Adapted from motionmaxxing's G2 and G3 (Apache-2.0); mid-video holds aren't gated, because showhow holds results on purpose.
+A FAIL is fixed and re-rendered, never argued; quote every gate line in the delivery report.
+Adapted from motionmaxxing's G2 and G3 (Apache-2.0); a mid-video hold is gated by G-still only past the limit, unless the plan marks it.
 
 **Per language.** With `--lang`, write `captions.<lang>.srt` for every non-source language (the wrapper reads it next to `showhow-plan.<lang>.md`), and translate `chapters.txt`, `showhow.md` and `share-copy.md` into `chapters.<lang>.txt`, `showhow.<lang>.md` and `share-copy.<lang>.md` from that language's plan; keep product names and UI labels as the plan's localized labels.
 

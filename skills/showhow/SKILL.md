@@ -195,7 +195,7 @@ Keep creation and rendering local; publishing or uploading needs a separate expl
 Deliver by `references/step-4-deliver.md`: the poster (the wrapper writes it), `captions.srt`, `chapters.txt`, the gates, `showhow.md`, `credits.txt`, `share-copy.md` and the report to the user.
 
 - **Gates:** run both on every mp4 the wrapper wrote; fix any FAIL and re-render, never argue it, and quote every line in the report:
-  `uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --srt captions.srt` (G-blank, G-captions, G-end) and
+  `uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --srt captions.srt --plan showhow-plan.md` (G-blank, G-still, G-captions, G-end) and
   `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md --chapters chapters.txt --video <mp4>` (P-render).
 - **Offer a brand kit.**
   A howto or update run on a repo, with no `--brand` kit in play and no kit of that name in `~/.showhow/brands/`, ends by offering once to save the theme it read as a kit (`references/brand-kits.md`); one question, and a no is final for that run.
