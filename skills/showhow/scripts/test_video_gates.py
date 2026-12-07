@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from video_gates import blank_runs, caption_problems, frames_problem, last_caption_end, measure
+from video_gates import blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
 
 HERE = Path(__file__).parent
 
@@ -37,6 +37,19 @@ def units() -> None:
             raise AssertionError("expected SystemExit for an srt without cues")
 
 
+def still_units() -> None:
+    f, lag = 1 / 30, STILL_LAG
+    moving, dead = 5.0, 0.0
+    # A dead reading means the picture was still for the whole lag before it: count + lag frames. 3.0s passes, a few more fail.
+    assert still_runs([(i * f, dead if 10 <= i < 10 + 90 - lag else moving) for i in range(200)]) == []
+    (start, length), = still_runs([(i * f, dead if 10 <= i < 10 + 92 - lag else moving) for i in range(200)])
+    assert abs(start - (10 - lag) * f) < 1e-9 and abs(length - 92 * f) < 1e-9
+    # An exempt window (a marked hold, the end hold) breaks the run so it is never counted.
+    long = [(i * f, dead if i >= 10 else moving) for i in range(300)]
+    assert len(still_runs(long)) == 1
+    assert still_runs(long, [(10 * f, float("inf"))]) == []
+
+
 def cue(text: str, end: str = "00:00:04,000") -> str:
     return f"1\n00:00:00,000 --> {end}\n{text}\n"
 
@@ -58,6 +71,42 @@ def caption_units() -> None:
     broken = "1\n00:00:01 --> 00:00:02\nhello\n\n" + cue("x" * 38)
     problems = caption_problems(broken, False)
     assert any("timing" in p and "00:00:01 --> 00:00:02" in p for p in problems) and any("38 characters" in p for p in problems), problems
+
+
+def still_end_to_end(d: str) -> None:
+    out = Path(d)
+    srt = out / "captions.srt"
+
+    def make(name: str, graph: str) -> Path:
+        path = out / name
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-filter_complex", graph, "-map", "[v]",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)], check=True)
+        return path
+
+    # 6s with a frozen picture above a moving caption band: the band must not count as motion.
+    dead = make("dead.mp4", "color=c=0x336699:s=320x180:r=30:d=6[a];testsrc2=s=320x40:r=30:d=6[b];[a][b]overlay=0:140[v]")
+    srt.write_text("1\n00:00:00,000 --> 00:00:06,000\nHello\n", encoding="utf-8")
+    cli = gates(dead, srt)
+    assert cli.returncode == 1 and "G-still FAIL" in cli.stdout and "add motion or cut" in cli.stdout, cli.stdout
+    # The same frozen picture under strong animated noise (fake film grain, a new pattern every frame) is still dead.
+    grain = make("grain.mp4", "testsrc2=s=1920x1080:r=30:d=1,loop=loop=-1:size=1,trim=duration=6,noise=alls=12:allf=t,setpts=N/30/TB[v]")
+    assert "G-still FAIL" in gates(grain, srt).stdout
+    # Moving all the way through: passes.
+    assert "G-still PASS" in gates(make("busy.mp4", "testsrc2=s=320x180:r=30:d=6[v]"), srt).stdout
+    # 1s of motion then a 4s held frame: dead on its own, exempt once the last caption ends where the hold starts.
+    held = make("held.mp4", "testsrc2=s=320x180:r=30:d=1,tpad=stop_mode=clone:stop_duration=4[v]")
+    assert len(still_runs(measure_motion(held))) == 1
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n", encoding="utf-8")
+    assert "G-still PASS" in gates(held, srt).stdout
+    # A scene the plan marks `Hold: yes` is exempt; the same scene unmarked is not.
+    plan = out / "showhow-plan.md"
+    text = ("## Mode\nhowto\n\n## Source\ncodebase\n\n## Format: landscape - 1920x1080\n\n"
+            "### Scene 1 - Move - 1s\nNarration: a\n\n### Scene 2 - Rest - 4s\nNarration: b\n{hold}")
+    srt.write_text("1\n00:00:00,000 --> 00:00:05,000\nHello\n", encoding="utf-8")
+    plan.write_text(text.format(hold=""), encoding="utf-8")
+    assert "G-still FAIL" in gates(held, srt, "--plan", str(plan)).stdout
+    plan.write_text(text.format(hold="Hold: yes\n"), encoding="utf-8")
+    assert "G-still PASS" in gates(held, srt, "--plan", str(plan)).stdout
 
 
 def gates(video: Path, srt: Path, *extra: str) -> subprocess.CompletedProcess:
@@ -107,11 +156,13 @@ def end_to_end() -> None:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=180x320:r=30:d=5.3",
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(portrait)], check=True)
         assert "G-captions PASS" in gates(portrait, srt).stdout
+        still_end_to_end(d)
 
 
 if __name__ == "__main__":
     units()
     caption_units()
+    still_units()
     end_to_end()
     # G-frames: duration x 30fps within one frame; a dropped run fails
     assert frames_problem(750, 25.0) == "" and frames_problem(751, 25.0) == ""
