@@ -48,11 +48,11 @@ The same layout is used for a scene in every format, recomposed for 16:9, 4:5 an
 | L1 Full-bleed | The real screen fills the frame, a headline floats over a calm area | benefit | |
 | L2 Split | Screen on one side, headline and figure on the other | benefit, proof | |
 | L3 Big number | The figure fills the frame; a small real crop proves it | benefit with one number, proof | |
-| L4 Device hero | The real screen in a browser frame, tilted in 3D, settling flat; product name large behind it | promise | |
+| L4 Device hero | The real screen in a browser frame, tilted in 3D, settling flat; product name large behind it | promise | `lean-scroll` |
 | L5 Fan of cards | Several real screens fanning in as cards | promise, recap | |
 | L6 Kinetic type | Type only, word by word, no screen | hook, a one-line claim | |
 | L7 Before and after | Two states with a wipe between them; the figure counts from one to the other | change, adoption, update | |
-| L8 Zoomed detail | A 2x crop of the region that matters, pushed in with the rest dimmed, a rail with the figures | benefit with two figures | `rail-window` |
+| L8 Zoomed detail | A 2x crop of the region that matters, pushed in with the rest dimmed, a rail with the figures | benefit with two figures | `rail-window`; `rail-tilt` mirrors it with a tilted page, for the next benefit scene |
 | L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA | |
 | L10 Logo sting | The logo builds on the final hit, then holds | end card | |
 | L11 Pull-back | Start on a detail, pull back to the whole screen | benefit, reveal | |
@@ -74,4 +74,5 @@ Every recipe lives in `assets/recipes/` and is staged into `composition/assets/r
 
 Camera keys and dim rects are in page pixels: the screenshot's CSS px, the width it is shown at (a 2x screenshot of a 1440 px page is 1440 wide).
 Measure them on the screenshot; the kit throws when a key looks outside the page or a rect falls off it.
+A recipe that tilts the page (`rail-tilt`, `lean-scroll`) has a `READ` time, when the voice reads the page: keep every angle (rx, ry, rz) under 4 degrees from `READ` on; `scripts/test_recipes.py` checks the keys.
 Each recipe has a fixture of the same name in `scripts/fixtures/`, checked in landscape, feed and vertical (its README has the command); a new recipe gets one too, on the Northwind screen.
