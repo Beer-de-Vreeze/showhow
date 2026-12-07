@@ -26,6 +26,9 @@ THRESHOLDS = {
     "music level": (r"0\.035", None, None),
     "duck level": (r"\b20 ?dB\b", "audio_common.py", "DUCK_DB = 20"),  # audio.md names DUCK_DB; suno_music.py imports it
     "bed extra": (r"(plus|\+) ?2 ?s\b", "audio_common.py", "BED_EXTRA = 2"),  # the Suno length and the ElevenLabs bed
+    "page tilt": (r"(?<![\d-])24 ?degrees", "test_recipes.py", "TILT = 24"),  # the tilt rule in promo.md
+    "flat by the read": (r"under 4 degrees", "test_recipes.py", "FLAT = 4"),
+    "karaoke span": (r"first 70 ?%", "../assets/kit/showhow-kit.js", "KARAOKE_SPAN = 0.7"),  # step-3-compose.md, "Caption style"
 }
 
 

@@ -1,9 +1,10 @@
 """Self-check for the layout recipes' camera keys (assets/recipes/*.html). Run:
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/test_recipes.py
 
-A tilted page is read only once it is nearly flat: from a recipe's READ time on, every camera angle (rx, ry, rz)
-is under 4 degrees (promo rule, spec #59). Checked on the keys, not on a still: the camera mixes each angle linearly
-between two keys, so a segment never leaves the range of its two keys, and the keys are what the agent fills.
+A page tilts at most TILT degrees, and is read only once it is nearly flat: from a recipe's READ time on, every
+camera angle (rx, ry, rz) is under FLAT degrees (the tilt rule in references/promo.md). Checked on the keys, not
+on a still: the camera mixes each angle linearly between two keys, so a segment never leaves the range of its two
+keys, and the keys are what the agent fills.
 """
 
 import json
@@ -11,7 +12,8 @@ import re
 from pathlib import Path
 
 RECIPES = Path(__file__).resolve().parent.parent / "assets" / "recipes"
-FLAT = 4  # degrees
+FLAT = 4  # degrees, from READ on
+TILT = 24  # degrees, the most any key may tilt
 
 
 def keys(html: str) -> list[dict]:
@@ -45,6 +47,8 @@ def main() -> None:
         if not any(k.get(a, 0) for k in ks for a in ("rx", "ry", "rz")):
             continue
         tilted.append(path.stem)
+        steep = max(abs(k.get(a, 0)) for k in ks for a in ("rx", "ry", "rz"))
+        assert steep <= TILT, f"{path.name}: a key tilts {steep} degrees; tilt at most {TILT}"
         m = re.search(r"const READ = ([\d.]+);", html)
         assert m, f"{path.name} tilts the page, so it needs const READ = <seconds>; the time the voice reads the page"
         worst = tilt_after(ks, float(m.group(1)))

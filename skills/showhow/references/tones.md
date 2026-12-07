@@ -136,7 +136,7 @@ Fast and loud in the frame, calm on the screen that teaches.
 Cut on the beat (beat-lock rule: `audio.md`, "Beat and cue sources"); use fast cuts for lists and one long hold for the line that matters.
 
 **Frame:** Kinetic type, beat-locked reveals and bigger SFX.
-At most one tilted or device-framed hero scene.
+At most one tilted or device-framed hero scene; a page-camera tilt that settles flat before the read (promo.md, "Motion and layout") is not one.
 Benefit and step demos stay flat and legible on the real UI.
 
 **Voice:** Plain and specific, in the mode's own voice.
