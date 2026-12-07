@@ -100,3 +100,23 @@
   pointer-events: none;
 }
 .sh-grain > svg { display: block; }
+/* Slam (kit.slam): the kit adds the scrim and the ring under the hero number. The scrim overhangs the frame so the
+   shake never shows an edge. It is solid near-black, tinted from the ink: a see-through scrim showed the zoomed
+   screen's card edges a few levels different after an out-of-order seek. */
+.sh-slam-scrim {
+  position: absolute;
+  inset: -40px;
+  background: color-mix(in srgb, var(--ink) 40%, #000);
+  opacity: 0;
+  pointer-events: none;
+}
+.sh-slam-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+}
+.sh-slam-ring > circle { fill: none; stroke: color-mix(in srgb, var(--accent) 70%, var(--paper)); } /* lifted to read on the scrim */
