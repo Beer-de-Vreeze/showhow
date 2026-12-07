@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from check_fixture import changed_pixels, snapshot_pair
+from check_fixture import caption_contrast, changed_pixels, snapshot_pair
 
 
 def main() -> None:
@@ -55,6 +55,28 @@ def main() -> None:
             assert "same time" in str(e), e
         else:
             raise AssertionError("the first and last stills must be at the same time")
+
+        # --captions reads the caption band of a still taken mid-cue: the plate is its most common colour, the ink
+        # its darkest, the grey the most common colour between them. Anything above the band is ignored.
+        paper, ink, grey = (243, 236, 221), (35, 32, 27), (110, 105, 97)  # kit.grey for the house theme
+        c = Image.new("RGB", (100, 100), paper)
+        for x in range(10, 30):
+            for y in range(85, 95):
+                c.putpixel((x, y), ink)
+        for x in range(40, 70):
+            for y in range(85, 95):
+                c.putpixel((x, y), grey)
+        c.putpixel((50, 10), (0, 0, 0))  # a black pixel above the band is not the ink
+        c.save(d / "cap.png")
+        ink_r, grey_r = caption_contrast(d / "cap.png")
+        assert 13 < ink_r < 15 and 4.5 <= grey_r < 5, (ink_r, grey_r)
+        for x in range(40, 70):
+            for y in range(85, 95):
+                c.putpixel((x, y), (150, 146, 140))  # a 25% grey: under 4.5:1
+        c.save(d / "light.png")
+        assert caption_contrast(d / "light.png")[1] < 4.5
+        Image.new("RGB", (100, 100), paper).save(d / "none.png")  # the kit threw, so no caption was drawn
+        assert caption_contrast(d / "none.png") == (1.0, 1.0)
     print("ok")
 
 

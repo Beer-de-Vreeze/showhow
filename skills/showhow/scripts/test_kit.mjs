@@ -146,4 +146,25 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   if (Math.abs(s(0.216) - 1.22) > 0.01 || s(1) !== 1 || s(0) !== 0) throw new Error(`spring gave ${s(0)}, ${s(0.216)}, ${s(1)}`);
 }
 
+// Karaoke captions (ticket #66): unspoken words sit at the lightest mix of ink into the plate that still has 4.5:1
+// on it (design-floor.md); one step lighter fails. Black on white gives about #767676, roughly 54% ink.
+{
+  const lum = (c) => c.match(/\d+/g).slice(0, 3).map(Number).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const bw = kit.grey("rgb(0, 0, 0)", "rgb(255, 255, 255)");
+  if (bw !== "rgb(117, 117, 117)") throw new Error(`grey on white gave ${bw}`);
+  // The house theme: ink #23201B on a paper plate #F3ECDD, and a dark theme (light ink on a dark plate).
+  for (const [ink, plate] of [["rgb(35, 32, 27)", "rgb(243, 236, 221)"], ["rgb(240, 238, 230)", "rgb(20, 22, 30)"], ["color(srgb 0 0 0)", "color(srgb 1 1 1)"]]) {
+    const g = kit.grey(ink, plate);
+    const rgb = (c) => (c.startsWith("color(") ? `rgb(${c.match(/[\d.]+/g).map((v) => Math.round(v * 255)).join(", ")})` : c);
+    if (!(ratio(g, rgb(plate)) >= 4.5)) throw new Error(`grey ${g} on ${plate} is ${ratio(g, rgb(plate)).toFixed(2)}:1, under 4.5`);
+    if (g === rgb(ink)) throw new Error(`grey on ${plate} is the ink itself; the unspoken words must read lighter`);
+  }
+  expectThrow(() => kit.grey("rgb(150, 150, 150)", "rgb(255, 255, 255)"), "4.5:1");
+  expectThrow(() => kit.grey("rgb(0, 0, 0)", "rgba(255, 255, 255, 0.5)"), "opaque");
+  expectThrow(() => kit.karaoke(0, "#missing", [{ start: 0.3, end: 2, text: "Hi" }]), "no element #missing");
+  expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 4, text: "One" }, { start: 3, end: 5, text: "Two" }]), "cue 2");
+  expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 2, text: "One" }]), "cue 1");
+}
+
 console.log("ok");
