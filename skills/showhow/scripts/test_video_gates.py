@@ -56,20 +56,18 @@ def cue(text: str, end: str = "00:00:04,000") -> str:
 
 def caption_units() -> None:
     # BBC limit of 37 characters per line: 37 passes, 38 fails.
-    assert caption_problems(cue("x" * 37), False) == []
-    assert any("38 characters" in p for p in caption_problems(cue("x" * 38), False))
-    # 3 lines fail in landscape, pass in a vertical video; 4 fail either way.
-    three = cue("one two\nthree four\nfive six")
-    assert any("3 lines" in p for p in caption_problems(three, False))
-    assert caption_problems(three, True) == []
-    assert caption_problems(cue("a\nb\nc\nd"), True) != []
+    assert caption_problems(cue("x" * 37)) == []
+    assert any("38 characters" in p for p in caption_problems(cue("x" * 38)))
+    # 2 lines pass; 3 fail in every format (a third line lifts the plate into the content on feed and vertical).
+    assert caption_problems(cue("one two\nthree four")) == []
+    assert any("3 lines (max 2)" in p for p in caption_problems(cue("one two\nthree four\nfive six")))
     # Worked example: 5 words need 5 x 0.3 = 1.5s, so 1.2s fails and 1.5s passes.
     five = "one two three four five"
-    assert any("1.2s" in p for p in caption_problems(cue(five, "00:00:01,200"), False))
-    assert caption_problems(cue(five, "00:00:01,500"), False) == []
+    assert any("1.2s" in p for p in caption_problems(cue(five, "00:00:01,200")))
+    assert caption_problems(cue(five, "00:00:01,500")) == []
     # A malformed timing line is a G-captions problem naming the cue, not a traceback; the next cue is still checked.
     broken = "1\n00:00:01 --> 00:00:02\nhello\n\n" + cue("x" * 38)
-    problems = caption_problems(broken, False)
+    problems = caption_problems(broken)
     assert any("timing" in p and "00:00:01 --> 00:00:02" in p for p in problems) and any("38 characters" in p for p in problems), problems
 
 
@@ -145,8 +143,7 @@ def end_to_end() -> None:
         srt.write_text("1\n00:00:00,000 --> 00:00:05,200\nHello\n", encoding="utf-8")
         assert "G-end PASS (note)" in gates(video, srt).stdout
 
-        # G-captions through the CLI: a 38-character line fails; 3 lines fail on this landscape video and pass on a
-        # portrait one, read from the mp4's own frame size.
+        # G-captions through the CLI: a 38-character line fails; 3 lines fail on a landscape and on a portrait video.
         srt.write_text(cue("x" * 38, "00:00:05,200"), encoding="utf-8")
         cli = gates(video, srt)
         assert cli.returncode == 1 and "G-captions FAIL" in cli.stdout, cli.stdout
@@ -155,7 +152,7 @@ def end_to_end() -> None:
         portrait = Path(d) / "p.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=180x320:r=30:d=5.3",
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(portrait)], check=True)
-        assert "G-captions PASS" in gates(portrait, srt).stdout
+        assert "G-captions FAIL" in gates(portrait, srt).stdout
         still_end_to_end(d)
 
 

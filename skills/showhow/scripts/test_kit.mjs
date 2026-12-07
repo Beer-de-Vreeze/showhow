@@ -124,12 +124,38 @@ expectThrow(() => kit.morph(6, "#path", "#missing", 1), "no element #missing");
   expectThrow(() => kit.chip("#a", "other"), "other");
 }
 
+// cam cover (portrait full bleed): a key that would show a page edge on a 1080x1920 frame is moved the least so the
+// 1440x1300 page covers it; a key that already covers is left alone.
+{
+  const edges = (k, [vw, vh], [pw, ph]) => {
+    const l = vw / 2 + (k.ox ?? 0) - k.cx * k.z, t = vh / 2 + (k.oy ?? 0) - k.cy * k.z;
+    return [l, t, l + pw * k.z - vw, t + ph * k.z - vh]; // left/top must be <= 0, right/bottom overhang >= 0
+  };
+  const covers = (k, v, p) => { const [l, t, r, b] = edges(k, v, p); return l <= 1e-9 && t <= 1e-9 && r >= -1e-9 && b >= -1e-9; };
+  const V = [1080, 1920], P = [1440, 1300];
+  for (const k of [{ cx: 720, cy: 420, z: 1.34 }, { cx: 975, cy: 1250, z: 2.6, oy: -160 }, { cx: 0, cy: 0, z: 0.5 }, { cx: 1440, cy: 1300, z: 1.8, ox: 40 }]) {
+    const c = kit.coverKey(k, V, P);
+    if (!covers(c, V, P)) throw new Error(`coverKey ${JSON.stringify(k)} gave ${JSON.stringify(c)}, which shows a page edge`);
+  }
+  if (Math.abs(kit.coverKey({ cx: 720, cy: 420, z: 1.34 }, V, P).z - 1920 * 1.06 / 1300) > 1e-9) throw new Error("coverKey must raise z to the least cover zoom");
+  const fine = { t: 2, cx: 900, cy: 600, z: 2.5, ry: -3 };
+  if (JSON.stringify(kit.coverKey(fine, V, P)) !== JSON.stringify(fine)) throw new Error("coverKey moved a key that already covers");
+}
+
 // Whip and slam (ticket #62): a wrong direction or a sizeless hero number fails at build time.
 {
   expectThrow(() => kit.whip(1, "#a", "sideways"), "sideways");
   expectThrow(() => kit.whip(1, "#missing", "in"), "no element #missing");
   expectThrow(() => kit.slam(1, "#hidden"), "has no size");
   expectThrow(() => kit.slam(1, "#missing"), "no element #missing");
+  // The slam scrim is 82% near-black, so the page shows through: text must hold 4.5:1 with a white page under it
+  // (the worst case for light text). The house figure colour passes, a mid grey fails, a see-through colour throws.
+  const scrim = "rgb(14, 13, 11)";
+  if (!(kit.onScrim("rgb(250, 247, 241)", scrim, 0.82) >= 4.5)) throw new Error("the figure colour fails on the slam scrim");
+  if (!(kit.onScrim("rgb(201, 193, 180)", scrim, 0.82) >= 4.5)) throw new Error("the sub-label colour fails on the slam scrim");
+  if (!(kit.onScrim("rgb(120, 120, 120)", scrim, 0.82) < 4.5)) throw new Error("a mid grey must fail on the slam scrim");
+  if (!(kit.onScrim("rgb(250, 250, 250)", scrim, 0.82) < kit.onScrim("rgb(250, 250, 250)", scrim, 1))) throw new Error("a see-through scrim must lower the contrast");
+  expectThrow(() => kit.onScrim("rgba(255, 255, 255, 0.8)", scrim, 0.82), "opaque");
 }
 
 // Every plugin-backed helper fails loudly when its plugin is missing, like words() does, instead of a still frame.
@@ -165,6 +191,7 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(() => kit.karaoke(0, "#missing", [{ start: 0.3, end: 2, text: "Hi" }]), "no element #missing");
   expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 4, text: "One" }, { start: 3, end: 5, text: "Two" }]), "cue 2");
   expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 2, text: "One" }]), "cue 1");
+  expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 4, text: "One\nTwo\nThree" }]), "3 lines");
 }
 
 console.log("ok");

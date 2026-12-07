@@ -200,7 +200,7 @@ uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --
 - **G-still:** no stretch where the picture above the caption band stops changing for more than 3s (a dead stretch; film grain and a slow camera drift count as change).
   The end hold after the last caption is exempt, and so is a scene whose plan block says `Hold: yes`; the gate reads the plan for that.
   A FAIL names the times: add motion (a camera drift, a count-up, a reveal) or cut the stretch, and mark a deliberate hold in the plan.
-- **G-captions:** every cue in `captions.srt` keeps the "Captions match the voice" law in SKILL.md (line length, line count, reading time); the gate reads the frame size from the mp4 for the vertical line count.
+- **G-captions:** every cue in `captions.srt` keeps the "Captions match the voice" law in SKILL.md (line length, line count, reading time).
 - **G-end:** the video ends at most 1.4s after the last caption, or 3.5s when `credits.txt` exists (the outro credit line needs 2.5s).
   Under 0.5s is a note: the result may be cut off.
 

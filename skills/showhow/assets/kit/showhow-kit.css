@@ -115,7 +115,7 @@
 }
 .sh-grain > svg { display: block; }
 /* Slam (kit.slam): the kit adds the scrim and the ring under the hero number. The scrim overhangs the frame so the
-   shake never shows an edge. It is solid near-black, tinted from the ink. */
+   shake never shows an edge. It is near-black, tinted from the ink; the kit takes it to 82%, so the page shows faintly. */
 .sh-slam-scrim {
   position: absolute;
   inset: -40px;
@@ -133,6 +133,8 @@
   pointer-events: none;
 }
 .sh-slam-ring > circle { fill: none; stroke: color-mix(in srgb, var(--accent) 70%, var(--paper)); } /* lifted to read on the scrim */
+/* The slam's optional sub-label: a quieter paper tone under the figure; the recipe sets its size. */
+.sh-slam-sub { color: color-mix(in srgb, var(--paper) 80%, var(--ink)); font-weight: 400; letter-spacing: 0; white-space: normal; }
 /* Karaoke captions (kit.karaoke): the cues share one grid cell, bottom-aligned and centred; the kit sets the layer's
    bottom, the tall class and --sh-kara-grey (the lightest grey with 4.5:1 on the plate), and tweens opacity and colour. */
 .sh-karaoke {

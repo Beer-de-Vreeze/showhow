@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # push only on main: a PR branch already runs through pull_request, so it would run twice.
   push:
+    branches: [main]
   pull_request:
 
 jobs:

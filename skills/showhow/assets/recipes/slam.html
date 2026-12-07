@@ -1,6 +1,6 @@
 <!-- Recipe slam (layout L3 Big number, references/motion-blocks.md): the page camera pushes in on the card that
-     proves the figure, the rest dimmed, then the figure slams full-frame on a near-black ground with the accent on
-     its unit. The one dark scene and the one visible spring of a video; the next scene returns to the brand ground.
+     proves the figure, the rest dimmed, then the figure slams full-frame on a near-black scrim with the accent on
+     its unit and a short sub-label under it; the dimmed page shows faintly through the scrim. The one dark scene and the one visible spring of a video; the next scene returns to the brand ground.
      The screen fills the frame in every format; on feed and vertical the camera's focus and the figure sit above the
      caption pill, which floats over the screen.
      Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with the Northwind demo screen.
@@ -15,21 +15,23 @@
     .sl .sh-cam-page { width: 1440px; height: 1300px; }
     /* The slam layer: full frame, the figure centred; padding-bottom lifts the centre onto the camera's focus on portrait. */
     .sl-slam { position: absolute; inset: 0; display: grid; place-items: center; }
-    .sl-fig {
-      opacity: 0;
-      color: color-mix(in srgb, var(--paper) 70%, #fff);
+    .sl-fig { opacity: 0; display: flex; flex-direction: column; align-items: center; text-align: center; color: color-mix(in srgb, var(--paper) 70%, #fff); }
+    .sl-num {
       font: 700 340px/1 var(--font-body);
       letter-spacing: -0.03em; /* -0.04em crowds the decimal point at this size */
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     /* The unit in the accent, lifted toward the paper so it holds 3:1 on the near-black ground. */
-    .sl-fig small { font-size: 0.45em; letter-spacing: -0.02em; color: color-mix(in srgb, var(--accent) 70%, var(--paper)); }
+    .sl-num small { font-size: 0.45em; letter-spacing: -0.02em; color: color-mix(in srgb, var(--accent) 70%, var(--paper)); }
     /* Feed and vertical: the figure centred on the camera's focus, above the caption pill. */
     .sl[data-shape="tall"] .sl-slam { padding-bottom: 320px; } /* centre at 800px, the camera's focus */
-    .sl[data-shape="tall"] .sl-fig { font-size: 280px; }
-    .sl[data-shape="feed"] .sl-slam { padding-bottom: 160px; } /* centre at 595px, the camera's focus */
-    .sl[data-shape="feed"] .sl-fig { font-size: 260px; }
+    .sl-sub { max-width: 1200px; margin-top: 20px; font: 400 44px/1.25 var(--font-body); text-wrap: balance; } /* colour: kit .sh-slam-sub */
+    .sl[data-shape="tall"] .sl-num { font-size: 280px; }
+    .sl[data-shape="tall"] .sl-sub { max-width: 824px; font-size: 34px; }
+    .sl[data-shape="feed"] .sl-slam { padding-bottom: 350px; } /* centre at 500px: the sub-label clears a two-line caption pill */
+    .sl[data-shape="feed"] .sl-num { font-size: 260px; }
+    .sl[data-shape="feed"] .sl-sub { max-width: 952px; font-size: 36px; }
   </style>
   <!-- FILL: the composition id here, in ROOT below and in index.html's host. -->
   <div id="root" data-composition-id="slam" data-width="1920" data-height="1080">
@@ -38,8 +40,11 @@
         <div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
       </div>
       <div class="sl-slam">
-        <!-- FILL: the figure as the product shows it and its unit; nothing goes under it. -->
-        <div id="sl-fig" class="sl-fig">2.4<small>&nbsp;days</small></div>
+        <!-- FILL: the figure as the product shows it and its unit, and one short sub-label line (under 6 words), or delete the sub-label. -->
+        <div id="sl-fig" class="sl-fig">
+          <div class="sl-num">2.4<small>&nbsp;days</small></div>
+          <div class="sl-sub sh-slam-sub">average delivery time</div>
+        </div>
       </div>
     </div>
     <!-- Invented data on screen: keep the Example data chip, outside the whip so it stays put. A real product screen
@@ -70,7 +75,7 @@
         const kit = showhowKit(tl, { root: ROOT });
         const [, , w, h] = kit.R(ROOT, 0), shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed", f = PORTRAIT[shape];
         root.querySelector(".sl").dataset.shape = shape;
-        kit.cam(0, "#sl-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS);
+        kit.cam(0, "#sl-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS, { cover: !!f }); // feed and vertical: the page always covers the frame
         kit.chip("#sl-example", "example");
         kit.whip(0, "#sl-scene", "in"); // FILL: delete when the scene before zooms through instead of whipping out
         kit.dim(T_DIM, "#sl-vp", DIM, END - T_DIM - 0.3);

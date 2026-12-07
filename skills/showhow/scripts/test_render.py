@@ -386,6 +386,16 @@ def plan_driven() -> None:
         kinds = ["probe" if "-select_streams" in c else "extract" if "-frames:v" in c else "bake" if any("overlay" in a for a in c) else "render" if "render" in c else "?" for c in tools.calls]
         assert kinds == ["render", "probe", "extract", "bake"] * 2, kinds
 
+        # caption style: kit.karaoke is for promo and update only; an explainer composition that calls it renders nothing.
+        kara = comp / "compositions" / "captions.html"
+        kara.parent.mkdir()
+        kara.write_text('<script>kit.karaoke(0, "#captions", cues);</script>', encoding="utf-8")
+        tools = FakeTools()
+        expect_exit(lambda: mod.main([str(comp), str(out), "--work", str(work), "--plan", str(plan)], run=tools), "promo and update only")
+        assert not tools.calls, tools.calls
+        assert mod.uses_karaoke(comp) and not mod.uses_karaoke(root)
+        shutil.rmtree(kara.parent)
+
         # teaser: a promo plan with a Teaser renders the master and the teaser composition per format
         # (<name>-teaser-<format>.mp4); --no-teaser renders the master only.
         shutil.copytree(comp, root / "composition-teaser")

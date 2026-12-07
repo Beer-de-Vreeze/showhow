@@ -17,6 +17,6 @@ Each format must print 0 changed pixels; the stills stay in `out/slam/<format>/s
 Expect, in every format:
 
 - 2.2s: the camera pushed in on the Average delivery card, sharp, the rest of the page dimmed.
-- 2.9s: just after the impact at 2.8s: the near-black ground, "2.4" in off-white with "days" in the accent, an accent ring pulsing out.
-- 4s: the figure at rest on the near-black ground, nothing under it; the "Northwind" mark chip and the "Example data" chip still on top.
-- The screen fills the frame in every format; on feed and vertical the card and the figure sit above the two-line caption pill.
+- 2.9s: just after the impact at 2.8s: the near-black scrim with the dimmed page faintly visible through it, "2.4" in off-white with "days" in the accent and "average delivery time" under it, an accent ring pulsing out from the number.
+- 4s: the figure and its sub-label at rest on the scrim; the "Northwind" mark chip and the "Example data" chip still on top.
+- The screen fills the frame in every format with no page edge or empty band; on feed and vertical the figure and its sub-label sit above the two-line caption pill.

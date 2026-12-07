@@ -66,6 +66,7 @@ Promo and update captions are grey-to-ink karaoke, built with the kit's `kit.kar
 Every word of a cue is visible from its start in grey, the lightest mix of ink into the plate that still has 4.5:1 on it, and turns ink in reading order across the first 70% of the cue.
 The kit places the plate in the caption band of each format, marks it `data-keep-clear`, and throws when the theme's ink or grey falls under 4.5:1 on the plate.
 How-to and explainer captions keep their own style: one phrase at a time on a high contrast plate, built per the composition brief below.
+render.py refuses a how-to or explainer composition that calls `kit.karaoke`.
 
 ## Create the composition brief
 

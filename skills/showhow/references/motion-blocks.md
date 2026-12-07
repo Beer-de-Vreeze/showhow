@@ -74,8 +74,10 @@ Every recipe lives in `assets/recipes/` and is staged into `composition/assets/r
 
 Scenes cut on whips (`kit.whip(t, el, "in"|"out")`): the scene slides and blurs in from the right and out to the left, the out 0.23s before the scene ends and the next scene's in on that end; `hook-type` hands over by zooming through instead.
 `slam` is the dark hero-number scene (promo.md, "Motion and layout") and carries the video's one visible spring (`kit.slam`, design-floor.md).
+Its scrim is 82% near-black, so the dimmed page shows faintly through, and the figure may carry one short sub-label (`sh-slam-sub`); `kit.slam` throws when the figure or the sub-label falls under 4.5:1 over it.
 
 Screen recipes (`rail-window`, `rail-tilt`, `lean-scroll`, `slam`) are full bleed in every format: the page camera's viewport is the frame and the page runs off at least two of its edges, so the scene reads as a camera on a big page, never a card in a box.
+On feed and vertical they keep the landscape keys with a portrait zoom and call `kit.cam(..., { cover: true })`, which moves each key the least so the page covers the frame: no page edge or empty band.
 Their text sits on the kit's readability scrim (`.sh-scrim`, design-floor.md), and the caption pill floats over the screen below the camera's focus; `scripts/test_recipes.py` checks the viewport and the keys.
 Selectors in a recipe's script are plain strings (`root.querySelector(".x")`): `hyperframes check` rejects a template literal in a selector.
 Camera keys and dim rects are in page pixels: the screenshot's CSS px, the width it is shown at (a 2x screenshot of a 1440 px page is 1440 wide).

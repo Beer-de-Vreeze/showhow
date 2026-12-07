@@ -31,7 +31,9 @@
     /* Inside the 6% side margins: the block is at most 952px wide, a logo image at most 600px, the note wraps. */
     .lw:not([data-shape="wide"]) .lw-block { max-width: 952px; }
     .lw:not([data-shape="wide"]) .lw-logo { font-size: 96px; gap: 24px; }
-    .lw:not([data-shape="wide"]) .lw-logo > img { height: auto; max-height: 100px; max-width: 600px; }
+    /* A definite height, so the width follows the aspect ratio even for an SVG with only a viewBox (no intrinsic
+       size), which otherwise collapses in the flex row; contain keeps a logo wider than 6:1 undistorted. */
+    .lw:not([data-shape="wide"]) .lw-logo > img { height: 100px; max-width: 600px; object-fit: contain; }
     .lw:not([data-shape="wide"]) .lw-logo > svg { height: 88px; }
     .lw:not([data-shape="wide"]) .lw-url { margin-top: 40px; font-size: 44px; }
     .lw:not([data-shape="wide"]) .lw-note { font-size: 30px; }
@@ -44,7 +46,7 @@
           <div class="lw-mark">
             <!-- FILL: the brand's logo (an <img> from assets/brand/); this placeholder wordmark is for the fixture only. -->
             <div id="lw-logo" class="lw-logo">
-              <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="currentColor" /><path d="M20 45V19l24 26V19" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <img src="assets/recipes/northwind-mark.svg" alt="" /><!-- an SVG with only a viewBox, the hardest logo case: no intrinsic size -->
               <span>Northwind</span>
             </div>
             <div id="lw-bar" class="lw-bar"></div>
