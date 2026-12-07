@@ -15,7 +15,7 @@ The ground stays plain and grain-free, because that check takes the plate, ink a
 Expect, in every format:
 
 - 1.8s, half way through the first cue: "You find the answer in your" in ink, "own files" in grey.
-- 5s: the second cue, "Every order and return in one" ink and "place" grey.
+- 5s: the second cue, "Every order and return in" ink, "one" part way, "place" grey.
 - 9s: "Try it free today" all ink: every word is ink by 70% of its cue.
 - One plate at a time, centred, in the paper colour with a soft shadow.
 - Landscape: the plate 80px from the bottom. Feed and vertical: its bottom edge 35% up the frame.
