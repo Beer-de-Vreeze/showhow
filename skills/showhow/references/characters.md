@@ -34,7 +34,7 @@ A kit to copy the shape from: `assets/cast/bear/`.
 
 CC0 starters ship with the skill in `assets/cast/`: showhow's own chibi mascots `bear` and `owl` (fur and feathers of their own, the brand accent on the kerchief and bow tie), the mascots `blob`, `robot` and `fox`, and the people `person`, `librarian`, `developer`, `nurse` and `presenter` (the concepts and when each fits: `docs/research/business-characters.md`).
 `--cast blob` uses the starter when there is no kit of that name in `~/.showhow/cast/`; a kit of your own with the same name wins.
-They take their colours from the video's theme (body `--accent`, outline `--ink`, face `--paper`, shading a tint of the accent), so a starter wears whatever brand kit the video is staged with.
+The mascots take their colours from the video's theme (body `--accent`, outline `--ink`, face `--paper`, shading a tint of the accent), so they wear whatever brand kit the video is staged with; the people keep their own palette and wear the accent on one small thing (People, below).
 To make one yours, copy its folder to `~/.showhow/cast/<your-name>/` and change the shapes, the marking and the name; keep the part ids so the moves still work.
 `assets/cast/make_starters.py` builds the whole starter cast, the mascots and (through `scripts/person.py`) the people; edit those and re-run it rather than editing the SVGs by hand.
 `test_person.py` fails when a committed kit differs from a fresh build.
@@ -47,15 +47,15 @@ A person is one base body in a style, dressed by a role; `scripts/person.py` bui
 
 | Style | Look | Fits |
 |---|---|---|
-| `geo` (default) | Geometric: about 3 heads tall, circles, rounded rects, pill limbs | Most business, training and B2B videos |
+| `geo` (default) | Geometric: about 5 heads tall, circles, rounded rects, limbs with an elbow | Most business, training and B2B videos |
 | `chibi` | About 2 heads tall, a big round head | Consumer apps and education; the most readable small, too cute for finance, legal or healthcare |
-| `line` | Editorial line: about 5 heads tall, thin line | Serious, corporate brands; its small face gets lost in fast cuts |
+| `line` | Editorial line: about 6.5 heads tall, thin line | Serious, corporate brands; its small face gets lost in fast cuts |
 
-A role is a recipe of layers on that body: hair (`short`, `bun`, `messy`, `side`), a top (`tee`, `cardigan`, `hoodie`, `scrubs`, `blazer`), accessories (`glasses`, `stethoscope`, `lanyard`) and a prop in the left hand (`books`, `laptop`, `clipboard`, `clicker`).
-The roles: `plain`, `librarian` (bun, cardigan, glasses, books), `developer` (hoodie, laptop), `nurse` (scrubs, stethoscope, clipboard), `presenter` (blazer, lanyard, clicker).
+A role is a recipe of layers on that body: a body shape (`slim`, `regular`, `broad`), hair (`short`, `bun`, `curly`, `ponytail`, `side`), a top (`tee`, `cardigan`, `hoodie`, `scrubs`, `blazer`), trousers or a skirt, accessories (`glasses`, `stethoscope`, `lanyard`) and a prop in the left hand (`books`, `laptop`, `clipboard`, `clicker`).
+The roles: `plain` (regular, tee), `librarian` (slim, bun, cardigan, skirt, glasses, books), `developer` (broad, curly, hoodie, laptop), `nurse` (regular, ponytail, scrubs, stethoscope, clipboard), `presenter` (slim, side-parted bob, blazer, lanyard, clicker).
 
 When the user asks for a role that does not exist yet (a barista, a mechanic), add it as a `ROLES` entry from the existing layers, and add at most one new layer function (a prop or a top) for what makes the role recognisable; never draw a real person, a uniform with a real company's logo, or a protected emblem (a red cross).
-Clothes take the theme (`--accent`, a tint, a dark accent shade, `--paper`), so a person wears the brand kit; skin and hair come from the palettes in `person.py`.
+Skin, hair and clothes come from the palettes in `person.py`, with one fixed second accent (mustard) for trims and props; the theme's `--accent` goes on one small thing per role (the plain tee, a lanyard, a laptop mark), so a cast reads as people in any brand.
 Give a cast of several people different silhouettes (hair, top, prop), not only different colours.
 
 **Making a kit from a reference.**
