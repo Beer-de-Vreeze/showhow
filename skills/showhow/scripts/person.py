@@ -5,9 +5,9 @@
       [--skin 1-5] [--hair <colour name>] [--out <cast-dir>]
 
 Writes <cast-dir>/<name>/character.svg and cast.json (default ~/.showhow/cast), ready for cast.py inject and the moves.
-A role is a recipe of layers on one base body: hair, top, accessories and a prop held in the left hand.
-Clothes take the video's theme (--accent, a tint, --ink, --paper), so a person wears the brand kit it is staged with;
-skin and hair come from the small palettes below. Add a role by adding a ROLES entry, and a layer by adding a function.
+A role is a recipe of layers on one base body: a body shape, hair, top, trousers or skirt, accessories and a prop held
+in the left hand. Skin, hair and clothes come from the palettes below; the theme's --accent goes on one small thing per role,
+and --ink draws every outline. Add a role by adding a ROLES entry, and a layer by adding a function.
 """
 from __future__ import annotations
 
@@ -25,37 +25,42 @@ T = "color-mix(in srgb, var(--accent) 35%, var(--paper))"
 D = "color-mix(in srgb, var(--accent) 70%, var(--ink))"
 SKIN = {1: "#F6D7C3", 2: "#F2C9A6", 3: "#D9A27A", 4: "#A86F4C", 5: "#6E4530"}
 HAIR = {"brown": "#4A3426", "black": "#1F1B1A", "blond": "#D8B25A", "red": "#A4492B", "grey": "#9A9690"}
+# Clothes keep colours of their own, so a cast reads as people in any brand; the theme accent goes on one small thing each.
+CLOTH = {"cream": "#F7F2EC", "mustard": "#D9A441", "sage": "#7A9E7E", "slate": "#55616E", "ceil": "#8FB5C8", "navy": "#2F3B57",
+         "plum": "#6E4F6B", "denim": "#3F5B7C", "charcoal": "#3B3A40", "khaki": "#B89F74", "shoe": "#2B2622"}
+SECOND = CLOTH["mustard"]  # the one second accent: small props and trims, never the brand accent's job
 
-# One base body per style. Coordinates are in a 300-wide viewBox, feet on the bottom edge.
+# One base body per style, in a 300-wide viewBox with the feet on the bottom edge: head (cx, cy, r), the y of the
+# shoulders, hips and ankles; k scales the body widths, arm is the arm length as a share of the torso.
 STYLES = {
-    "geo": dict(  # Geometric, the default: about 3 heads tall, circles, rounded rects and pill limbs
-        w=5, head=(150, 96, 56), neck=(136, 146, 28, 26), torso=(100, 200, 166, 306), torso_d="M100 166 q50 -16 100 0 l8 140 h-116 z", panel=40,
-        arm_l="M100 172 q-22 4 -24 28 l-6 100 q0 16 16 16 q14 0 16 -16 l10 -96 z", hand_l=(86, 324, 15),
-        arm_r="M200 172 q22 4 24 28 l6 100 q0 16 -16 16 q-14 0 -16 -16 l-10 -96 z", hand_r=(214, 324, 15),
-        legs=((112, 300, 36, 132), (152, 300, 36, 132)), shoes=((126, 436, 26, 12), (172, 436, 26, 12)),
-        eyes=((130, 96), (170, 96)), eye_r=6, mouth="M136 120 q14 12 28 0", height=470),
-    "chibi": dict(  # Chibi: about 2 heads tall, the most readable small, the most mascot-like
-        w=5.5, head=(150, 134, 86), neck=None, torso=(108, 192, 216, 328), torso_d="M108 216 q42 -14 84 0 l10 112 h-104 z", panel=40,
-        arm_l="M108 222 q-24 4 -28 30 l-6 56 q0 14 14 14 q12 0 14 -14 l10 -52 z", hand_l=(88, 322, 13),
-        arm_r="M192 222 q24 4 28 30 l6 56 q0 14 -14 14 q-12 0 -14 -14 l-10 -52 z", hand_r=(212, 322, 13),
-        legs=((116, 322, 32, 70), (152, 322, 32, 70)), shoes=((130, 396, 24, 11), (170, 396, 24, 11)),
-        eyes=((124, 142), (176, 142)), eye_r=10, mouth="M136 174 q14 12 28 0", height=420),
-    "line": dict(  # Editorial line: about 5 heads tall, thin line, calm and corporate
-        w=3.5, head=(150, 72, 38), neck=(141, 104, 18, 20), torso=(112, 188, 122, 292), torso_d="M112 122 q38 -12 76 0 l12 170 h-100 z", panel=36,
-        arm_l="M112 128 q-16 4 -18 22 l-10 130 q0 10 10 10 q10 0 12 -10 l14 -126 z", hand_l=(98, 296, 10),
-        arm_r="M188 128 q16 4 18 22 l10 130 q0 10 -10 10 q-10 0 -12 -10 l-14 -126 z", hand_r=(202, 296, 10),
-        legs=((116, 286, 30, 168), (154, 286, 30, 168)), shoes=((128, 458, 22, 9), (172, 458, 22, 9)),
-        eyes=((137, 72), (163, 72)), eye_r=4, mouth="M140 88 q10 8 20 0", height=480),
+    "geo": dict(w=5, head=(150, 70, 42), shoulder=130, hip=268, ankle=448, height=480, k=1.0, arm=1.0, neck=True),  # about 5 heads tall
+    "chibi": dict(w=5.5, head=(150, 134, 86), shoulder=222, hip=318, ankle=388, height=420, k=0.95, arm=0.85, neck=False),  # about 2
+    "line": dict(w=3.5, head=(150, 56, 31), shoulder=106, hip=266, ankle=452, height=480, k=0.85, arm=1.0, neck=True),  # about 6.5
 }
+# Three body shapes: half-widths of shoulders, waist and hips, and the arm and leg widths.
+BODIES = {"slim": dict(sw=38, ww=30, hw=34, aw=18, lw=22), "regular": dict(sw=48, ww=40, hw=42, aw=22, lw=26),
+          "broad": dict(sw=60, ww=58, hw=56, aw=26, lw=32)}
 
 ROLES = {
-    "plain": dict(hair="short", top="tee", extras=(), prop=None, about="A plain person: the base to dress yourself."),
-    "librarian": dict(hair="bun", top="cardigan", extras=("glasses",), prop="books", about="Cardigan, glasses and a stack of books."),
-    "developer": dict(hair="messy", top="hoodie", extras=(), prop="laptop", about="Hoodie and a laptop."),
-    "nurse": dict(hair="bun", top="scrubs", extras=("stethoscope",), prop="clipboard", about="Scrubs, a stethoscope and a clipboard; no cross symbols (a protected emblem)."),
-    "presenter": dict(hair="side", top="blazer", extras=("lanyard",), prop="clicker", about="Blazer, a lanyard badge and a slide clicker."),
+    "plain": dict(body="regular", hair="short", top="tee", bottom="denim", shoes="cream", extras=(), prop=None,
+                  about="A plain person: the base to dress yourself."),
+    "librarian": dict(body="slim", hair="bun", top="cardigan", bottom="skirt", shoes="shoe", extras=("glasses",), prop="books",
+                      about="Cardigan, skirt, glasses and a stack of books."),
+    "developer": dict(body="broad", hair="curly", top="hoodie", bottom="denim", shoes="cream", extras=(), prop="laptop",
+                      about="Hoodie and a laptop."),
+    "nurse": dict(body="regular", hair="ponytail", top="scrubs", bottom="ceil", shoes="cream", extras=("stethoscope",), prop="clipboard",
+                  about="Scrubs, a stethoscope and a clipboard; no cross symbols (a protected emblem)."),
+    "presenter": dict(body="slim", hair="side", top="blazer", bottom="khaki", shoes="shoe", extras=("lanyard",), prop="clicker",
+                      about="Blazer, a lanyard badge and a slide clicker."),
 }
+# top: (body colour, long-sleeve colour, or None for a short sleeve in the body colour)
+TOPS = {"tee": (A, None), "cardigan": (CLOTH["cream"], CLOTH["mustard"]), "hoodie": (CLOTH["slate"], CLOTH["slate"]),
+        "scrubs": (CLOTH["ceil"], None), "blazer": (CLOTH["cream"], CLOTH["navy"])}
 PIVOTS = {"head": "50% 95%", "hair": "50% 100%", "arm-l": "70% 8%", "arm-r": "30% 8%", "leg-l": "50% 0%", "leg-r": "50% 0%"}
+
+
+def n(v: float) -> str:
+    return f"{round(v, 1):g}"
 
 
 def st(fill: str, w: float) -> str:
@@ -68,6 +73,16 @@ def ln(w: float, c: str = I) -> str:
 
 def nf(fill: str) -> str:
     return f'style="fill:{fill};stroke:none"'
+
+
+def poly(pts, style: str) -> str:
+    return f'<path d="M{" L".join(f"{n(x)} {n(y)}" for x, y in pts)} z" {style}/>'
+
+
+def limb(pts, width: float, fill: str, w: float) -> str:
+    """A round-ended limb along pts: an ink stroke under a fill stroke, so every bend reads as a joint."""
+    d = "M" + " L".join(f"{n(x)} {n(y)}" for x, y in pts)
+    return f'<path d="{d}" {ln(width + 2 * w)}/><path d="{d}" {ln(width, fill)}/>'
 
 
 HIDE = ' opacity="0"'  # the mouth shapes other than the smile start hidden; showhow-cast.js mouth() swaps them
@@ -84,106 +99,177 @@ def mouths(smile: str, w: float) -> str:
             f'<g id="mouth-frown"{HIDE}><path d="M{x:g} {y + k * 0.75:g} q{mw / 2:g} {-k:g} {mw:g} 0" {ln(w)}/></g>')
 
 
+def frame(style: str, shape: str) -> dict:
+    """Every point a layer needs, from the style's proportions and the body shape."""
+    s = STYLES[style]
+    f = dict(s, **{key: v * s["k"] for key, v in BODIES[shape].items()}, cx=150, r=s["head"][2])
+    sy, hy = s["shoulder"], s["hip"]
+    f["wy"], reach = sy + (hy - sy) * 0.6, (hy - sy) * s["arm"]
+    f["arms"] = {}
+    for side, sg in (("l", -1), ("r", 1)):
+        sx = 150 + sg * (f["sw"] - f["aw"] * 0.55)
+        f["arms"][side] = [(sx, sy + f["aw"] * 0.5), (sx + sg * 11 * s["k"], sy + reach * 0.5), (sx + sg * 3 * s["k"], sy + reach)]
+    return f
+
+
 # ---- layers ----------------------------------------------------------------------------------------------------------
-def hair(kind: str, s: dict, colour: str) -> str:
-    hx, hy, r = s["head"]
-    w = s["w"]
-    cap = f'M{hx - r - 3} {hy + 4} q-5 -{r + 20} {r + 3} -{r + 20} q{r + 8} 0 {r + 3} {r + 20} q-{r // 2} -{r // 2} -{r + 3} -{r // 2} q-{r // 2} 0 -{r + 3} {r // 2} z'
-    shape = {
-        "short": f'<path d="{cap}" {st(colour, w)}/>',
-        "bun": f'<circle cx="{hx}" cy="{hy - r - 10}" r="{r * 0.36:.0f}" {st(colour, w)}/><path d="{cap}" {st(colour, w)}/>',
-        "messy": f'<path d="{cap}" {st(colour, w)}/><path d="M{hx - r * 0.5:.0f} {hy - r - 12} l{r * 0.2:.0f} -{r * 0.35:.0f} l{r * 0.2:.0f} {r * 0.3:.0f} l{r * 0.25:.0f} -{r * 0.4:.0f} l{r * 0.2:.0f} {r * 0.4:.0f}" {st(colour, w)}/>',
-        "side": f'<path d="{cap}" {st(colour, w)}/><path d="M{hx - r * 0.2:.0f} {hy - r - 16} q{r * 0.9:.0f} {r * 0.1:.0f} {r * 1.05:.0f} {r * 0.75:.0f}" {ln(w * 0.7, P)}/>',
-    }[kind]
-    return f'<g id="hair">{shape}</g>'
-
-
-def top(kind: str, s: dict) -> str:
-    x0, x1, y0, y1 = s["torso"]
-    w, pw, d = s["w"], s["panel"], s["torso_d"]
-    def fronts(colour: str) -> str:
-        h = y1 - y0
-        return (f'<path d="M{x0} {y0} q22 -6 36 -4 l-4 {h} h-{pw} z" {st(colour, w)}/>'
-                f'<path d="M{x1} {y0} q-22 -6 -36 -4 l4 {h} h{pw} z" {st(colour, w)}/>')
-    cx = (x0 + x1) / 2
-    if kind == "tee":
-        return f'<path d="{d}" {st(A, w)}/>'
-    if kind == "cardigan":
-        buttons = "".join(f'<circle cx="{x0 + 42}" cy="{y0 + 30 + k * (y1 - y0 - 50) / 2:.0f}" r="{w * 0.8:.1f}" {nf(I)}/>' for k in range(3))
-        return f'<path d="{d}" {st("#F7F2EC", w)}/>{fronts(A)}{buttons}'
-    if kind == "hoodie":
-        strings = f'<path d="M{cx - 10} {y0 + 4} v{(y1 - y0) * 0.3:.0f} M{cx + 10} {y0 + 4} v{(y1 - y0) * 0.3:.0f}" {ln(w * 0.7, P)}/>'
-        pocket = f'<path d="M{cx - 30} {y1 - 44} h60 l8 30 h-76 z" {st(D, w * 0.8)}/>'
-        hood = f'<path d="M{cx - 42} {y0 + 2} q42 26 84 0" {st(D, w)}/>'
-        return f'<path d="{d}" {st(A, w)}/>{hood}{pocket}{strings}'
-    if kind == "scrubs":
-        v = f'<path d="M{cx - 18} {y0 - 2} L{cx} {y0 + 30} L{cx + 18} {y0 - 2} z" {st(P, w * 0.8)}/>'
-        pocket = f'<rect x="{x1 - 40}" y="{y0 + 40}" width="24" height="22" rx="3" {st(T, w * 0.8)}/>'
-        return f'<path d="{d}" {st(T, w)}/>{v}{pocket}'
-    if kind == "blazer":
-        return f'<path d="{d}" {st("#F7F2EC", w)}/>{fronts(D)}'
+def hair(kind: str, f: dict, colour: str) -> str:
+    cx, cy, r = f["head"]
+    w = f["w"]
+    fringe = (f"Q{n(cx + 0.1 * r)} {n(cy - 0.8 * r)} {n(cx - 0.86 * r)} {n(cy + 0.05 * r)}" if kind == "side"
+              else f"Q{n(cx)} {n(cy - 0.62 * r)} {n(cx - 0.84 * r)} {n(cy - 0.1 * r)}")
+    cap = (f'<path d="M{n(cx - r - 2)} {n(cy + 0.2 * r)} A{n(r + 2)} {n(1.3 * r + 2)} 0 1 1 {n(cx + r + 2)} {n(cy + 0.2 * r)} '
+           f'L{n(cx + 0.84 * r)} {n(cy - 0.1 * r)} {fringe} z" {st(colour, w)}/>')
+    if kind == "short":
+        return f'<g id="hair">{cap}</g>'
+    if kind == "side":  # a side-parted bob: locks to the jaw over the ears
+        locks = "".join(f'<path d="M{n(cx + sg * 0.78 * r)} {n(cy - 0.1 * r)} L{n(cx + sg * (r + 5))} {n(cy - 0.2 * r)} V{n(cy + 0.5 * r)} '
+                        f'Q{n(cx + sg * (r + 5))} {n(cy + 0.8 * r)} {n(cx + sg * 0.8 * r)} {n(cy + 0.74 * r)} z" {st(colour, w)}/>' for sg in (-1, 1))
+        return f'<g id="hair">{locks}{cap}</g>'
+    if kind == "bun":
+        return f'<g id="hair"><circle cx="{n(cx)}" cy="{n(cy - 1.08 * r)}" r="{n(0.4 * r)}" {st(colour, w)}/>{cap}</g>'
+    if kind == "ponytail":
+        tail = (f'<path d="M{n(cx + 0.6 * r)} {n(cy - 0.7 * r)} q{n(0.9 * r)} {n(0.1 * r)} {n(0.75 * r)} {n(1.5 * r)} '
+                f'q{n(-0.2 * r)} {n(-0.7 * r)} {n(-0.55 * r)} {n(-1.0 * r)} z" {st(colour, w)}/>')
+        return f'<g id="hair">{tail}{cap}</g>'
+    if kind == "curly":  # a cloud of curls: outlines first, fills on top, so only the outer edge shows
+        curls = [(cx + r * c, cy + r * s) for c, s in ((-0.98, 0.0), (-0.85, -0.5), (-0.5, -0.86), (0.0, -1.0), (0.5, -0.86), (0.85, -0.5), (0.98, 0.0))]
+        under = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(0.36 * r)}" {st(I, 2 * w)}/>' for x, y in curls)
+        over = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(0.36 * r)}" {nf(colour)}/>' for x, y in curls)
+        fill_only = cap.replace(st(colour, w), nf(colour)).replace("<path", "<path", 1)
+        edge = f'<path d="M{n(cx + 0.84 * r)} {n(cy - 0.1 * r)} {fringe}" {ln(w)}/>'
+        return f'<g id="hair">{under}{over}{fill_only}{edge}</g>'
     raise ValueError(kind)
 
 
-def extras(names: tuple, s: dict) -> str:
+def torso(f: dict, colour: str, drop: float = 0) -> str:
+    cx, sy, hy, wy, sw, ww, hw = f["cx"], f["shoulder"], f["hip"] + drop, f["wy"], f["sw"], f["ww"], f["hw"]
+    c = 14 * f["k"]
+    d = (f"M{n(cx - sw)} {n(sy + c)} Q{n(cx - sw)} {n(sy)} {n(cx - sw + c)} {n(sy - 2)} H{n(cx + sw - c)} Q{n(cx + sw)} {n(sy)} {n(cx + sw)} {n(sy + c)} "
+         f"Q{n(cx + ww)} {n(wy)} {n(cx + hw)} {n(hy)} H{n(cx - hw)} Q{n(cx - ww)} {n(wy)} {n(cx - sw)} {n(sy + c)} z")
+    return f'<path d="{d}" {st(colour, f["w"])}/>'
+
+
+def top(kind: str, f: dict) -> str:
+    cx, sy, hy, sw, hw, w, k = f["cx"], f["shoulder"], f["hip"], f["sw"], f["hw"], f["w"], f["k"]
+    nr = f["r"] * 0.3  # half the neck opening
+    colour = TOPS[kind][0]
+    if kind == "tee":
+        return torso(f, colour) + f'<path d="M{n(cx - nr)} {n(sy - 2)} q{n(nr)} {n(nr * 1.1)} {n(2 * nr)} 0" {ln(w)}/>'
+    if kind == "scrubs":
+        v = poly([(cx - nr * 1.2, sy - 2), (cx, sy + nr * 2.6), (cx + nr * 1.2, sy - 2)], st(f["skin"], w))
+        pen = f'<rect x="{n(cx + sw * 0.36)}" y="{n(sy + 26 * k)}" width="{n(w * 1.4)}" height="{n(sw * 0.36)}" rx="{n(w * 0.7)}" {st(A, w)}/>'
+        pocket = f'<rect x="{n(cx + sw * 0.25)}" y="{n(sy + 34 * k)}" width="{n(sw * 0.5)}" height="{n(sw * 0.42)}" rx="3" {st(colour, w)}/>'
+        return torso(f, colour) + v + pen + pocket
+    if kind == "cardigan":
+        def side(sg):
+            return poly([(cx + sg * sw, sy + 10 * k), (cx + sg * (sw - 10), sy - 2), (cx + sg * nr * 0.6, sy - 2),
+                         (cx + sg * 4, hy - 30 * k), (cx + sg * 4, hy), (cx + sg * hw, hy)], st(CLOTH["mustard"], w))
+        buttons = "".join(f'<circle cx="{n(cx - 10)}" cy="{n(sy + (hy - sy) * t)}" r="{n(w * 0.7)}" {nf(I)}/>' for t in (0.55, 0.72, 0.89))
+        return torso(f, colour) + side(-1) + side(1) + buttons
+    if kind == "hoodie":
+        hood = (f'<path d="M{n(cx - nr * 2.3)} {n(sy + 4)} q-4 {n(-16 * k)} {n(nr * 0.8)} {n(-18 * k)} '
+                f'q{n(nr * 1.5)} {n(nr * 2.4)} {n(nr * 3)} 0 q{n(nr * 1.2)} 2 {n(nr * 0.8)} {n(18 * k)} '
+                f'q{n(-nr * 2.3)} {n(nr * 1.4)} {n(-nr * 4.6)} 0 z" {st(colour, w)}/>')
+        strings = f'<path d="M{n(cx - 8)} {n(sy + 8)} v{n(30 * k)} M{n(cx + 8)} {n(sy + 8)} v{n(30 * k)}" {ln(w, CLOTH["cream"])}/>'
+        pocket = poly([(cx - hw * 0.55, hy - 2), (cx - hw * 0.4, hy - 44 * k), (cx + hw * 0.4, hy - 44 * k), (cx + hw * 0.55, hy - 2)], st(colour, w))
+        return torso(f, colour, 10 * k) + pocket + hood + strings
+    if kind == "blazer":
+        def side(sg):
+            return poly([(cx + sg * sw, sy + 10 * k), (cx + sg * (sw - 10), sy - 2), (cx + sg * nr * 1.1, sy - 2),
+                         (cx + sg * nr * 1.8, sy + 18 * k), (cx + sg * nr * 1.1, sy + 26 * k), (cx + sg * 3, sy + (hy - sy) * 0.62),
+                         (cx + sg * 3, hy + 8 * k), (cx + sg * (hw + 2), hy + 8 * k)], st(CLOTH["navy"], w))
+        return torso(f, colour) + side(-1) + side(1)
+    raise ValueError(kind)
+
+
+def bottom(kind: str, f: dict, shoes: str) -> tuple[list[str], str]:
+    """The two legs (trousers, or tights under a skirt, each with a shoe), and the skirt drawn over them."""
+    cx, hy, ay, hw, lw, w, k = f["cx"], f["hip"], f["ankle"], f["hw"], f["lw"], f["w"], f["k"]
+    legs = []
+    for side, sg in (("l", -1), ("r", 1)):
+        foot = cx + sg * (lw / 2 + 6 * k)
+        if kind == "skirt":
+            leg = limb([(foot, hy), (foot, ay)], lw * 0.75, CLOTH["charcoal"], w)
+        else:
+            leg = poly([(cx + sg * hw, hy - 16), (cx + sg * 2, hy - 16), (cx + sg * 5 * k, ay), (cx + sg * (lw + 5 * k), ay)], st(CLOTH[kind], w))
+        shoe = (f'<path d="M{n(foot - lw * 0.62)} {n(ay + 20 * k)} q0 {n(-18 * k)} {n(lw * 0.62 + sg * 4 * k)} {n(-20 * k)} '
+                f'q{n(lw * 0.7)} 0 {n(lw * 0.68 - sg * 4 * k)} {n(20 * k)} z" {st(CLOTH[shoes], w)}/>')
+        legs.append(f'<g id="leg-{side}">{leg}{shoe}</g>')
+    skirt = "" if kind != "skirt" else poly(
+        [(cx - hw, hy - 30 * k), (cx + hw, hy - 30 * k), (cx + hw + 18 * k, hy + (ay - hy) * 0.5), (cx - hw - 18 * k, hy + (ay - hy) * 0.5)], st(CLOTH["plum"], w))
+    return legs, skirt
+
+
+def extras(names: tuple, f: dict) -> str:
     out = []
-    hx, hy, r = s["head"]
-    x0, x1, y0, y1 = s["torso"]
-    w = s["w"]
-    (ex0, ey), (ex1, _) = s["eyes"]
+    cx, cy, r = f["head"]
+    sy, w, k = f["shoulder"], f["w"], f["k"]
     for name in names:
         if name == "glasses":
-            gr = s["eye_r"] * 2.4
-            out.append(f'<g id="glasses"><circle cx="{ex0}" cy="{ey}" r="{gr:.0f}" {ln(w * 0.8)}/><circle cx="{ex1}" cy="{ey}" r="{gr:.0f}" {ln(w * 0.8)}/>'
-                       f'<path d="M{ex0 + gr:.0f} {ey} H{ex1 - gr:.0f}" {ln(w * 0.8)}/></g>')
+            gr, ex, ey = r * 0.22, r * 0.36, cy + 0.08 * r
+            out.append(f'<g id="glasses"><circle cx="{n(cx - ex)}" cy="{n(ey)}" r="{n(gr)}" {ln(w)}/><circle cx="{n(cx + ex)}" cy="{n(ey)}" r="{n(gr)}" {ln(w)}/>'
+                       f'<path d="M{n(cx - ex + gr)} {n(ey)} H{n(cx + ex - gr)}" {ln(w)}/></g>')
         elif name == "stethoscope":
-            cx = (x0 + x1) / 2
-            out.append(f'<path d="M{cx - 26} {y0 + 2} q-6 40 14 56 M{cx + 26} {y0 + 2} q8 34 -4 52" {ln(w * 0.8)}/><circle cx="{cx + 22}" cy="{y0 + 58}" r="{w * 1.6:.0f}" {st(P, w * 0.7)}/>')
+            out.append(f'<path d="M{n(cx - 22 * k)} {n(sy - 2)} q-4 {n(44 * k)} {n(16 * k)} {n(58 * k)} M{n(cx + 22 * k)} {n(sy - 2)} q6 {n(36 * k)} -2 {n(54 * k)}" {ln(w)}/>'
+                       f'<circle cx="{n(cx + 18 * k)}" cy="{n(sy + 58 * k)}" r="{n(w * 1.5)}" {st(CLOTH["cream"], w)}/>')
         elif name == "lanyard":
-            cx = (x0 + x1) / 2
-            out.append(f'<path d="M{cx - 14} {y0} L{cx} {y0 + 46} L{cx + 14} {y0}" {ln(w * 0.7, A)}/><rect x="{cx - 14}" y="{y0 + 44}" width="28" height="34" rx="4" {st(P, w * 0.8)}/>'
-                       f'<rect x="{cx - 8}" y="{y0 + 52}" width="16" height="5" {nf(A)}/>')
+            out.append(f'<path d="M{n(cx - 12 * k)} {n(sy - 2)} L{n(cx)} {n(sy + 50 * k)} L{n(cx + 12 * k)} {n(sy - 2)}" {ln(w, A)}/>'
+                       f'<rect x="{n(cx - 13 * k)}" y="{n(sy + 48 * k)}" width="{n(26 * k)}" height="{n(32 * k)}" rx="4" {st(CLOTH["cream"], w)}/>'
+                       f'<rect x="{n(cx - 7 * k)}" y="{n(sy + 56 * k)}" width="{n(14 * k)}" height="{n(5 * k)}" {nf(A)}/>')
     return "".join(out)
 
 
-def prop(kind: str | None, hx: float, hy: float, w: float) -> str:
+def prop(kind: str | None, hx: float, hy: float, w: float, k: float) -> str:
+    """A prop held in the left hand at (hx, hy), drawn before the hand so the fingers sit over it."""
+    def box(x, y, bw, bh, fill, rx=3, sw=w):
+        return f'<rect x="{n(hx + x * k)}" y="{n(hy + y * k)}" width="{n(bw * k)}" height="{n(bh * k)}" rx="{rx}" {st(fill, sw)}/>'
     if kind == "books":
-        return (f'<rect x="{hx - 14}" y="{hy - 40}" width="62" height="16" rx="3" {st("#7A9E7E", w)}/>'
-                f'<rect x="{hx - 10}" y="{hy - 24}" width="58" height="16" rx="3" {st(D, w)}/>'
-                f'<rect x="{hx - 16}" y="{hy - 8}" width="66" height="16" rx="3" {st("#C9A04A", w)}/>')
+        return box(-12, -38, 50, 14, "#7A9E7E") + box(-8, -24, 46, 14, D) + box(-14, -10, 54, 14, SECOND)
     if kind == "laptop":
-        return f'<rect x="{hx - 16}" y="{hy - 44}" width="66" height="46" rx="6" {st("#C9C4BA", w)}/><circle cx="{hx + 17}" cy="{hy - 21}" r="{w * 1.2:.0f}" {nf(A)}/>'
+        return box(-10, -42, 64, 44, "#C9C4BA", 5) + f'<circle cx="{n(hx + 22 * k)}" cy="{n(hy - 20 * k)}" r="{n(w * 1.3)}" {nf(A)}/>'
     if kind == "clipboard":
-        return (f'<rect x="{hx - 10}" y="{hy - 52}" width="48" height="62" rx="4" {st("#C9A04A", w)}/><rect x="{hx - 4}" y="{hy - 42}" width="36" height="44" {st(P, w * 0.6)}/>'
-                f'<rect x="{hx + 6}" y="{hy - 58}" width="16" height="10" rx="2" {st(I, w * 0.6)}/>')
+        return box(-8, -54, 44, 58, SECOND, 4) + box(-2, -44, 32, 40, CLOTH["cream"], 0) + box(6, -59, 16, 10, I, 2)
     if kind == "clicker":
-        return f'<rect x="{hx - 6}" y="{hy - 30}" width="14" height="30" rx="5" {st(I, w)}/><circle cx="{hx + 1}" cy="{hy - 22}" r="{w * 0.7:.1f}" {nf(A)}/>'
+        return box(-5, -30, 13, 30, I, 5) + f'<circle cx="{n(hx + 1.5 * k)}" cy="{n(hy - 22 * k)}" r="{n(w * 0.7)}" {nf(A)}/>'
     return ""
 
 
 def build(style: str = "geo", role: str = "plain", skin: int = 2, hair_colour: str = "brown") -> str:
-    s, r = STYLES[style], ROLES[role]
-    w, sk, hc = s["w"], SKIN[skin], HAIR[hair_colour]
-    out = []
-    for side, (x, y, lw, lh), (sx, sy, srx, sry) in zip("lr", s["legs"], s["shoes"]):
-        out.append(f'<g id="leg-{side}"><rect x="{x}" y="{y}" width="{lw}" height="{lh}" rx="{min(16, lw / 2)}" {st(I if style != "chibi" else A, w)}/>'
-                   f'<ellipse cx="{sx}" cy="{sy}" rx="{srx}" ry="{sry}" {st(I, w)}/></g>')
-    if s["neck"]:
-        x, y, nw, nh = s["neck"]
-        out.append(f'<rect x="{x}" y="{y}" width="{nw}" height="{nh}" {st(sk, w)}/>')
-    out.append(top(r["top"], s))
-    out.append(extras(tuple(e for e in r["extras"] if e != "glasses"), s))
-    sleeve = D if r["top"] == "blazer" else (T if r["top"] == "scrubs" else A)
+    r = ROLES[role]
+    f = frame(style, r["body"])
+    f["skin"] = sk = SKIN[skin]
+    w, cx, (_, cy, hr) = f["w"], f["cx"], f["head"]
+    legs, skirt = bottom(r["bottom"], f, r["shoes"])
+    out = list(legs)
+    if f["neck"]:
+        out.append(f'<rect x="{n(cx - hr * 0.25)}" y="{n(cy + hr * 0.7)}" width="{n(hr * 0.5)}" height="{n(f["shoulder"] - cy - hr * 0.7 + 6)}" {st(sk, w)}/>')
+    out += [skirt, top(r["top"], f), extras(tuple(e for e in r["extras"] if e != "glasses"), f)]
+    body_colour, sleeve = TOPS[r["top"]]
     for side in "lr":
-        hx, hy, hr = s[f"hand_{side}"]
-        held = prop(r["prop"], hx, hy, w) if side == "l" else ""
-        out.append(f'<g id="arm-{side}"><path d="{s[f"arm_{side}"]}" {st(sleeve, w)}/>{held}<circle cx="{hx}" cy="{hy}" r="{hr}" {st(sk, w)}/></g>')
-    hx, hy, hr = s["head"]
-    face = '<g id="eyes">' + "".join(f'<circle cx="{ex}" cy="{ey}" r="{s["eye_r"]}" {nf(I)}/>' for ex, ey in s["eyes"]) + "</g>"
-    head = (f'<circle cx="{hx}" cy="{hy}" r="{hr}" {st(sk, w)}/>{face}{mouths(s["mouth"], w)}'
-            f'{hair(r["hair"], s, hc)}{extras(("glasses",) if "glasses" in r["extras"] else (), s)}')
+        pts = f["arms"][side]
+        (sx, sy), (ex, ey), (wx, wy) = pts
+        if sleeve:
+            arm = limb(pts, f["aw"], sleeve, w)
+        else:  # a short sleeve over the upper arm, skin below it
+            ux, uy, half = ex - sx, ey - sy, f["aw"] * 0.5 + 4 * f["k"]
+            size = (ux * ux + uy * uy) ** 0.5
+            px, py = -uy / size * half, ux / size * half
+            a, b = (sx - ux * 0.2, sy - uy * 0.2), (sx + ux * 0.55, sy + uy * 0.55)
+            arm = limb(pts, f["aw"], sk, w) + poly([(a[0] + px, a[1] + py), (b[0] + px, b[1] + py), (b[0] - px, b[1] - py), (a[0] - px, a[1] - py)],
+                                                   st(body_colour, w))
+        hx, hy = wx, wy + f["aw"] * 0.3
+        held = prop(r["prop"], hx, hy, w, f["k"]) if side == "l" else ""
+        out.append(f'<g id="arm-{side}">{arm}{held}<circle cx="{n(hx)}" cy="{n(hy)}" r="{n(f["aw"] * 0.58)}" {st(sk, w)}/></g>')
+    ex, ey, er = hr * 0.36, cy + 0.08 * hr, max(2.5, hr * (0.12 if style == "chibi" else 0.1))
+    ears = "".join(f'<circle cx="{n(cx + sg * hr)}" cy="{n(cy + 0.12 * hr)}" r="{n(hr * 0.18)}" {st(sk, w)}/>' for sg in (-1, 1))
+    face = f'<g id="eyes"><circle cx="{n(cx - ex)}" cy="{n(ey)}" r="{n(er)}" {nf(I)}/><circle cx="{n(cx + ex)}" cy="{n(ey)}" r="{n(er)}" {nf(I)}/></g>'
+    mw = hr * 0.42
+    smile = f"M{n(cx - mw / 2)} {n(cy + 0.42 * hr)} q{n(mw / 2)} {n(mw * 0.4)} {n(mw)} 0"
+    head = (f'{ears}<circle cx="{n(cx)}" cy="{n(cy)}" r="{n(hr)}" {st(sk, w)}/>{face}{mouths(smile, w)}'
+            f'{hair(r["hair"], f, HAIR[hair_colour])}{extras(("glasses",) if "glasses" in r["extras"] else (), f)}')
     out.append(f'<g id="head">{head}</g>')
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 {s["height"]}">\n' + "\n".join(out) + "\n</svg>\n"
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 {f["height"]}">\n' + "\n".join(o for o in out if o) + "\n</svg>\n"
 
 
 def write(cast_dir: Path, name: str, style: str, role: str, skin: int, hair_colour: str) -> Path:
