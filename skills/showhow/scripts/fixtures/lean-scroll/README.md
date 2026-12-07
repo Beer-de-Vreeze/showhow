@@ -18,4 +18,5 @@ Expect, in every format:
 - 6s: the page flat, still running off at least two edges.
 - The two-line caption pill floats over the page.
 - The "Northwind" mark chip top left and the "Example data" chip top right.
-- Landscape: the copy on the left, the page running off the right. Feed and vertical: the copy across the top on the scrim, the page under it.
+- Landscape: the copy on the left, the page running off the right.
+- Feed and vertical: the copy across the top on the scrim, the page under it.
