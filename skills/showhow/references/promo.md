@@ -75,7 +75,7 @@ Before Stop 1, check the script against these failure modes and fix any hit: a f
 A promo shows off; it doesn't point.
 Before building any of this by hand, look it up in `references/motion-blocks.md` (block names, the search command and the layout menu).
 
-- **Layouts:** one layout per scene from the menu in `motion-blocks.md`, never the same one twice in a row, 5-7 different ones in a minute.
+- **Layouts:** one layout per scene from the menu in `motion-blocks.md`, never the same one twice in a row, 5-7 different ones in a minute; each scene's `Layout:` line in the plan names it, and P-layout checks it.
   Plan it per scene: a hook in kinetic type (no screen), the promise as the device hero, a benefit with one number as a big-number scene, a change as a before-and-after, the CTA as a glimpse grid, the end card as a logo sting.
 - **Focus:** no highlight rings or boxes; those are how-to language.
   Push in 1.5-2x on the region the voice names, eased and landing on a beat, with the rest of the screen dimmed or softly blurred.

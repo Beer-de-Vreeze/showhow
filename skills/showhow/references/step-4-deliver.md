@@ -348,5 +348,6 @@ After this step, `<output-dir>/` should contain:
 - The goal line and the step (or change) list, so they can spot a wrong step without watching.
 - Any fictional data substitutions, any label you could not verify, and the sources used for outside steps.
 - Offer to re-record one scene, change the voice, or make the `vertical` or `quick-tip` cut.
+- A `custom` scene3d module that passed its gates and the seek check: offer once to save it as a draft recipe in `~/.showhow/scene3d/<name>.js` (Windows: `%USERPROFILE%\.showhow\scene3d\<name>.js`), named after its `Params.module`; one question, a no is final for that run, and an existing file of that name is never overwritten without a yes.
 
 When they ask for changes, sort and record them per [house-style.md](house-style.md), "Learn after every round of feedback".

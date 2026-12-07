@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      /* The theme (assets/theme.css) comes from stage.py; this sheet only lays the fixture out. */
+      html, body { margin: 0; background: var(--paper); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: var(--font-body); }
+      #stage { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      #title { position: absolute; left: 150px; top: 64px; font-family: var(--font-display); font-size: 48px; font-weight: 700; color: var(--ink); }
+      .s3d-leaders { position: absolute; inset: 0; pointer-events: none; }
+      .s3d-leaders line { stroke: var(--ink); stroke-width: 2.5; }
+      .s3d-leaders circle { fill: var(--accent); stroke: var(--ink); stroke-width: 2; }
+      .s3d-label { position: absolute; left: 0; top: 0; padding: 10px 18px; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 40px; font-weight: 600; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <!-- data-params is the plan's Params: object; kind "custom" loads Params.module from this folder. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1920" data-height="1080"
+         data-params='{"kind": "custom", "module": "helix.js", "pairs": 10, "turns": 2}'>
+      <canvas id="stage" width="1920" height="1080"></canvas>
+      <div id="title">DNA turns once every 10 base pairs</div>
+    </div>
+    <script src="assets/gsap/gsap.min.js"></script><!-- local GSAP, staged by stage.py -->
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+    <script type="module">
+      import { createStage, fitToRoot, labels, onSeek } from "./assets/scene3d/scene3d.js";
+      import { buildHelix } from "./helix.js";
+
+      const root = document.getElementById("root");
+      const P = JSON.parse(root.dataset.params);
+      onSeek("custom-helix", async () => {
+        const { width, height } = fitToRoot(root);
+        // A view at least 20.4 units wide (the landscape view) keeps the 10.4-unit helix and both label columns in a narrow frame.
+        const stage = createStage({ canvas: document.getElementById("stage"), width, height, viewHeight: Math.max(11.5, (20.4 * height) / width), view: "front" });
+        const helix = await buildHelix(stage, P);
+        const layout = labels(root, stage, [
+          { text: "Backbone", anchor: helix.backbone, at: 1.2, side: "left" },
+          { text: "Base pair", anchor: helix.pair, at: 2.4, side: "right" },
+        ], { top: 0.25 * height, bottom: 0.8 * height, avoid: helix.group });
+        return (t) => { helix.render(t); layout(t); };
+      });
+    </script>
+  </body>
+</html>

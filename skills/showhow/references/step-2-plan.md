@@ -126,6 +126,7 @@ Result: [what visibly changes after the action]
 Narration: [the lines for this scene]
 Spoken: [optional: the narration as the voice should say it, figures and symbols in words ("six point seven" for "6.7"); captions and on-screen text keep the Narration; omit when the narration reads aloud as written]
 Visual: [explainer only: exactly one type from the visual menu in `references/explainer.md` (`VISUALS` in plan_gates.py)]
+Layout: [promo and update only, on every voiced body scene: one entry from the layout menu in `references/motion-blocks.md` (L1-L12 or its name); never the same one twice in a row, at most one L3 (P-layout)]
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
 On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
@@ -241,6 +242,17 @@ Sum the scene durations.
 Check against the mode limits in `SKILL.md`.
 If over the hard limit: cut the least important step or change, or split the video.
 If a step's narration needs more than ~15s, the step is too big; split it.
+
+## Custom 3D still
+
+A `scene3d` scene with `"kind": "custom"` (`3d-scenes.md`, "Custom") is the one picture the user can't judge from the plan's words, so Stop 1 shows a still of it.
+
+1. Before Stop 1, write the module and a one-scene composition for it in `work/scene3d-preview/`, starting from a copy of `<skill-dir>/scripts/fixtures/custom-helix/`.
+2. Stage it with `stage.py` and the video's theme or brand, as in `step-3-compose.md`.
+3. Snapshot the moment the narration names its key part: `npx hyperframes snapshot work/scene3d-preview --at <seconds>`.
+4. Look at the still yourself and fix what reads as programmer art (grey fills, missing outlines, the object clipped or under a label), then show it with the script and wait.
+
+A rejected still means a changed module or a different `Visual:`, never a build that goes on past it.
 
 ## Audio planning
 
