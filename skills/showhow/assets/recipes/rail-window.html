@@ -29,15 +29,22 @@
     .rw-num small { font-size: 0.5em; letter-spacing: -0.02em; }
     .rw-num.accent { color: var(--accent); }
     .rw-label { display: block; margin-top: 12px; font-size: 36px; line-height: 1.2; color: var(--muted); }
-    /* Feed 4:5 and vertical 9:16: window on top, the rail stacked under it, both below the chips (top 14%). */
-    .rw[data-shape="feed"] .sh-cam { left: 64px; top: 272px; width: 952px; height: 520px; }
-    .rw[data-shape="feed"] .rw-rail { left: 64px; top: 832px; width: 952px; }
-    .rw[data-shape="tall"] .sh-cam { left: 64px; top: 352px; width: 952px; height: 560px; }
-    .rw[data-shape="tall"] .rw-rail { left: 64px; top: 952px; width: 824px; } /* ends at 888px, clear of the app rail on the right */
-    .rw:not([data-shape="wide"]) .rw-title { margin-bottom: 40px; font-size: 48px; }
+    /* Feed 4:5 and vertical 9:16: everything sits between the chips (top 14%) and the caption band, which starts
+       about 59% down on portrait frames (video_gates.py); the rail stacks under the window. */
     .rw:not([data-shape="wide"]) .rw-figs { grid-template-columns: 1fr 1fr; gap: 32px; }
-    .rw:not([data-shape="wide"]) .rw-num { font-size: 104px; }
-    .rw:not([data-shape="wide"]) .rw-label { font-size: 30px; }
+    /* Vertical: title, window, then the two figures; the figures skip down past the window. */
+    .rw[data-shape="tall"] .sh-cam { left: 64px; top: 460px; width: 952px; height: 420px; }
+    .rw[data-shape="tall"] .rw-rail { left: 64px; top: 372px; width: 824px; } /* ends at 888px, clear of the app rail on the right */
+    .rw[data-shape="tall"] .rw-title { margin: 0; font-size: 56px; }
+    .rw[data-shape="tall"] .rw-figs { margin-top: 481px; } /* 912px down: under the window plus 32px */
+    .rw[data-shape="tall"] .rw-num { font-size: 120px; }
+    .rw[data-shape="tall"] .rw-label { margin-top: 8px; font-size: 30px; }
+    /* Feed: window, then one row under it: the title beside the two figures. */
+    .rw[data-shape="feed"] .sh-cam { left: 64px; top: 264px; width: 952px; height: 324px; }
+    .rw[data-shape="feed"] .rw-rail { left: 64px; top: 612px; width: 952px; display: grid; grid-template-columns: 340px 1fr; gap: 32px; }
+    .rw[data-shape="feed"] .rw-title { margin: 0; font-size: 40px; }
+    .rw[data-shape="feed"] .rw-num { font-size: 88px; }
+    .rw[data-shape="feed"] .rw-label { margin-top: 8px; font-size: 28px; }
   </style>
   <!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the rw- ids when a video uses the recipe twice. -->
   <div id="root" data-composition-id="rail-window" data-width="1920" data-height="1080">
