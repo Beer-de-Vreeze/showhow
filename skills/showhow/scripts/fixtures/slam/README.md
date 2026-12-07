@@ -19,4 +19,4 @@ Expect, in every format:
 - 2.2s: the camera pushed in on the Average delivery card, sharp, the rest of the page dimmed.
 - 2.9s: just after the impact at 2.8s: the near-black ground, "2.4" in off-white with "days" in the accent, an accent ring pulsing out.
 - 4s: the figure at rest on the near-black ground, nothing under it; the "Northwind" mark chip and the "Example data" chip still on top.
-- Landscape: the screen fills the frame. Feed and vertical: the screen in a window between the chips and the caption band, the figure centred on it.
+- The screen fills the frame in every format; on feed and vertical the card and the figure sit above the two-line caption pill.

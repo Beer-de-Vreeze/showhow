@@ -15,4 +15,4 @@ Expect, in every format:
 
 - 0.3s: the wordmark half unmasked, the accent bar on its leading edge.
 - 2.5s: the whole wordmark, no bar, "northwind.example" and the note line under it, centred.
-- Feed and vertical: the block centred above the caption band.
+- Feed and vertical: the block centred above the caption band; the wordmark and the trademark note (wrapped on two lines) inside the 64px side margins.

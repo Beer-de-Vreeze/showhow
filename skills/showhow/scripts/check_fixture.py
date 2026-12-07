@@ -8,7 +8,8 @@ with the pinned HyperFrames (SwiftShader, --no-browser-gpu) at the given times, 
 last still, which must be the same time: any changed pixel is hidden state. Prints the count and exits 1 if
 it is not 0. The stills stay in scripts/out/<fixture>/stills for a look.
 A fixture named after a recipe (assets/recipes/<fixture>.html) gets the staged recipe copied to
-compositions/<fixture>.html, the step the agent takes. --format checks resized copies (render.size_copy, as
+compositions/<fixture>.html, the step the agent takes, and must pass `hyperframes check` there (lint, layout,
+contrast), as the agent's composition must before its stills. --format checks resized copies (render.size_copy, as
 render.py makes them) instead, each with its stills in scripts/out/<fixture>/<format>/stills.
 --captions also checks the caption band of the first still, taken mid-cue on a plain ground: the ink and the grey of
 the unspoken words must each have at least 4.5:1 on the plate (design-floor.md), and the grey must not be the ink.
@@ -26,7 +27,7 @@ from PIL import Image, ImageChops
 
 from cast import inject
 from render import parse_formats, size_copy, write_stills
-from tools import run_cli
+from tools import hyperframes, run_cli
 from video_gates import KEEP_ABOVE_CAPTIONS
 from stage import resolve, stage
 
@@ -41,6 +42,15 @@ def snapshot_pair(comp: Path, at: str, stills: Path, run=run_cli) -> tuple[Path,
     os.environ.setdefault("npm_config_yes", "true")  # npx fetches the pinned version without a prompt nobody would see
     write_stills(comp, times, stills, run=run, extra=["--no-browser-gpu"])
     return stills / "scene-01.png", stills / f"scene-{len(times):02d}.png"
+
+
+def check(comp: Path, run=run_cli) -> bool:
+    """`hyperframes check` on the staged composition, pinned like the render; prints its report when it fails."""
+    code, out = run(hyperframes("check", comp, "--no-browser-gpu"))
+    print(f"{comp.parent.name}: hyperframes check {'passed' if code == 0 else 'FAILED'}")
+    if code:
+        print(out[-4000:])
+    return code == 0
 
 
 def changed_pixels(a: Path, b: Path) -> int:
@@ -100,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     if recipe.is_file():
         (comp / "compositions").mkdir(exist_ok=True)
         shutil.copy2(recipe, comp / "compositions" / recipe.name)
-    failed = 0
+    failed = 0 if not recipe.is_file() else int(not check(comp))
     for fmt in parse_formats(args.format) if args.format else [None]:
         target, name = (comp, args.fixture) if fmt is None else (out / fmt / "composition", f"{args.fixture} {fmt}")
         if fmt:

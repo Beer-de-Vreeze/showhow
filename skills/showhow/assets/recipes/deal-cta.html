@@ -37,23 +37,23 @@
       opacity: 0;
     }
     /* Landscape: big tile left, two small tiles stacked right, the capsule centred under them. */
-    .dc[data-shape="wide"] #dc-tile-1 { left: 96px; top: 168px; width: 1040px; height: 600px; }
-    .dc[data-shape="wide"] #dc-tile-2 { left: 1168px; top: 168px; width: 656px; height: 284px; }
-    .dc[data-shape="wide"] #dc-tile-3 { left: 1168px; top: 484px; width: 656px; height: 284px; }
-    .dc[data-shape="wide"] .dc-cta { top: 816px; }
-    /* Feed 4:5 and vertical 9:16: under the chips (top 14%) and above the caption band (about 59% down,
-       video_gates.py); the big tile on top, the small ones side by side, the capsule under them. */
+    .dc[data-shape="wide"] #dc-tile-1 { left: 96px; top: 152px; width: 1040px; height: 536px; }
+    .dc[data-shape="wide"] #dc-tile-2 { left: 1168px; top: 152px; width: 656px; height: 252px; }
+    .dc[data-shape="wide"] #dc-tile-3 { left: 1168px; top: 436px; width: 656px; height: 252px; }
+    .dc[data-shape="wide"] .dc-cta { top: 720px; } /* ends at 816px, clear of a two-line caption pill (from 856px) */
+    /* Feed 4:5 and vertical 9:16: under the chips (top 14%) and above a two-line caption pill (its bottom edge 35% up);
+       the big tile on top, the small ones side by side, the capsule under them. */
     .dc:not([data-shape="wide"]) .dc-label { height: 56px; padding: 0 20px; font-size: 28px; }
     .dc:not([data-shape="wide"]) .sh-cam { top: 56px; }
     .dc:not([data-shape="wide"]) .dc-capsule { font-size: 40px; padding: 20px 48px; }
-    .dc[data-shape="tall"] #dc-tile-1 { left: 64px; top: 360px; width: 952px; height: 400px; }
-    .dc[data-shape="tall"] #dc-tile-2 { left: 64px; top: 792px; width: 460px; height: 200px; }
-    .dc[data-shape="tall"] #dc-tile-3 { left: 556px; top: 792px; width: 460px; height: 200px; }
-    .dc[data-shape="tall"] .dc-cta { top: 1032px; }
-    .dc[data-shape="feed"] #dc-tile-1 { left: 64px; top: 272px; width: 952px; height: 228px; }
-    .dc[data-shape="feed"] #dc-tile-2 { left: 64px; top: 524px; width: 460px; height: 168px; }
-    .dc[data-shape="feed"] #dc-tile-3 { left: 556px; top: 524px; width: 460px; height: 168px; }
-    .dc[data-shape="feed"] .dc-cta { top: 724px; }
+    .dc[data-shape="tall"] #dc-tile-1 { left: 64px; top: 360px; width: 952px; height: 384px; }
+    .dc[data-shape="tall"] #dc-tile-2 { left: 64px; top: 776px; width: 460px; height: 184px; }
+    .dc[data-shape="tall"] #dc-tile-3 { left: 556px; top: 776px; width: 460px; height: 184px; }
+    .dc[data-shape="tall"] .dc-cta { top: 1000px; } /* ends at 1080px; the pill starts about 1128px */
+    .dc[data-shape="feed"] #dc-tile-1 { left: 64px; top: 256px; width: 952px; height: 212px; }
+    .dc[data-shape="feed"] #dc-tile-2 { left: 64px; top: 492px; width: 460px; height: 144px; }
+    .dc[data-shape="feed"] #dc-tile-3 { left: 556px; top: 492px; width: 460px; height: 144px; }
+    .dc[data-shape="feed"] .dc-cta { top: 660px; } /* ends at 728px; the pill starts about 758px */
     .dc[data-shape="feed"] .dc-capsule { font-size: 32px; padding: 18px 44px; }
   </style>
   <!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the dc- ids when a video uses the recipe twice. -->
@@ -61,15 +61,15 @@
     <div class="dc">
       <!-- FILL: one benefit per tile, under 5 words; tile 1 is the big one, so give it the strongest benefit. -->
       <div id="dc-tile-1" class="dc-tile">
-        <div id="dc-vp-1" class="sh-cam"><div class="sh-cam-page"><img src="assets/recipes/northwind.png" alt="" /></div></div><!-- FILL: the screenshot, in all three tiles -->
+        <div id="dc-vp-1" class="sh-cam"><div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div></div><!-- FILL: the screenshot, in all three tiles -->
         <p class="dc-label">Every order in one place</p>
       </div>
       <div id="dc-tile-2" class="dc-tile">
-        <div id="dc-vp-2" class="sh-cam"><div class="sh-cam-page"><img src="assets/recipes/northwind.png" alt="" /></div></div>
+        <div id="dc-vp-2" class="sh-cam"><div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div></div>
         <p class="dc-label">Faster deliveries</p>
       </div>
       <div id="dc-tile-3" class="dc-tile">
-        <div id="dc-vp-3" class="sh-cam"><div class="sh-cam-page"><img src="assets/recipes/northwind.png" alt="" /></div></div>
+        <div id="dc-vp-3" class="sh-cam"><div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div></div>
         <p class="dc-label">Your best regions first</p>
       </div>
       <div class="dc-cta"><div id="dc-capsule" class="dc-capsule">Try Northwind free</div></div><!-- FILL: the call to action, under 5 words -->
@@ -86,21 +86,21 @@
       const T_DEAL = 0.15, T_CTA = 0.9, END = 5.0; // FILL: when the first tile lands, the capsule, and the scene length
 
       const tl = gsap.timeline({ paused: true });
-      const imgs = [...document.querySelectorAll(`${ROOT} .sh-cam-page img`)];
+      const root = document.querySelector(ROOT), imgs = [...root.querySelectorAll(".sh-cam-page img")]; // plain-string selectors: hyperframes check rejects template literals in them
       Promise.all([document.fonts.ready, ...imgs.map((i) => i.decode())]).then(() => {
         const kit = showhowKit(tl, { root: ROOT });
-        const [, , w, h] = kit.R(ROOT, 0), [, , pw, ph] = kit.R(`${ROOT} .sh-cam-page`, 0);
-        document.querySelector(`${ROOT} .dc`).dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        const [, , w, h] = kit.R(ROOT, 0), [, , pw, ph] = kit.R(root.querySelector(".sh-cam-page"), 0);
+        root.querySelector(".dc").dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
         kit.chip("#dc-example", "example");
         FRAMES.forEach(([x, y, fw, fh], i) => {
-          const n = i + 1, [, , vw, vh] = kit.R(`#dc-vp-${n}`, 0);
+          const n = i + 1, [, , vw, vh] = kit.R("#dc-vp-" + n, 0);
           // Fit the rect in this format's window, then creep in 6% over the scene so the held frame stays alive.
           // Never zoomed out past the page, and the centre clamped, so the window never looks past the page edge.
           const z = Math.max(Math.min(vw / fw, vh / fh), vw / pw, vh / ph), clamp = (v, half, max) => Math.min(Math.max(v, half), max - half);
           const at = { cx: clamp(x + fw / 2, vw / z / 2, pw), cy: clamp(y + fh / 2, vh / z / 2, ph) };
-          kit.cam(0, `#dc-vp-${n}`, [{ t: 0, ...at, z }, { t: END, ...at, z: z * 1.06 }]);
+          kit.cam(0, "#dc-vp-" + n, [{ t: 0, ...at, z }, { t: END, ...at, z: z * 1.06 }]);
           // Dealt from below and turned, alternating sides, 0.08s apart; expo-out lands it flat with no overshoot.
-          tl.fromTo(`#dc-tile-${n}`, { y: 220, x: [-80, 80, 120][i], rotation: [-8, 6, 9][i], opacity: 0 },
+          tl.fromTo("#dc-tile-" + n, { y: 220, x: [-80, 80, 120][i], rotation: [-8, 6, 9][i], opacity: 0 },
             { y: 0, x: 0, rotation: 0, opacity: 1, duration: 0.7, ease: kit.ease.expo, immediateRender: false }, T_DEAL + i * 0.08);
         });
         // The capsule settles down from slightly oversize, never up from small.

@@ -1,5 +1,6 @@
-<!-- Recipe hook-type (layout L6 Kinetic type, references/motion-blocks.md): the hook as type only. Words come into
-     focus one by one, one accent word gets an underline, and the type zooms through the viewer into the next scene.
+<!-- Recipe hook-type (layout L6 Kinetic type, references/motion-blocks.md): the hook as type only. The whole line is
+     on screen from frame 0 (the promo poster) in a readable grey; the words turn ink one by one on the beat, one accent
+     word turns the accent and gets an underline, and the type zooms through the viewer into the next scene.
      Every format centres the type; feed and vertical lift it between the chips and the caption band (which starts
      about 59% down) and let the lines wrap narrower.
      Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is.
@@ -16,8 +17,9 @@
       letter-spacing: -0.03em;
     }
     .ht-line { margin: 0; text-wrap: balance; }
-    .ht-w { display: inline-block; opacity: 0; }
-    .ht-accent { position: relative; color: var(--accent); }
+    /* Grey until spoken: the kit sets --ht-grey to the lightest grey with 4.5:1 on the paper, so frame 0 reads. */
+    .ht-w { display: inline-block; color: var(--ht-grey, var(--muted)); }
+    .ht-accent { position: relative; }
     .ht-underline {
       position: absolute; left: 0; right: 0; bottom: -0.04em;
       height: 12px; border-radius: 6px;
@@ -51,13 +53,19 @@
       document.fonts.ready.then(() => {
         const kit = showhowKit(tl, { root: ROOT });
         const [, , w, h] = kit.R(ROOT, 0);
-        document.querySelector(`${ROOT} .ht`).dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
-        const type = document.querySelector(`${ROOT} #ht-type`);
-        const dy = 0.35 * parseFloat(getComputedStyle(type).fontSize);
-        const [line1, line2] = [...type.querySelectorAll(".ht-line")].map((l) => [...l.querySelectorAll(".ht-w")]);
-        kit.rise(T_1, line1, { gap: 0.13, dy, blur: 10 });
-        kit.rise(T_2, line2, { gap: 0.2, dy, blur: 10 });
-        tl.fromTo(`${ROOT} .ht-underline`, { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: kit.bez(0.3, 0.7, 0.2, 1), immediateRender: false }, T_LINE);
+        const root = document.querySelector(ROOT), ht = root.querySelector(".ht"), type = root.querySelector("#ht-type"); // plain-string selectors: hyperframes check rejects template literals in them
+        ht.dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        const line = root.querySelector(".ht-underline"), ink = getComputedStyle(type).color, accent = getComputedStyle(line).backgroundColor;
+        const grey = kit.grey(ink, getComputedStyle(ht).backgroundColor);
+        ht.style.setProperty("--ht-grey", grey);
+        // Each word turns ink (the accent word its accent) on its beat: line 1 4 frames apart, line 2 6.
+        [...type.querySelectorAll(".ht-line")].forEach((l, li) => {
+          l.querySelectorAll(".ht-w").forEach((wd, i) => {
+            const to = wd.classList.contains("ht-accent") ? accent : ink;
+            tl.fromTo(wd, { color: grey }, { color: to, duration: 0.2, ease: "none", immediateRender: false }, li ? T_2 + i * 0.2 : T_1 + i * 0.13);
+          });
+        });
+        tl.fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: kit.bez(0.3, 0.7, 0.2, 1), immediateRender: false }, T_LINE);
         // Zoom through: the type grows past the viewer, blurs and clears in the last 0.47s.
         tl.fromTo(type, { scale: 1, opacity: 1, filter: "blur(0px)" },
           { scale: 2.6, opacity: 0, filter: "blur(16px)", duration: 0.47, ease: kit.ease.in, immediateRender: false }, END - 0.47);

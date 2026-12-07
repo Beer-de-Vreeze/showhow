@@ -23,13 +23,16 @@
       border-radius: 10px; background: var(--accent);
     }
     .lw-url { margin: 48px 0 0; font: 700 48px/1.1 var(--font-body); letter-spacing: -0.02em; opacity: 0; }
-    .lw-note { margin: 16px 0 0; font: 400 32px/1.3 var(--font-body); color: var(--muted); opacity: 0; }
+    .lw-note { max-width: 1200px; margin: 16px 0 0; font: 400 32px/1.3 var(--font-body); color: var(--muted); text-wrap: balance; opacity: 0; }
     /* Feed 4:5 and vertical 9:16: the block centres between the chip row (top 14%) and the caption band (about 59%
        down, video_gates.py). */
     .lw[data-shape="tall"] .lw-stage { top: 360px; height: 760px; }
     .lw[data-shape="feed"] .lw-stage { top: 264px; height: 520px; }
-    .lw:not([data-shape="wide"]) .lw-logo { font-size: 112px; gap: 24px; }
-    .lw:not([data-shape="wide"]) .lw-logo > img, .lw:not([data-shape="wide"]) .lw-logo > svg { height: 100px; }
+    /* Inside the 6% side margins: the block is at most 952px wide, a logo image at most 600px, the note wraps. */
+    .lw:not([data-shape="wide"]) .lw-block { max-width: 952px; }
+    .lw:not([data-shape="wide"]) .lw-logo { font-size: 96px; gap: 24px; }
+    .lw:not([data-shape="wide"]) .lw-logo > img { height: auto; max-height: 100px; max-width: 600px; }
+    .lw:not([data-shape="wide"]) .lw-logo > svg { height: 88px; }
     .lw:not([data-shape="wide"]) .lw-url { margin-top: 40px; font-size: 44px; }
     .lw:not([data-shape="wide"]) .lw-note { font-size: 30px; }
   </style>
@@ -47,7 +50,7 @@
             <div id="lw-bar" class="lw-bar"></div>
           </div>
           <p id="lw-url" class="lw-url">northwind.example</p><!-- FILL: the URL, without https:// -->
-          <p id="lw-note" class="lw-note">Free for 14 days, no card needed</p><!-- FILL: one short line, or delete it and its id below -->
+          <p id="lw-note" class="lw-note">Northwind and Northwind Cloud are trademarks of Northwind Traders.</p><!-- FILL: one short line, the trademark line, or delete it and its id below -->
         </div>
       </div>
     </div>
@@ -59,11 +62,11 @@
       const T_WIPE = 0.07, T_URL = 0.6; // FILL: when the logo wipes in (on the final hit) and the URL line follows
 
       const tl = gsap.timeline({ paused: true });
-      const imgs = [...document.querySelectorAll(`${ROOT} .lw-logo img`)];
+      const root = document.querySelector(ROOT), imgs = [...root.querySelectorAll(".lw-logo img")]; // plain-string selectors: hyperframes check rejects template literals in them
       Promise.all([document.fonts.ready, ...imgs.map((i) => i.decode())]).then(() => {
         const kit = showhowKit(tl, { root: ROOT });
         const [, , w, h] = kit.R(ROOT, 0);
-        document.querySelector(`${ROOT} .lw`).dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        root.querySelector(".lw").dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
         const [, , lw] = kit.R("#lw-logo", 0);
         // The block settles down from slightly oversize while the logo unmasks left to right behind the bar.
         tl.fromTo("#lw-block", { scale: 1.06 }, { scale: 1, duration: 1.0, ease: kit.ease.expo, immediateRender: false }, 0);

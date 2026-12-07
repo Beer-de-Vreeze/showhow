@@ -16,4 +16,5 @@ Expect, in every format:
 - 0.4s: the three tiles on their way in from below, turned, the first nearly landed.
 - 3s: the tiles flat in their slots with no overshoot, each a window with its benefit in a title bar: the orders chart, the Average delivery card, the Top regions table; the "Try Northwind free" capsule under them.
 - The "Northwind" mark chip top left and the "Example data" chip top right, clear of the tiles.
-- Landscape: the big tile left, the small ones stacked right. Feed and vertical: the big tile on top, the small ones side by side, the capsule above the caption band.
+- The capsule clear of the two-line caption pill under it.
+- Landscape: the big tile left, the small ones stacked right. Feed and vertical: the big tile on top, the small ones side by side, the capsule under them.

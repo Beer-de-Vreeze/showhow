@@ -14,7 +14,8 @@ Each format must print 0 changed pixels; the stills stay in `out/lean-scroll/<fo
 
 Expect, in every format:
 
-- 1s and 3s: the page leaning (about 24 then 18 degrees) and scrolling down; the title and its line on a paper ground with one soft radial light.
-- 6s: the page flat; in landscape the whole page in view right of the title, below the chips; in feed and vertical the page fills its window.
-- The "Northwind" mark chip top left and the "Example data" chip top right, clear of the page.
-- Landscape: the copy on the left. Feed and vertical: the copy above the window, all above the caption band.
+- 1s and 3s: the page leaning (about 24 then 18 degrees) and scrolling down, big and running off the frame's edges; the title and its line on the paper scrim.
+- 6s: the page flat, still running off at least two edges.
+- The two-line caption pill floats over the page.
+- The "Northwind" mark chip top left and the "Example data" chip top right.
+- Landscape: the copy on the left, the page running off the right. Feed and vertical: the copy across the top on the scrim, the page under it.

@@ -1,20 +1,19 @@
-<!-- Recipe rail-window (layout L8 Zoomed detail, references/motion-blocks.md): the real screen in a window, the page
-     camera pushing in on what the voice reads with the rest dimmed, and a rail of two figures beside it.
-     Landscape: rail on the right. Feed and vertical: the rail stacks under the window, inside the safe zones.
+<!-- Recipe rail-window (layout L8 Zoomed detail, references/motion-blocks.md): the real screen fills the frame as the
+     page camera pushes in on what the voice reads, the rest dimmed, and a rail of two figures floats over it on a
+     readability scrim.
+     Landscape: the rail on the right, the camera's focus left of centre. Feed and vertical: the rail across the top,
+     the focus under it; the caption pill floats over the screen below the focus.
      Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with the Northwind demo screen.
      Video-level chrome (the mark chip, grain, captions) lives in index.html, not here. -->
 <template>
   <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
   <style>
     .rw { position: absolute; inset: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); }
-    .rw .sh-cam {
-      left: 72px; top: 150px; width: 1180px; height: 760px;
-      border-radius: 22px;
-      background: color-mix(in srgb, var(--paper), var(--ink) 6%);
-      box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.35);
-    }
+    /* Full bleed: the camera's viewport is the frame; the page is bigger than it and runs off the edges. */
+    .rw .sh-cam { inset: 0; background: color-mix(in srgb, var(--paper), var(--ink) 6%); }
     /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
     .rw .sh-cam-page { width: 1440px; height: 1300px; }
+    .rw .sh-scrim { --sh-scrim-dir: 270deg; }
     .rw-rail { position: absolute; left: 1316px; top: 170px; width: 508px; }
     .rw-title {
       margin: 0 0 56px;
@@ -29,29 +28,29 @@
     .rw-num small { font-size: 0.5em; letter-spacing: -0.02em; }
     .rw-num.accent { color: var(--accent); }
     .rw-label { display: block; margin-top: 12px; font-size: 36px; line-height: 1.2; color: var(--muted); }
-    /* Feed 4:5 and vertical 9:16: everything sits between the chips (top 14%) and the caption band, which starts
-       about 59% down on portrait frames (video_gates.py); the rail stacks under the window. */
+    /* Feed 4:5 and vertical 9:16: the rail runs across the top under the chips (top 14%), on a scrim from the top that
+       clears just under it; the camera looks at the band between the rail and the caption pill. */
     .rw:not([data-shape="wide"]) .rw-figs { grid-template-columns: 1fr 1fr; gap: 32px; }
-    /* Vertical: title, window, then the two figures; the figures skip down past the window. */
-    .rw[data-shape="tall"] .sh-cam { left: 64px; top: 460px; width: 952px; height: 420px; }
-    .rw[data-shape="tall"] .rw-rail { left: 64px; top: 372px; width: 824px; } /* ends at 888px, clear of the app rail on the right */
-    .rw[data-shape="tall"] .rw-title { margin: 0; font-size: 56px; }
-    .rw[data-shape="tall"] .rw-figs { margin-top: 481px; } /* 912px down: under the window plus 32px */
+    .rw:not([data-shape="wide"]) .sh-scrim { --sh-scrim-dir: 180deg; --sh-scrim-mid: 97%; }
+    .rw[data-shape="tall"] .sh-scrim { --sh-scrim-hold: 33%; --sh-scrim-clear: 37%; }
+    .rw[data-shape="tall"] .rw-rail { left: 64px; top: 360px; width: 824px; } /* ends at 888px, clear of the app rail on the right */
+    .rw[data-shape="tall"] .rw-title { margin: 0 0 32px; font-size: 56px; }
     .rw[data-shape="tall"] .rw-num { font-size: 120px; }
     .rw[data-shape="tall"] .rw-label { margin-top: 8px; font-size: 30px; }
-    /* Feed: window, then one row under it: the title beside the two figures. */
-    .rw[data-shape="feed"] .sh-cam { left: 64px; top: 264px; width: 952px; height: 324px; }
-    .rw[data-shape="feed"] .rw-rail { left: 64px; top: 612px; width: 952px; display: grid; grid-template-columns: 340px 1fr; gap: 32px; }
+    /* Feed: one row under the chips, the title beside the two figures. */
+    .rw[data-shape="feed"] .sh-scrim { --sh-scrim-hold: 30%; --sh-scrim-clear: 35%; }
+    .rw[data-shape="feed"] .rw-rail { left: 64px; top: 264px; width: 952px; display: grid; grid-template-columns: 340px 1fr; gap: 32px; }
     .rw[data-shape="feed"] .rw-title { margin: 0; font-size: 40px; }
     .rw[data-shape="feed"] .rw-num { font-size: 88px; }
     .rw[data-shape="feed"] .rw-label { margin-top: 8px; font-size: 28px; }
   </style>
-  <!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the rw- ids when a video uses the recipe twice. -->
+<!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the rw- ids when a video uses the recipe twice. -->
   <div id="root" data-composition-id="rail-window" data-width="1920" data-height="1080">
     <div class="rw">
       <div id="rw-vp" class="sh-cam">
-        <div class="sh-cam-page"><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
+        <div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
       </div>
+      <div class="sh-scrim"></div>
       <div class="rw-rail">
         <h2 id="rw-title" class="rw-title">Every order in one place</h2><!-- FILL: under 7 words -->
         <div class="rw-figs">
@@ -68,30 +67,32 @@
   <script>
     (() => {
       const ROOT = '[data-composition-id="rail-window"]'; // FILL: the composition id
-      // FILL: camera keys in page pixels for the landscape window (1180 px wide); t in seconds from the scene start.
+      // FILL: camera keys in page pixels for the landscape frame; t in seconds from the scene start. ox -300 keeps the
+      // focus left of the rail and oy -80 lifts it clear of the caption pill; every key fills the frame, the page running
+      // off at least two edges (test_recipes.py checks it).
       // Overview, hold, push in on figure 1's region, creep, hop to figure 2's region, creep. Flat: no rx, ry, rz.
       const KEYS = [
-        { t: 0, cx: 720, cy: 470, z: 0.8 },
-        { t: 1.0, cx: 720, cy: 470, z: 0.8 },
-        { t: 2.2, cx: 395, cy: 227, z: 2.1 },
-        { t: 5.2, cx: 395, cy: 227, z: 2.2 },
-        { t: 6.2, cx: 975, cy: 227, z: 2.1 },
-        { t: 10.0, cx: 975, cy: 227, z: 2.2 },
+        { t: 0, cx: 720, cy: 470, z: 1.25, ox: -300, oy: -80 },
+        { t: 1.0, cx: 720, cy: 470, z: 1.25, ox: -300, oy: -80 },
+        { t: 2.2, cx: 395, cy: 227, z: 2.1, ox: -300, oy: -80 },
+        { t: 5.2, cx: 395, cy: 227, z: 2.2, ox: -300, oy: -80 },
+        { t: 6.2, cx: 975, cy: 227, z: 2.1, ox: -300, oy: -80 },
+        { t: 10.0, cx: 975, cy: 227, z: 2.2, ox: -300, oy: -80 },
       ];
+      // Feed and vertical: the focus centred under the rail (ox, oy from the frame centre), the zoom scaled by z.
+      const PORTRAIT = { feed: { z: 0.65, ox: 0, oy: -60 }, tall: { z: 0.9, ox: 0, oy: -60 } };
       // FILL: [x, y, w, h] page rects the voice reads, and the figures: [from, to, decimals].
       const DIM_1 = [252, 144, 286, 166], DIM_2 = [832, 144, 286, 166];
       const FIG_1 = [0, 1240, 0], FIG_2 = [0, 2.4, 1];
       const T_1 = 1.6, T_2 = 6.3, END = 10.0; // FILL: when each figure lands (on its words) and the scene length
 
       const tl = gsap.timeline({ paused: true });
-      const img = document.querySelector(`${ROOT} .sh-cam-page img`);
+      const root = document.querySelector(ROOT), img = root.querySelector(".sh-cam-page img"); // plain-string selectors: hyperframes check rejects template literals in them
       Promise.all([document.fonts.ready, img.decode()]).then(() => {
         const kit = showhowKit(tl, { root: ROOT });
-        const [, , w, h] = kit.R(ROOT, 0);
-        document.querySelector(`${ROOT} .rw`).dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
-        // A narrower window keeps the landscape view of the page: zoom scales with its width.
-        const s = kit.R("#rw-vp", 0)[2] / 1180;
-        kit.cam(0, "#rw-vp", KEYS.map((k) => ({ ...k, z: k.z * s })));
+        const [, , w, h] = kit.R(ROOT, 0), shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed", f = PORTRAIT[shape];
+        root.querySelector(".rw").dataset.shape = shape;
+        kit.cam(0, "#rw-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS);
         kit.chip("#rw-example", "example");
         kit.rise(0.3, ["#rw-title"]);
         kit.dim(T_1, "#rw-vp", DIM_1, KEYS[3].t - T_1 - 0.3);

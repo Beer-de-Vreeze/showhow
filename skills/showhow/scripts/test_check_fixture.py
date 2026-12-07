@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from check_fixture import caption_contrast, changed_pixels, snapshot_pair
+from check_fixture import caption_contrast, changed_pixels, check, snapshot_pair
 
 
 def main() -> None:
@@ -55,6 +55,12 @@ def main() -> None:
             assert "same time" in str(e), e
         else:
             raise AssertionError("the first and last stills must be at the same time")
+
+        # A recipe fixture runs the pinned hyperframes check on the staged composition; a lint error fails the fixture.
+        seen = []
+        assert check(d / "comp", run=lambda cmd: (seen.append(cmd), (0, "Check passed"))[1])
+        assert not check(d / "comp", run=lambda cmd: (1, "template_literal_selector"))
+        assert "check" in seen[0] and str(d / "comp") in seen[0], seen
 
         # --captions reads the caption band of a still taken mid-cue: the plate is its most common colour, the ink
         # its darkest, the grey the most common colour between them. Anything above the band is ignored.
