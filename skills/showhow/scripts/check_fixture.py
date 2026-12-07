@@ -1,11 +1,15 @@
 """Stage a fixture and check it draws every frame from t alone.
 
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/check_fixture.py <fixture> [--theme showhow] [--at 3,10,3]
+      [--format landscape,feed,vertical]
 
 Copies scripts/fixtures/<fixture> to scripts/out/<fixture>/composition, stages it with stage.py, snapshots it
 with the pinned HyperFrames (SwiftShader, --no-browser-gpu) at the given times, and diffs the first and the
 last still, which must be the same time: any changed pixel is hidden state. Prints the count and exits 1 if
 it is not 0. The stills stay in scripts/out/<fixture>/stills for a look.
+A fixture named after a recipe (assets/recipes/<fixture>.html) gets the staged recipe copied to
+compositions/<fixture>.html, the step the agent takes. --format checks resized copies (render.size_copy, as
+render.py makes them) instead, each with its stills in scripts/out/<fixture>/<format>/stills.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 from cast import inject
-from render import write_stills
+from render import parse_formats, size_copy, write_stills
 from tools import run_cli
 from stage import resolve, stage
 
@@ -51,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("fixture", help="a folder name in scripts/fixtures")
     p.add_argument("--theme", default="showhow")
     p.add_argument("--at", default="3,10,3", help="snapshot times; the first and last must match")
+    p.add_argument("--format", help="a comma list of formats to check as resized copies, as render.py makes them")
     args = p.parse_args(argv)
     src = HERE / "fixtures" / args.fixture
     if not (src / "index.html").is_file():
@@ -62,10 +67,20 @@ def main(argv: list[str] | None = None) -> int:
     stage(comp, resolve(theme=args.theme))
     # every fixture with characters gets them, from its own cast/ kits or else the starter cast (references/characters.md)
     inject(comp, src / "cast")
-    first, last = snapshot_pair(comp, args.at, out / "stills")
-    n = changed_pixels(first, last)
-    print(f"{args.fixture}: {n} changed pixels between {first.name} and {last.name} (stills in {out / 'stills'})")
-    return 1 if n else 0
+    recipe = comp / "assets" / "recipes" / f"{args.fixture}.html"
+    if recipe.is_file():
+        (comp / "compositions").mkdir(exist_ok=True)
+        shutil.copy2(recipe, comp / "compositions" / recipe.name)
+    failed = 0
+    for fmt in parse_formats(args.format) if args.format else [None]:
+        target, name = (comp, args.fixture) if fmt is None else (out / fmt / "composition", f"{args.fixture} {fmt}")
+        if fmt:
+            size_copy(comp, target, fmt)
+        first, last = snapshot_pair(target, args.at, target.parent / "stills")
+        n = changed_pixels(first, last)
+        print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")
+        failed += bool(n)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

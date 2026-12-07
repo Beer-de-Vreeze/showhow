@@ -43,19 +43,35 @@ Wrong fit for showhow: `vfx-iphone-device` and `app-showcase` (phone models, fix
 Each scene gets one layout; a promo never uses the same layout twice in a row, and a minute holds 5-7 different ones.
 The same layout is used for a scene in every format, recomposed for 16:9, 4:5 and 9:16 inside the safe zones.
 
-| Layout | What it is | Suits |
-|---|---|---|
-| L1 Full-bleed | The real screen fills the frame, a headline floats over a calm area | benefit |
-| L2 Split | Screen on one side, headline and figure on the other | benefit, proof |
-| L3 Big number | The figure fills the frame; a small real crop proves it | benefit with one number, proof |
-| L4 Device hero | The real screen in a browser frame, tilted in 3D, settling flat; product name large behind it | promise |
-| L5 Fan of cards | Several real screens fanning in as cards | promise, recap |
-| L6 Kinetic type | Type only, word by word, no screen | hook, a one-line claim |
-| L7 Before and after | Two states with a wipe between them; the figure counts from one to the other | change, adoption, update |
-| L8 Zoomed detail | A 2x crop of the region that matters, pushed in with the rest dimmed, a rail with the figures | benefit with two figures |
-| L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA |
-| L10 Logo sting | The logo builds on the final hit, then holds | end card |
-| L11 Pull-back | Start on a detail, pull back to the whole screen | benefit, reveal |
-| L12 Overwhelm | Many small fragments around the hook, then one clean answer | hook (alternative) |
+| Layout | What it is | Suits | Recipe |
+|---|---|---|---|
+| L1 Full-bleed | The real screen fills the frame, a headline floats over a calm area | benefit | |
+| L2 Split | Screen on one side, headline and figure on the other | benefit, proof | |
+| L3 Big number | The figure fills the frame; a small real crop proves it | benefit with one number, proof | |
+| L4 Device hero | The real screen in a browser frame, tilted in 3D, settling flat; product name large behind it | promise | |
+| L5 Fan of cards | Several real screens fanning in as cards | promise, recap | |
+| L6 Kinetic type | Type only, word by word, no screen | hook, a one-line claim | |
+| L7 Before and after | Two states with a wipe between them; the figure counts from one to the other | change, adoption, update | |
+| L8 Zoomed detail | A 2x crop of the region that matters, pushed in with the rest dimmed, a rail with the figures | benefit with two figures | `rail-window` |
+| L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA | |
+| L10 Logo sting | The logo builds on the final hit, then holds | end card | |
+| L11 Pull-back | Start on a detail, pull back to the whole screen | benefit, reveal | |
+| L12 Overwhelm | Many small fragments around the hook, then one clean answer | hook (alternative) | |
 
 Research, examples and per-scene reasoning: `docs/research/promo-layouts.md` in the showhow repo.
+
+## Layout recipes
+
+A recipe is a tested scene template for one layout, in the Recipe column above; a layout without one is built by hand from its row.
+Every recipe lives in `assets/recipes/` and is staged into `composition/assets/recipes/` with the kit; each renders as is on the Northwind demo screen (`assets/recipes/northwind.png`).
+
+1. Copy it into the composition: `cp composition/assets/recipes/<recipe>.html composition/compositions/<scene-id>.html`.
+2. Mount it from `index.html` like any scene file (`data-composition-src="compositions/<scene-id>.html"`), with `data-width`, `data-height`, `data-start` and `data-duration`.
+3. Fill every line marked `FILL`: the composition id (in the root, the `ROOT` selector and the timeline name), the screenshot and its page size, the copy, the figures, the camera keys and dim rects in page pixels, and the times from the voice.
+   Prefix the recipe's ids per scene when a video uses one recipe twice.
+4. Leave the rest as it is: the layout per format (the scene picks wide, feed or tall from its own size), the eases and the kit calls are the tuned part.
+5. Video-level chrome goes in `index.html`, once: the mark chip (`kit.chip(el, "mark")`) from the first frame and the grain (`kit.grain(el, d)`) on top of everything, as in `scripts/fixtures/rail-window/index.html`.
+
+Camera keys and dim rects are in page pixels: the screenshot's CSS px, the width it is shown at (a 2x screenshot of a 1440 px page is 1440 wide).
+Measure them on the screenshot; the kit throws when a key looks outside the page or a rect falls off it.
+Each recipe has a fixture of the same name in `scripts/fixtures/`, checked in landscape, feed and vertical (its README has the command); a new recipe gets one too, on the Northwind screen.

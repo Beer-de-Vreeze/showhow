@@ -82,7 +82,7 @@ def main() -> None:
         comp = composition(tmp / "comp")
         stage.stage(comp, PRESET, fetch=fetch)
         a = comp / "assets"
-        for f in ("kit/showhow-kit.js", "kit/showhow-kit.css", "scene3d/scene3d.js", "scene3d/hero-number.js",
+        for f in ("kit/showhow-kit.js", "kit/showhow-kit.css", "recipes/rail-window.html", "recipes/northwind.png", "scene3d/scene3d.js", "scene3d/hero-number.js",
                   "scene3d/data/ne_110m_admin_0_countries.min.geojson", "three/build/three.module.js",
                   "three/build/three.core.js", "three/examples/jsm/loaders/FontLoader.js",
                   "three/examples/fonts/helvetiker_bold.typeface.json", "three/LICENSE",

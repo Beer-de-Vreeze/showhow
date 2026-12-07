@@ -2,7 +2,7 @@
 
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/stage.py <composition-dir> (--theme <name> | --brand <name>)
 
-Copies into <composition-dir>/assets/: kit/, scene3d/ (with its data), gsap/ (GSAP and the DrawSVG, MorphSVG,
+Copies into <composition-dir>/assets/: kit/, recipes/ (layout recipe templates and their demo screen), scene3d/ (with its data), gsap/ (GSAP and the DrawSVG, MorphSVG,
 SplitText and MotionPath plugins), three/ (build, examples/jsm addons, the helvetiker_bold typeface), fonts/
 (the theme's font files and licences), brand/ (the FRAME.md `logo:` and `music:` files, when given), and writes theme.css: @font-face for each font file and one :root
 token set, --paper --ink --accent --muted --font-display --font-body, from the theme's FRAME.md.
@@ -167,7 +167,7 @@ def stage(comp: Path, theme: Path, fetch=npm_fetch) -> None:
         raise SystemExit(f"theme {theme} cannot be staged:\n" + "\n".join(f"FAIL {p}" for p in problems))
 
     a = comp / "assets"
-    for name in ("kit", "scene3d"):
+    for name in ("kit", "recipes", "scene3d"):
         copy(SKILL / "assets" / name, a / name)
     with tempfile.TemporaryDirectory() as t:
         gsap = unpack(fetch(GSAP), Path(t) / "gsap")

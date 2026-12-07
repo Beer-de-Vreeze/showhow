@@ -62,7 +62,7 @@ With `--no-voice`, time the captions by reading speed (about 0.35s per word, min
 
 ## Create the composition brief
 
-Effects, layouts, transitions and caption styles come from ready-made blocks first: `references/motion-blocks.md` lists them by job and says how to search and install more.
+Effects, layouts, transitions and caption styles come from ready-made blocks first: `references/motion-blocks.md` lists them by job, says how to search and install more, and has the layout recipes (a tested scene per layout) and how to fill one.
 
 Write `<output-dir>/composition-brief.md` before creating the composition.
 
