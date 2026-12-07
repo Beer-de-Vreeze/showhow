@@ -51,6 +51,10 @@ CAPTION_LINES_MAX = 2  # every format: on feed and vertical a third line lifts t
 # stretches read 0.000-0.001, a frozen frame under strong synthetic grain reads 0.008-0.010, the Remotion reference's
 # quiet stretches read 0.02 or more
 # (the end card, partly exempt) (its median is 0.23). The 0.5% of the spec would fail the Remotion reference too.
+# Margin, re-measured 2026-12-07 as the lowest threshold that would flag a run (with each video's srt): the 3.3.0 round-2
+# promo flags at 0.106-0.116 (6.6-7.3x the gate, all three formats), the Remotion reference at 0.024 (1.5x: its CTA
+# hold), the first HyperFrames promo flags at 0.000 (six truly frozen stretches of 3.1-8.2s, in all three formats).
+# No verdict flips, so no retune; the thin side is a deliberate CTA hold under its caption, near 3s long.
 # shortcut: a flicker larger than the deadband (a blinking cursor, a spinner) counts as motion; upgrade to a
 # region-based measure if a real render shows it.
 STILL_CHANGE = 0.016  # between the grain reading (0.013 at most) and the Remotion reference's quietest (0.02)
