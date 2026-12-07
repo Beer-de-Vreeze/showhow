@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="assets/gsap/gsap.min.js"></script><!-- local GSAP, staged; never a CDN at render time -->
+    <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
+    <style>
+      .nw-logo { display: block; font: 700 32px/1 var(--font-display); letter-spacing: -0.01em; color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1920" data-height="1080" data-format="landscape">
+      <!-- The recipe as the agent uses it: check_fixture.py copies assets/recipes/lean-scroll.html to compositions/. -->
+      <div
+        id="scene"
+        data-composition-id="lean-scroll"
+        data-composition-src="compositions/lean-scroll.html"
+        data-start="0"
+        data-duration="8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <!-- Video-level chrome over every scene: the mark chip from the first frame, grain on top of everything. -->
+      <div id="mark"><span class="nw-logo">Northwind</span></div>
+      <div id="grain" class="sh-grain">
+        <svg width="100%" height="100%">
+          <filter id="grain-noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="0" /><feColorMatrix type="saturate" values="0" /></filter>
+          <rect width="100%" height="100%" filter="url(#grain-noise)" />
+        </svg>
+      </div>
+    </div>
+    <script src="assets/kit/showhow-kit.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const kit = showhowKit(tl, { root: "#root" });
+      kit.chip("#mark", "mark");
+      kit.grain("#grain", 8);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
