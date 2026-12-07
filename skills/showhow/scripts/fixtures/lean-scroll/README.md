@@ -10,7 +10,7 @@ uv run --project . python check_fixture.py lean-scroll --format landscape,feed,v
 ```
 
 Each format must print 0 changed pixels; the stills stay in `out/lean-scroll/<format>/stills`.
-`test_recipes.py` checks that the page is under 4 degrees from flat from the recipe's `READ` time (5s) on.
+`test_recipes.py` checks the keys against the promo tilt rule (promo.md, "Motion and layout"): settled from the recipe's `READ` time (5s) on.
 
 Expect, in every format:
 

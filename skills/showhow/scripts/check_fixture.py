@@ -10,6 +10,8 @@ it is not 0. The stills stay in scripts/out/<fixture>/stills for a look.
 A fixture named after a recipe (assets/recipes/<fixture>.html) gets the staged recipe copied to
 compositions/<fixture>.html, the step the agent takes. --format checks resized copies (render.size_copy, as
 render.py makes them) instead, each with its stills in scripts/out/<fixture>/<format>/stills.
+--captions also checks the caption band of the first still, taken mid-cue on a plain ground: the ink and the grey of
+the unspoken words must each have at least 4.5:1 on the plate (design-floor.md), and the grey must not be the ink.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from PIL import Image, ImageChops
 from cast import inject
 from render import parse_formats, size_copy, write_stills
 from tools import run_cli
+from video_gates import KEEP_ABOVE_CAPTIONS
 from stage import resolve, stage
 
 HERE = Path(__file__).resolve().parent
@@ -50,12 +53,38 @@ def changed_pixels(a: Path, b: Path) -> int:
     return most.width * most.height - most.histogram()[0]
 
 
+def contrast(a: tuple, b: tuple) -> float:
+    """WCAG contrast ratio of two sRGB colours."""
+    def lum(c):
+        v = [x / 255 for x in c[:3]]
+        v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def caption_contrast(still: Path) -> tuple[float, float]:
+    """(ink, grey) contrast on the plate in the caption band of a still on a plain ground: the plate is the band's
+    most common colour, the ink its darkest, the grey the most common colour clearly off the plate that is not the ink
+    (glyph edges spread over many colours, a word's fill is one)."""
+    with Image.open(still) as im:
+        w, h = im.size
+        band = im.convert("RGB").crop((0, int(h * KEEP_ABOVE_CAPTIONS["landscape" if w >= h else "portrait"]), w, h))
+    colours = sorted(band.getcolors(w * h), reverse=True)
+    plate = colours[0][1]
+    ink = min((c for _, c in colours), key=lambda c: -contrast(c, plate))
+    # No caption drawn (the kit threw at build time) leaves only the plate: 1:1, a failure, not a crash.
+    grey = next((c for _, c in colours if c != ink and contrast(c, plate) >= 1.5), plate)
+    return contrast(ink, plate), contrast(grey, plate)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("fixture", help="a folder name in scripts/fixtures")
     p.add_argument("--theme", default="showhow")
     p.add_argument("--at", default="3,10,3", help="snapshot times; the first and last must match")
     p.add_argument("--format", help="a comma list of formats to check as resized copies, as render.py makes them")
+    p.add_argument("--captions", action="store_true", help="also check the ink and grey caption contrast on the first still")
     args = p.parse_args(argv)
     src = HERE / "fixtures" / args.fixture
     if not (src / "index.html").is_file():
@@ -80,6 +109,11 @@ def main(argv: list[str] | None = None) -> int:
         n = changed_pixels(first, last)
         print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")
         failed += bool(n)
+        if args.captions:
+            ink, grey = caption_contrast(first)
+            ok = ink >= 4.5 and 4.5 <= grey < ink
+            print(f"{name}: caption ink {ink:.2f}:1, unspoken grey {grey:.2f}:1 on the plate ({'ok' if ok else 'FAIL, needs 4.5:1 and a grey lighter than the ink'})")
+            failed += not ok
     return 1 if failed else 0
 
 

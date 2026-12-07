@@ -32,7 +32,7 @@ Names checked against the registry manifest on 2026-11-30; `catalog` is the sour
 | Recap grid, CTA | `mk-placeholder-grid`, `grid-card-assemble`, `cta-close` |
 | Logo | `logo-sting`, `logo-brand-close` |
 | Transitions | `whip-pan-cut`, `whip-pan` (shader), `pull-back-reveal`, `spring-stack-shuffle`, `beat-accent` |
-| Captions | `caption-pill-karaoke`, `caption-editorial-emphasis`, `lt-clean-bar` |
+| Captions | promo and update: the kit's `kit.karaoke` (step-3-compose.md, "Caption style"); others: `caption-pill-karaoke`, `caption-editorial-emphasis`, `lt-clean-bar` |
 | Texture and ground | `grain-overlay`, `aurora-drift` |
 | Busy openers | `overwhelm-surround` |
 
@@ -73,9 +73,9 @@ Every recipe lives in `assets/recipes/` and is staged into `composition/assets/r
 5. Video-level chrome goes in `index.html`, once: the mark chip (`kit.chip(el, "mark")`) from the first frame and the grain (`kit.grain(el, d)`) on top of everything, as in `scripts/fixtures/rail-window/index.html`.
 
 Scenes cut on whips (`kit.whip(t, el, "in"|"out")`): the scene slides and blurs in from the right and out to the left, the out 0.23s before the scene ends and the next scene's in on that end; `hook-type` hands over by zooming through instead.
-`slam` is the video's one dark scene and its one visible spring, so use it at most once (`kit.slam`); the scene after it returns to the brand ground.
+`slam` is the dark hero-number scene (promo.md, "Motion and layout") and carries the video's one visible spring (`kit.slam`, design-floor.md).
 
 Camera keys and dim rects are in page pixels: the screenshot's CSS px, the width it is shown at (a 2x screenshot of a 1440 px page is 1440 wide).
 Measure them on the screenshot; the kit throws when a key looks outside the page or a rect falls off it.
-A recipe that tilts the page (`rail-tilt`, `lean-scroll`) has a `READ` time, when the voice reads the page: keep every angle (rx, ry, rz) under 4 degrees from `READ` on; `scripts/test_recipes.py` checks the keys.
+A recipe that tilts the page (`rail-tilt`, `lean-scroll`) has a `READ` time, when the voice reads the page: its keys follow the tilt rule in promo.md ("Motion and layout"), every angle (rx, ry, rz) settled by `READ`; `scripts/test_recipes.py` checks them.
 Each recipe has a fixture of the same name in `scripts/fixtures/`, checked in landscape, feed and vertical (its README has the command); a new recipe gets one too, on the Northwind screen.

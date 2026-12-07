@@ -26,6 +26,8 @@
 //   kit.grain("#grain", 10);                         // seeded film grain, stepped each frame for 10s
 //   kit.whip(0, "#scene", "in");                     // the scene slides in 380px from the right, blurred; "out" leaves left in 0.23s
 //   kit.slam(2.8, "#hero");                          // hero number lands at 2.8s on a near-black scrim, ring and shake
+//   kit.karaoke(0, "#captions", [{ start: 0.3, end: 3.2, text: "You find it\nin your own files" }]);
+//                                                    // promo and update captions: grey words turn ink as they are spoken
 //   kit.ease.expo, kit.ease.inOut, kit.ease.in, kit.bez(x1, y1, x2, y2)  // entrance, camera and exit eases, any cubic-bezier
 //   kit.spring(14, 260, 1)                           // a damped spring (damping, stiffness, tween seconds) as an ease
 (function () {
@@ -295,6 +297,70 @@
       return (p) => (p >= 1 ? 1 : 1 - Math.exp(-z * w * p * T) * (Math.cos(wd * p * T) + ((z * w) / wd) * Math.sin(wd * p * T)));
     }
 
-    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, spring, bez, ease };
+    // Grey-to-ink karaoke captions, for promo and update (step-3-compose.md, "Caption style"). sel is an empty caption
+    // layer inside the root; cues are { start, end, text } in seconds from t, "\n" at a two-line cue's break, in time
+    // order. One cue shows at a time on a paper plate; every word is visible from the cue's start in grey and turns
+    // ink in reading order across the first 70% of the cue (evenly per word: the cue has no word times).
+    const KARAOKE_SPAN = 0.7;
+    function karaoke(t, sel, cues) {
+      const layer = el(sel);
+      cues.forEach((c, i) => {
+        if (!(c.end - c.start >= 0.3 && c.start >= (i ? cues[i - 1].end : 0))) throw new Error(`showhowKit: karaoke cue ${i + 1} (${c.start}-${c.end}s) must last 0.3s or more and start at or after the cue ahead of it ends`);
+      });
+      const [, , w, h] = R(o.root, 0), tall = h > w;
+      // Landscape: 80px from the bottom. Taller than wide: the bottom edge at 35% up, the lowest the safe zone allows,
+      // growing up into the caption band the recipes leave free (from about 59% down).
+      layer.classList.add("sh-karaoke");
+      layer.classList.toggle("sh-karaoke-tall", tall);
+      layer.setAttribute("data-keep-clear", "");
+      layer.style.bottom = `${Math.round((tall ? h * 0.35 : 80) / 4) * 4}px`;
+      const groups = cues.map((c) => {
+        const p = document.createElement("p");
+        p.className = "sh-kara-cue";
+        const spans = [];
+        c.text.split("\n").forEach((line, li) => {
+          if (li) p.appendChild(document.createElement("br"));
+          line.trim().split(/\s+/).filter(Boolean).forEach((word, wi) => {
+            if (wi) p.appendChild(document.createTextNode(" "));
+            const s = document.createElement("span");
+            s.textContent = word;
+            spans.push(p.appendChild(s));
+          });
+        });
+        layer.appendChild(p);
+        return [c, p, spans];
+      });
+      if (!groups.length) return;
+      const cs = getComputedStyle(groups[0][1]), ink = cs.color, gr = grey(ink, cs.backgroundColor);
+      layer.style.setProperty("--sh-kara-grey", gr);
+      for (const [c, p, spans] of groups) {
+        const a = t + c.start, b = t + c.end, slot = (KARAOKE_SPAN * (c.end - c.start)) / spans.length;
+        tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none", immediateRender: false }, a);
+        tl.fromTo(p, { opacity: 1 }, { opacity: 0, duration: 0.1, ease: "power2.in", immediateRender: false }, b - 0.1);
+        spans.forEach((s, i) => {
+          tl.fromTo(s, { color: gr }, { color: ink, duration: Math.min(slot, 0.2), ease: "none", immediateRender: false }, a + i * slot);
+        });
+      }
+    }
+
+    // The lightest mix of ink into the plate whose text still has 4.5:1 on the plate (WCAG, design-floor.md), as rgb().
+    // Takes computed colours: rgb()/rgba() or color(srgb ...). Throws when the ink itself fails, or the plate is see-through.
+    function grey(ink, plate) {
+      const rgb = (c) => {
+        const n = c.match(/[\d.]+/g).map(Number), f = c.startsWith("color(") ? 255 : 1;
+        return [n.slice(0, 3).map((v) => v * f), n[3] ?? 1];
+      };
+      const [i, ia] = rgb(ink), [p, pa] = rgb(plate);
+      if (ia < 1 || pa < 1) throw new Error(`showhowKit: karaoke needs an opaque plate and ink, got ${plate} and ${ink}`);
+      const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, k) => s + v * [0.2126, 0.7152, 0.0722][k], 0);
+      const ratio = (a) => { const [x, y] = [lum(a), lum(p)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      if (!(ratio(i) >= 4.5)) throw new Error(`showhowKit: karaoke ink ${ink} is ${ratio(i).toFixed(2)}:1 on its plate ${plate}, under 4.5:1`);
+      for (let k = 0; k <= 100; k++) {
+        const m = p.map((v, j) => Math.round(v + ((i[j] - v) * k) / 100));
+        if (ratio(m) >= 4.5) return `rgb(${m.join(", ")})`;
+      }
+    }
+
+    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, karaoke, grey, spring, bez, ease };
   };
 })();

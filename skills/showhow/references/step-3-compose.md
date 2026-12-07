@@ -60,6 +60,13 @@ Keep the phrase list with timings; Step 4 writes it to `captions.srt`.
 
 With `--no-voice`, time the captions by reading speed (about 0.35s per word, min 1.5s per phrase) and let that set scene durations.
 
+## Caption style
+
+Promo and update captions are grey-to-ink karaoke, built with the kit's `kit.karaoke(0, "#captions", cues)` on an empty `<div id="captions">` in `index.html` (the cues are the phrase list above as `{ start, end, text }`, with `\n` at a two-line break; `scripts/fixtures/captions-karaoke` shows it).
+Every word of a cue is visible from its start in grey, the lightest mix of ink into the plate that still has 4.5:1 on it, and turns ink in reading order across the first 70% of the cue.
+The kit places the plate in the caption band of each format, marks it `data-keep-clear`, and throws when the theme's ink or grey falls under 4.5:1 on the plate.
+How-to and explainer captions keep their own style: one phrase at a time on a high contrast plate, built per the composition brief below.
+
 ## Create the composition brief
 
 Effects, layouts, transitions and caption styles come from ready-made blocks first: `references/motion-blocks.md` lists them by job, says how to search and install more, and has the layout recipes (a tested scene per layout) and how to fill one.
@@ -116,7 +123,7 @@ Scene summary:
 - Step counter: [position, format "Step 2 of 4" / "Change 2 of 3"], same place in every step scene; none in a quick-tip or an explainer
 - Highlight: [ring / spotlight / zoom], accent color [value], one target at a time; explainer: none, the scene's `Visual:` carries it
 - Cursor: [system-like arrow], smooth 0.5-0.8s moves, rests 0.2-0.3s on the target before it clicks, a quick press (the kit's `ripple`: a 2-frame squash, a 3-frame spring back), and the target answers (pressed state, menu opening) a frame after the press; explainer: none
-- Captions: [band position], within the "Captions match the voice" law in SKILL.md, high contrast plate, never over the highlight
+- Captions: [band position], within the "Captions match the voice" law in SKILL.md, high contrast plate, never over the highlight; promo and update: `kit.karaoke` ("Caption style")
 - Title and outro cards: [text]
 - Credit line: [the short credits from `credits.txt`, or none]
 

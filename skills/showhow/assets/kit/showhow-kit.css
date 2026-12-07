@@ -120,3 +120,30 @@
   pointer-events: none;
 }
 .sh-slam-ring > circle { fill: none; stroke: color-mix(in srgb, var(--accent) 70%, var(--paper)); } /* lifted to read on the scrim */
+/* Karaoke captions (kit.karaoke): the cues share one grid cell, bottom-aligned and centred; the kit sets the layer's
+   bottom, the tall class and --sh-kara-grey (the lightest grey with 4.5:1 on the plate), and tweens opacity and colour. */
+.sh-karaoke {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  pointer-events: none;
+}
+.sh-kara-cue {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 12px 28px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.3);
+  font: 700 48px/1.25 var(--font-body);
+  letter-spacing: -0.01em;
+  text-align: center;
+  opacity: 0;
+}
+.sh-karaoke-tall .sh-kara-cue { padding: 12px 24px; font-size: 38px; }
+.sh-kara-cue > span { color: var(--sh-kara-grey, var(--ink)); }
