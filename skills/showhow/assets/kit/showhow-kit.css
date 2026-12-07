@@ -101,7 +101,7 @@
   color: color-mix(in srgb, var(--sh-chip-surface), #000 62%);
   font: 400 28px/1 var(--font-body);
 }
-.sh-chip-mark { padding: 16px 20px; border-radius: 14px; }
+.sh-chip-mark { padding: 16px 20px; border-radius: 14px; color: color-mix(in srgb, var(--sh-chip-surface), #000 85%); } /* a wordmark reads near-black; inherit it */
 .sh-chip-mark > img, .sh-chip-mark > svg { display: block; height: 32px; width: auto; }
 .sh-chip-example { padding: 12px 20px; border-radius: 999px; }
 /* Grain (kit.grain): <div class="sh-grain"><svg width="100%" height="100%"><filter id="..."><feTurbulence
