@@ -56,7 +56,8 @@
   top: 0;
   /* zoom, not scale: zoomed text re-rasterises sharp. zoom also multiplies the translate, hence the / z. */
   zoom: var(--z);
-  transform-style: preserve-3d;
+  /* No transform-style: preserve-3d (the page's children are flat anyway): it made the page a 3D-composited layer
+     whose raster kept state from the frame seeked before, so a frame after an out-of-order seek differed at edges. */
   transform-origin: calc(var(--cx) * 1px) calc(var(--cy) * 1px);
   transform: translate(calc((var(--vw) / 2 + var(--ox)) * 1px / var(--z) - var(--cx) * 1px),
                        calc((var(--vh) / 2 + var(--oy)) * 1px / var(--z) - var(--cy) * 1px))
@@ -101,8 +102,7 @@
 }
 .sh-grain > svg { display: block; }
 /* Slam (kit.slam): the kit adds the scrim and the ring under the hero number. The scrim overhangs the frame so the
-   shake never shows an edge. It is solid near-black, tinted from the ink: a see-through scrim showed the zoomed
-   screen's card edges a few levels different after an out-of-order seek. */
+   shake never shows an edge. It is solid near-black, tinted from the ink. */
 .sh-slam-scrim {
   position: absolute;
   inset: -40px;

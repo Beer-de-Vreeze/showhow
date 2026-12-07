@@ -7,7 +7,10 @@ From `skills/showhow/scripts`, check it in all three formats, the first and last
 
 ```bash
 uv run --project . python check_fixture.py slam --format landscape,feed,vertical --at 4,2.2,2.9,4
+uv run --project . python check_fixture.py slam --format landscape,feed,vertical --at 2.4,2.6,2.4
 ```
+
+The second pair seeks back across the camera creep while the zoomed page shows; it caught page-camera raster state left over from the frame before (1104 changed pixels in landscape).
 
 Each format must print 0 changed pixels; the stills stay in `out/slam/<format>/stills`.
 
