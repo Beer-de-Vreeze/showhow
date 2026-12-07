@@ -15,9 +15,10 @@ FLAT = 4  # degrees
 
 
 def keys(html: str) -> list[dict]:
-    """The recipe's KEYS array, its JS object literals read as JSON."""
+    """The recipe's KEYS array, its JS object literals read as JSON; [] for a recipe without one."""
     m = re.search(r"const KEYS = (\[.*?\]);", html, re.S)
-    assert m, "no const KEYS = [...]; in the recipe"
+    if not m:
+        return []
     js = re.sub(r"//[^\n]*", "", m.group(1))
     return json.loads(re.sub(r",\s*([\]}])", r"\1", re.sub(r"(\w+):", r'"\1":', js)))
 
@@ -38,6 +39,8 @@ def main() -> None:
     for path in sorted(RECIPES.glob("*.html")):
         html = path.read_text(encoding="utf-8")
         ks = keys(html)
+        # A tilt written anywhere but KEYS would dodge this check: angles go in KEYS.
+        assert ks or not re.search(r"\br[xyz]:", html), f"{path.name} tilts the page outside const KEYS = [...];"
         assert all(a["t"] <= b["t"] for a, b in zip(ks, ks[1:])), f"{path.name}: KEYS out of time order"
         if not any(k.get(a, 0) for k in ks for a in ("rx", "ry", "rz")):
             continue
