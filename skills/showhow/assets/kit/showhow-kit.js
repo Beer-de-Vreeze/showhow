@@ -308,8 +308,8 @@
         if (!(c.end - c.start >= 0.3 && c.start >= (i ? cues[i - 1].end : 0))) throw new Error(`showhowKit: karaoke cue ${i + 1} (${c.start}-${c.end}s) must last 0.3s or more and start at or after the cue ahead of it ends`);
       });
       const [, , w, h] = R(o.root, 0), tall = h > w;
-      // Landscape: 80px from the bottom. Taller than wide: the bottom edge at 35% up, the lowest the safe zone allows,
-      // growing up into the caption band the recipes leave free (from about 59% down).
+      // Landscape: 80px from the bottom. Taller than wide: the bottom edge at 35% up, the lowest the safe zone allows.
+      // The plate floats over the scene, a full-bleed screen included; recipes keep their text and focus above it.
       layer.classList.add("sh-karaoke");
       layer.classList.toggle("sh-karaoke-tall", tall);
       layer.setAttribute("data-keep-clear", "");

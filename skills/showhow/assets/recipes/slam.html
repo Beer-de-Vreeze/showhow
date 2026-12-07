@@ -1,18 +1,19 @@
 <!-- Recipe slam (layout L3 Big number, references/motion-blocks.md): the page camera pushes in on the card that
      proves the figure, the rest dimmed, then the figure slams full-frame on a near-black ground with the accent on
      its unit. The one dark scene and the one visible spring of a video; the next scene returns to the brand ground.
-     Landscape: the screen fills the frame. Feed and vertical: the screen sits in a window between the chips and the
-     caption band (which starts about 59% down), and the figure lands centred on it.
+     The screen fills the frame in every format; on feed and vertical the camera's focus and the figure sit above the
+     caption pill, which floats over the screen.
      Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with the Northwind demo screen.
      Video-level chrome (the mark chip, grain, captions) lives in index.html, not here. -->
 <template>
   <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
   <style>
     .sl { position: absolute; inset: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); }
-    .sl .sh-cam { left: 0; top: 0; width: 1920px; height: 1080px; background: color-mix(in srgb, var(--paper), var(--ink) 6%); }
+    /* Full bleed: the camera's viewport is the frame; the page is bigger than it and runs off the edges. */
+    .sl .sh-cam { inset: 0; background: color-mix(in srgb, var(--paper), var(--ink) 6%); }
     /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
     .sl .sh-cam-page { width: 1440px; height: 1300px; }
-    /* The slam layer: full frame, the figure centred; padding-bottom lifts the centre onto the window on portrait. */
+    /* The slam layer: full frame, the figure centred; padding-bottom lifts the centre onto the camera's focus on portrait. */
     .sl-slam { position: absolute; inset: 0; display: grid; place-items: center; }
     .sl-fig {
       opacity: 0;
@@ -24,24 +25,17 @@
     }
     /* The unit in the accent, lifted toward the paper so it holds 3:1 on the near-black ground. */
     .sl-fig small { font-size: 0.45em; letter-spacing: -0.02em; color: color-mix(in srgb, var(--accent) 70%, var(--paper)); }
-    .sl:not([data-shape="wide"]) .sh-cam {
-      left: 64px; width: 952px;
-      border-radius: 22px;
-      box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.35);
-    }
-    /* Vertical: the window from under the chips to above the caption band; feed: the same, shorter. */
-    .sl[data-shape="tall"] .sh-cam { top: 372px; height: 728px; }
-    .sl[data-shape="tall"] .sl-slam { padding-bottom: 456px; } /* centre at 736px, the window's middle */
+    /* Feed and vertical: the figure centred on the camera's focus, above the caption pill. */
+    .sl[data-shape="tall"] .sl-slam { padding-bottom: 320px; } /* centre at 800px, the camera's focus */
     .sl[data-shape="tall"] .sl-fig { font-size: 280px; }
-    .sl[data-shape="feed"] .sh-cam { top: 264px; height: 508px; }
-    .sl[data-shape="feed"] .sl-slam { padding-bottom: 332px; } /* centre at 518px */
+    .sl[data-shape="feed"] .sl-slam { padding-bottom: 160px; } /* centre at 595px, the camera's focus */
     .sl[data-shape="feed"] .sl-fig { font-size: 260px; }
   </style>
   <!-- FILL: the composition id here, in ROOT below and in index.html's host. -->
   <div id="root" data-composition-id="slam" data-width="1920" data-height="1080">
     <div id="sl-scene" class="sl">
       <div id="sl-vp" class="sh-cam">
-        <div class="sh-cam-page"><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
+        <div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
       </div>
       <div class="sl-slam">
         <!-- FILL: the figure as the product shows it and its unit; nothing goes under it. -->
@@ -59,23 +53,24 @@
       // FILL: camera keys in page pixels for the landscape frame; t in seconds from the scene start.
       // Overview, hold, push in on the card that proves the figure, creep. Flat: no rx, ry, rz.
       const KEYS = [
-        { t: 0, cx: 720, cy: 420, z: 1.33 },
-        { t: 0.6, cx: 720, cy: 420, z: 1.33 },
+        { t: 0, cx: 720, cy: 420, z: 1.34 },
+        { t: 0.6, cx: 720, cy: 420, z: 1.34 },
         { t: 1.8, cx: 975, cy: 227, z: 2.4 },
         { t: 6.0, cx: 975, cy: 227, z: 2.6 },
       ];
       const DIM = [832, 144, 286, 166]; // FILL: [x, y, w, h] page rect of that card
       const T_DIM = 1.4, IMPACT = 2.8, END = 6.0; // FILL: dim on the card's words, impact on the figure's word, scene length
 
+      // Feed and vertical: the focus above the caption pill (ox, oy from the frame centre), the zoom scaled by z.
+      const PORTRAIT = { feed: { z: 0.8, ox: 0, oy: -80 }, tall: { z: 1, ox: 0, oy: -160 } };
+
       const tl = gsap.timeline({ paused: true });
-      const img = document.querySelector(`${ROOT} .sh-cam-page img`);
+      const root = document.querySelector(ROOT), img = root.querySelector(".sh-cam-page img"); // plain-string selectors: hyperframes check rejects template literals in them
       Promise.all([document.fonts.ready, img.decode()]).then(() => {
         const kit = showhowKit(tl, { root: ROOT });
-        const [, , w, h] = kit.R(ROOT, 0);
-        document.querySelector(`${ROOT} .sl`).dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
-        // A smaller window keeps the landscape view of the page: zoom scales with its short side.
-        const [, , vw, vh] = kit.R("#sl-vp", 0), s = Math.min(vw, vh) / 1080;
-        kit.cam(0, "#sl-vp", KEYS.map((k) => ({ ...k, z: k.z * s })));
+        const [, , w, h] = kit.R(ROOT, 0), shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed", f = PORTRAIT[shape];
+        root.querySelector(".sl").dataset.shape = shape;
+        kit.cam(0, "#sl-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS);
         kit.chip("#sl-example", "example");
         kit.whip(0, "#sl-scene", "in"); // FILL: delete when the scene before zooms through instead of whipping out
         kit.dim(T_DIM, "#sl-vp", DIM, END - T_DIM - 0.3);

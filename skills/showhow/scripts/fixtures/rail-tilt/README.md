@@ -17,5 +17,7 @@ Expect, in every format:
 - 1s: the page tilted about 12 degrees, mid-move from the overview towards the Average delivery card.
 - 3s: the page nearly flat, pushed in about 2x on the Average delivery card, the rest dimmed; "2.4 days" in the accent.
 - 8s: flat on the North Coast row of Top regions, dimmed around it; "312" in ink under "2.4 days".
-- The "Northwind" mark chip top left and the "Example data" chip top right, clear of the window.
-- Landscape: the rail on the left, the window on the right. Feed and vertical: the title and figures above the window, all above the caption band.
+- The screen fills the frame and runs off its edges; no window, no frame around it.
+- The two-line caption pill floats over the screen, clear of the rail and the dimmed region.
+- The "Northwind" mark chip top left and the "Example data" chip top right.
+- Landscape: the rail on the left on the paper scrim, the page leaning in from the right. Feed and vertical: the title and figures across the top on the scrim, the focus under them, above the caption pill.

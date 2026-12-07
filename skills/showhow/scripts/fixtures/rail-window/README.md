@@ -15,5 +15,7 @@ Expect, in every format:
 
 - 3s: the camera pushed in about 2x on the Orders card, sharp, the rest of the page dimmed; "1,240" in the accent under the title.
 - 8s: the camera on the Average delivery card, dimmed around it; "2.4 days" in ink under "1,240".
-- The "Northwind" mark chip top left and the "Example data" chip top right, clear of the window.
-- Landscape: the rail on the right. Feed and vertical: the rail under the window, figures side by side, above the bottom 35%.
+- The screen fills the frame and runs off its edges; no window, no frame around it.
+- The two-line caption pill floats over the screen, clear of the rail and the dimmed card.
+- The "Northwind" mark chip top left and the "Example data" chip top right.
+- Landscape: the rail on the right on the paper scrim. Feed and vertical: the rail across the top on the scrim, figures side by side, the card under it, above the caption pill.

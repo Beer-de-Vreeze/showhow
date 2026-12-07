@@ -75,6 +75,9 @@ Every recipe lives in `assets/recipes/` and is staged into `composition/assets/r
 Scenes cut on whips (`kit.whip(t, el, "in"|"out")`): the scene slides and blurs in from the right and out to the left, the out 0.23s before the scene ends and the next scene's in on that end; `hook-type` hands over by zooming through instead.
 `slam` is the dark hero-number scene (promo.md, "Motion and layout") and carries the video's one visible spring (`kit.slam`, design-floor.md).
 
+Screen recipes (`rail-window`, `rail-tilt`, `lean-scroll`, `slam`) are full bleed in every format: the page camera's viewport is the frame and the page runs off at least two of its edges, so the scene reads as a camera on a big page, never a card in a box.
+Their text sits on the kit's readability scrim (`.sh-scrim`, design-floor.md), and the caption pill floats over the screen below the camera's focus; `scripts/test_recipes.py` checks the viewport and the keys.
+Selectors in a recipe's script are plain strings (`root.querySelector(".x")`): `hyperframes check` rejects a template literal in a selector.
 Camera keys and dim rects are in page pixels: the screenshot's CSS px, the width it is shown at (a 2x screenshot of a 1440 px page is 1440 wide).
 Measure them on the screenshot; the kit throws when a key looks outside the page or a rect falls off it.
 A recipe that tilts the page (`rail-tilt`, `lean-scroll`) has a `READ` time, when the voice reads the page: its keys follow the tilt rule in promo.md ("Motion and layout"), every angle (rx, ry, rz) settled by `READ`; `scripts/test_recipes.py` checks them.
