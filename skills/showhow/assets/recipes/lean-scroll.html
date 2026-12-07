@@ -1,0 +1,93 @@
+<!-- Recipe lean-scroll (layout L4 Device hero, references/motion-blocks.md): the whole product page leans in 3D and
+     scrolls while the title and one line of copy sit on the left, then settles flat before the voice reads it.
+     The ground is the paper with one soft radial light behind the page, never a linear gradient (design-floor.md).
+     Landscape: title on the left, the whole page in view on the right. Feed and vertical: title on top, the page in a window under it.
+     Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with the Northwind demo screen.
+     Video-level chrome (the mark chip, grain, captions) lives in index.html, not here. -->
+<template>
+  <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
+  <style>
+    .ls {
+      position: absolute; inset: 0; color: var(--ink); font-family: var(--font-body);
+      background: radial-gradient(ellipse 70% 80% at 68% 45%, color-mix(in srgb, var(--paper), #fff 55%) 0%, var(--paper) 70%);
+    }
+    .ls .sh-cam { left: 0; top: 0; width: 1920px; height: 1080px; }
+    /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
+    .ls .sh-cam-page { width: 1440px; height: 1300px; }
+    .ls .sh-cam-page > img { border-radius: 16px; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.35); }
+    .ls-copy { position: absolute; left: 120px; top: 330px; width: 600px; }
+    .ls-title {
+      margin: 0;
+      font: 700 96px/1.02 var(--font-display);
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+      opacity: 0;
+    }
+    .ls-line { margin: 32px 0 0; font-size: 38px; line-height: 1.3; color: var(--muted); text-wrap: balance; opacity: 0; }
+    /* Feed 4:5 and vertical 9:16: everything sits between the chips (top 14%) and the caption band, which starts
+       about 59% down on portrait frames (video_gates.py); the page leans inside a window under the title. */
+    .ls:not([data-shape="wide"]) .sh-cam {
+      left: 64px; width: 952px;
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--paper), var(--ink) 6%);
+      box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.35);
+    }
+    .ls:not([data-shape="wide"]) .ls-copy { left: 64px; width: 888px; }
+    .ls[data-shape="tall"] .ls-copy { top: 372px; }
+    .ls[data-shape="tall"] .ls-title { font-size: 72px; }
+    .ls[data-shape="tall"] .ls-line { margin-top: 20px; font-size: 32px; }
+    .ls[data-shape="tall"] .sh-cam { top: 560px; height: 552px; }
+    .ls[data-shape="feed"] .ls-copy { top: 272px; }
+    .ls[data-shape="feed"] .ls-title { font-size: 52px; }
+    .ls[data-shape="feed"] .ls-line { margin-top: 12px; font-size: 28px; }
+    .ls[data-shape="feed"] .sh-cam { top: 424px; height: 356px; }
+  </style>
+  <!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the ls- ids when a video uses the recipe twice. -->
+  <div id="root" data-composition-id="lean-scroll" data-width="1920" data-height="1080">
+    <div class="ls">
+      <div id="ls-vp" class="sh-cam">
+        <div class="sh-cam-page"><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
+      </div>
+      <div class="ls-copy">
+        <h2 id="ls-title" class="ls-title">Every store on one page</h2><!-- FILL: the promise, under 7 words -->
+        <p id="ls-line" class="ls-line">Orders, revenue and deliveries for all six regions</p><!-- FILL: one line, under 12 words -->
+      </div>
+      <!-- Invented data on screen: keep the Example data chip. A real product screen with real data: delete it and its kit.chip line. -->
+      <div id="ls-example">Example data</div>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    (() => {
+      const ROOT = '[data-composition-id="lean-scroll"]'; // FILL: the composition id
+      // FILL: camera keys in page pixels for the landscape frame; t in seconds from the scene start. ox 380 keeps the page
+      // right of the title (keep z * cx under about 580) and oy 60 under the chips.
+      // The page leans (ry -24, rx 6) and scrolls down, then settles under 4 degrees by READ on the part the voice reads.
+      // Any tilt (rx, ry, rz) must be under 4 degrees from READ on (test_recipes.py checks it).
+      const KEYS = [
+        { t: 0, cx: 720, cy: 250, z: 0.62, ry: -24, rx: 6, ox: 380, oy: 60 },
+        { t: 3.2, cx: 720, cy: 720, z: 0.62, ry: -18, rx: 4, ox: 380, oy: 60 },
+        { t: 5.0, cx: 720, cy: 650, z: 0.68, ry: -3, ox: 380, oy: 60 },
+        { t: 8.0, cx: 720, cy: 650, z: 0.7, ry: -2, ox: 380, oy: 60 },
+      ];
+      // FILL: READ is when the camera lands and the voice names what is on the page; the page is flat from here on.
+      // No dim here: its spread would darken the copy on the left too. To point at one part, end on rail-window or rail-tilt.
+      const READ = 5.0;
+
+      const tl = gsap.timeline({ paused: true });
+      const img = document.querySelector(`${ROOT} .sh-cam-page img`);
+      Promise.all([document.fonts.ready, img.decode()]).then(() => {
+        const kit = showhowKit(tl, { root: ROOT });
+        const [, , w, h] = kit.R(ROOT, 0);
+        const shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        document.querySelector(`${ROOT} .ls`).dataset.shape = shape;
+        // In a window the page is centred (no ox, oy) and just overfills the window's width when the camera settles.
+        const s = shape === "wide" ? 1 : (kit.R("#ls-vp", 0)[2] / (1440 * KEYS[2].z)) * 1.04;
+        kit.cam(0, "#ls-vp", KEYS.map((k) => (shape === "wide" ? k : { ...k, z: k.z * s, ox: 0, oy: 0 })));
+        kit.chip("#ls-example", "example");
+        kit.rise(0.3, ["#ls-title", "#ls-line"]);
+        window.__timelines["lean-scroll"] = tl; // FILL: the composition id
+      });
+    })();
+  </script>
+</template>
