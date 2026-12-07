@@ -47,14 +47,14 @@ The same layout is used for a scene in every format, recomposed for 16:9, 4:5 an
 |---|---|---|---|
 | L1 Full-bleed | The real screen fills the frame, a headline floats over a calm area | benefit | |
 | L2 Split | Screen on one side, headline and figure on the other | benefit, proof | |
-| L3 Big number | The figure fills the frame; a small real crop proves it | benefit with one number, proof | |
+| L3 Big number | The figure fills the frame; a small real crop proves it | benefit with one number, proof | `slam` |
 | L4 Device hero | The real screen in a browser frame, tilted in 3D, settling flat; product name large behind it | promise | `lean-scroll` |
 | L5 Fan of cards | Several real screens fanning in as cards | promise, recap | |
-| L6 Kinetic type | Type only, word by word, no screen | hook, a one-line claim | |
+| L6 Kinetic type | Type only, word by word, no screen | hook, a one-line claim | `hook-type` |
 | L7 Before and after | Two states with a wipe between them; the figure counts from one to the other | change, adoption, update | |
 | L8 Zoomed detail | A 2x crop of the region that matters, pushed in with the rest dimmed, a rail with the figures | benefit with two figures | `rail-window`; `rail-tilt` mirrors it with a tilted page, for the next benefit scene |
-| L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA | |
-| L10 Logo sting | The logo builds on the final hit, then holds | end card | |
+| L9 Glimpse grid | Three tiles recapping the benefits, one per beat | CTA | `deal-cta` |
+| L10 Logo sting | The logo builds on the final hit, then holds | end card | `logo-wipe` |
 | L11 Pull-back | Start on a detail, pull back to the whole screen | benefit, reveal | |
 | L12 Overwhelm | Many small fragments around the hook, then one clean answer | hook (alternative) | |
 
@@ -71,6 +71,9 @@ Every recipe lives in `assets/recipes/` and is staged into `composition/assets/r
    Prefix the recipe's ids per scene when a video uses one recipe twice.
 4. Leave the rest as it is: the layout per format (the scene picks wide, feed or tall from its own size), the eases and the kit calls are the tuned part.
 5. Video-level chrome goes in `index.html`, once: the mark chip (`kit.chip(el, "mark")`) from the first frame and the grain (`kit.grain(el, d)`) on top of everything, as in `scripts/fixtures/rail-window/index.html`.
+
+Scenes cut on whips (`kit.whip(t, el, "in"|"out")`): the scene slides and blurs in from the right and out to the left, the out 0.23s before the scene ends and the next scene's in on that end; `hook-type` hands over by zooming through instead.
+`slam` is the video's one dark scene and its one visible spring, so use it at most once (`kit.slam`); the scene after it returns to the brand ground.
 
 Camera keys and dim rects are in page pixels: the screenshot's CSS px, the width it is shown at (a 2x screenshot of a 1440 px page is 1440 wide).
 Measure them on the screenshot; the kit throws when a key looks outside the page or a rect falls off it.

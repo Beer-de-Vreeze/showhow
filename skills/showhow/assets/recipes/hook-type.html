@@ -1,0 +1,68 @@
+<!-- Recipe hook-type (layout L6 Kinetic type, references/motion-blocks.md): the hook as type only. Words come into
+     focus one by one, one accent word gets an underline, and the type zooms through the viewer into the next scene.
+     Every format centres the type; feed and vertical lift it between the chips and the caption band (which starts
+     about 59% down) and let the lines wrap narrower.
+     Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is.
+     The next scene starts under the zoom-through without a whip. Video-level chrome (the mark chip, grain,
+     captions) lives in index.html, not here. -->
+<template>
+  <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
+  <style>
+    .ht { position: absolute; inset: 0; display: grid; place-items: center; background: var(--paper); color: var(--ink); }
+    .ht-type {
+      max-width: 1728px;
+      text-align: center;
+      font: 700 132px/1.04 var(--font-display);
+      letter-spacing: -0.03em;
+    }
+    .ht-line { margin: 0; text-wrap: balance; }
+    .ht-w { display: inline-block; opacity: 0; }
+    .ht-accent { position: relative; color: var(--accent); }
+    .ht-underline {
+      position: absolute; left: 0; right: 0; bottom: -0.04em;
+      height: 12px; border-radius: 6px;
+      background: var(--accent);
+      transform: scaleX(0); transform-origin: 0 50%;
+    }
+    /* Feed 4:5 and vertical 9:16: narrower lines, centred above the caption band; padding-bottom lifts the centre. */
+    .ht[data-shape="tall"] { padding-bottom: 460px; } /* centre at 730px */
+    .ht[data-shape="tall"] .ht-type { max-width: 952px; font-size: 112px; }
+    .ht[data-shape="feed"] { padding-bottom: 302px; } /* centre at 524px */
+    .ht[data-shape="feed"] .ht-type { max-width: 952px; font-size: 100px; }
+  </style>
+  <!-- FILL: the composition id here, in ROOT below and in index.html's host. -->
+  <div id="root" data-composition-id="hook-type" data-width="1920" data-height="1080">
+    <div class="ht">
+      <!-- FILL: two lines, the hook as spoken, one word per span; under 12 words in all. One word, usually the first of
+           line 2, is the accent: give it ht-accent and the underline span. -->
+      <div id="ht-type" class="ht-type">
+        <p class="ht-line"><span class="ht-w">Know</span> <span class="ht-w">where</span> <span class="ht-w">every</span> <span class="ht-w">order</span> <span class="ht-w">is</span></p>
+        <p class="ht-line"><span class="ht-w ht-accent">before<span class="ht-underline"></span></span> <span class="ht-w">customers</span> <span class="ht-w">ask</span></p>
+      </div>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    (() => {
+      const ROOT = '[data-composition-id="hook-type"]'; // FILL: the composition id
+      const T_1 = 0.2, T_2 = 0.73, T_LINE = 1.47, END = 3.4; // FILL: line 1, line 2 and the underline on their words; the scene length
+
+      const tl = gsap.timeline({ paused: true });
+      document.fonts.ready.then(() => {
+        const kit = showhowKit(tl, { root: ROOT });
+        const [, , w, h] = kit.R(ROOT, 0);
+        document.querySelector(`${ROOT} .ht`).dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        const type = document.querySelector(`${ROOT} #ht-type`);
+        const dy = 0.35 * parseFloat(getComputedStyle(type).fontSize);
+        const [line1, line2] = [...type.querySelectorAll(".ht-line")].map((l) => [...l.querySelectorAll(".ht-w")]);
+        kit.rise(T_1, line1, { gap: 0.13, dy, blur: 10 });
+        kit.rise(T_2, line2, { gap: 0.2, dy, blur: 10 });
+        tl.fromTo(`${ROOT} .ht-underline`, { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: kit.bez(0.3, 0.7, 0.2, 1), immediateRender: false }, T_LINE);
+        // Zoom through: the type grows past the viewer, blurs and clears in the last 0.47s.
+        tl.fromTo(type, { scale: 1, opacity: 1, filter: "blur(0px)" },
+          { scale: 2.6, opacity: 0, filter: "blur(16px)", duration: 0.47, ease: kit.ease.in, immediateRender: false }, END - 0.47);
+        window.__timelines["hook-type"] = tl; // FILL: the composition id
+      });
+    })();
+  </script>
+</template>

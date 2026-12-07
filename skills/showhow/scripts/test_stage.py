@@ -82,7 +82,7 @@ def main() -> None:
         comp = composition(tmp / "comp")
         stage.stage(comp, PRESET, fetch=fetch)
         a = comp / "assets"
-        for f in ("kit/showhow-kit.js", "kit/showhow-kit.css", "recipes/rail-window.html", "recipes/northwind.png", "scene3d/scene3d.js", "scene3d/hero-number.js",
+        for f in ("kit/showhow-kit.js", "kit/showhow-kit.css", "recipes/rail-window.html", "recipes/slam.html", "recipes/hook-type.html", "recipes/northwind.png", "scene3d/scene3d.js", "scene3d/hero-number.js",
                   "scene3d/data/ne_110m_admin_0_countries.min.geojson", "three/build/three.module.js",
                   "three/build/three.core.js", "three/examples/jsm/loaders/FontLoader.js",
                   "three/examples/fonts/helvetiker_bold.typeface.json", "three/LICENSE",
@@ -210,7 +210,7 @@ def main() -> None:
     s3d = (SKILL / "assets" / "scene3d" / "scene3d.js").read_text(encoding="utf-8")
     assert not re.search(r"#[0-9A-Fa-f]{6}", s3d), "scene3d.js must take every colour from the theme"
     kit = (SKILL / "assets" / "kit" / "showhow-kit.css").read_text(encoding="utf-8")
-    assert kit.count("var(--accent)") == 2, "rings and ripples use --accent with no fallback"
+    assert kit.count("var(--accent)") >= 2 and "var(--accent," not in kit, "rings, ripples and the slam ring use --accent with no fallback"
     print("ok")
 
 
