@@ -2,8 +2,8 @@
   "name": "nurse",
   "style": "geo",
   "role": "nurse",
-  "skin": 2,
-  "hair": "brown",
+  "skin": 5,
+  "hair": "black",
   "concept": "Scrubs, a stethoscope and a clipboard; no cross symbols (a protected emblem).",
   "pivots": {
     "head": "50% 95%",

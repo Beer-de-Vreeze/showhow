@@ -2,8 +2,8 @@
   "name": "presenter",
   "style": "geo",
   "role": "presenter",
-  "skin": 2,
-  "hair": "brown",
+  "skin": 4,
+  "hair": "black",
   "concept": "Blazer, a lanyard badge and a slide clicker.",
   "pivots": {
     "head": "50% 95%",
