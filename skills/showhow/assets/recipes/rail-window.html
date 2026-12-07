@@ -51,7 +51,7 @@
         <div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
       </div>
       <div class="sh-scrim"></div>
-      <div class="rw-rail">
+      <div id="rw-rail" class="rw-rail" data-keep-clear>
         <h2 id="rw-title" class="rw-title">Every order in one place</h2><!-- FILL: under 7 words -->
         <div class="rw-figs">
           <!-- FILL: each figure's start value (the count's from), unit and label; figure 1 takes the accent. -->
@@ -79,8 +79,9 @@
         { t: 6.2, cx: 975, cy: 227, z: 2.1, ox: -300, oy: -80 },
         { t: 10.0, cx: 975, cy: 227, z: 2.2, ox: -300, oy: -80 },
       ];
-      // Feed and vertical: the focus centred under the rail (ox, oy from the frame centre), the zoom scaled by z.
-      const PORTRAIT = { feed: { z: 0.65, ox: 0, oy: -60 }, tall: { z: 0.9, ox: 0, oy: -60 } };
+      // Feed and vertical: the focus centred under the rail (ox, oy from the frame centre), the zoom scaled by z; top is the
+      // scrim's --sh-scrim-hold for that shape (CSS above), so the page edge may hide under the scrim.
+      const PORTRAIT = { feed: { z: 0.65, ox: 0, oy: -60, top: 0.3 }, tall: { z: 0.9, ox: 0, oy: -60, top: 0.33 } };
       // FILL: [x, y, w, h] page rects the voice reads, and the figures: [from, to, decimals].
       const DIM_1 = [252, 144, 286, 166], DIM_2 = [832, 144, 286, 166];
       const FIG_1 = [0, 1240, 0], FIG_2 = [0, 2.4, 1];
@@ -92,7 +93,7 @@
         const kit = showhowKit(tl, { root: ROOT });
         const [, , w, h] = kit.R(ROOT, 0), shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed", f = PORTRAIT[shape];
         root.querySelector(".rw").dataset.shape = shape;
-        kit.cam(0, "#rw-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS, { cover: !!f }); // feed and vertical: the page always covers the frame
+        kit.cam(0, "#rw-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS, { cover: !!f, coverTop: f ? f.top * h : 0 }); // feed and vertical: the page covers the frame below the scrim's hold
         kit.chip("#rw-example", "example");
         kit.rise(0.3, ["#rw-title"]);
         kit.dim(T_1, "#rw-vp", DIM_1, KEYS[3].t - T_1 - 0.3);
