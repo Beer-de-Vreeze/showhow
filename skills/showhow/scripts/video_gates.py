@@ -16,8 +16,8 @@ G-still: no run longer than 3s where the picture above the caption band barely c
          last caption (needs --srt) and scenes the plan marks `Hold: yes` (needs --plan). Tuned on two local reference
          promos, see STILL_CHANGE.
 
-G-captions: every srt cue has lines of at most 37 characters (BBC), at most 2 lines (3 in a video taller than wide,
-         read from the mp4), and stays on screen at least 0.3s per word (needs --srt).
+G-captions: every srt cue has lines of at most 37 characters (BBC), at most 2 lines in every format (a third line
+         lifts the plate into the content on feed and vertical), and stays on screen at least 0.3s per word (needs --srt).
 
 Adapted from motionmaxxing's G2 and G3 gates (github.com/Tejashmakwana/motionmaxxing, Apache-2.0).
 Mid-video holds are not gated: showhow holds results on purpose.
@@ -43,6 +43,7 @@ END_TAIL_MAX_CREDITS = 3.5  # 2.5s credit line + the outro's entrance + a short 
 END_TAIL_MIN = 0.5
 CAPTION_LINE_MAX = 37  # characters, BBC subtitle guidelines
 CAPTION_SECONDS_PER_WORD = 0.3
+CAPTION_LINES_MAX = 2  # every format: on feed and vertical a third line lifts the plate into the content
 # G-still. A frame is compared with the one STILL_LAG frames earlier (so slow drift adds up), after both are averaged
 # down to STILL_SIZE (so film grain averages out) and with differences under STILL_DEADBAND gray levels ignored (so
 # what grain is left, and encoder noise, read as zero). STILL_CHANGE is the mean remaining change, in percent of full
@@ -85,9 +86,8 @@ def last_caption_end(srt: Path) -> float:
     return int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000
 
 
-def caption_problems(srt_text: str, vertical: bool) -> list[str]:
+def caption_problems(srt_text: str) -> list[str]:
     """One message per broken rule per cue; empty means G-captions passes."""
-    max_lines = 3 if vertical else 2
     problems = []
     for block in re.split(r"\r?\n\s*\r?\n", srt_text.strip()):
         rows = block.splitlines()
@@ -104,8 +104,8 @@ def caption_problems(srt_text: str, vertical: bool) -> list[str]:
         for line in lines:
             if len(line) > CAPTION_LINE_MAX:
                 problems.append(f"{where}: a line has {len(line)} characters (max {CAPTION_LINE_MAX})")
-        if len(lines) > max_lines:
-            problems.append(f"{where}: {len(lines)} lines (max {max_lines})")
+        if len(lines) > CAPTION_LINES_MAX:
+            problems.append(f"{where}: {len(lines)} lines (max {CAPTION_LINES_MAX})")
         need = CAPTION_SECONDS_PER_WORD * len(" ".join(lines).split())
         if end - start < need - 1e-9:
             problems.append(f"{where}: on screen {end - start:.1f}s, needs {need:.1f}s at {CAPTION_SECONDS_PER_WORD}s per word")
@@ -250,8 +250,7 @@ def main() -> int:
         print(f"G-still PASS: no run over {STILL_MAX_RUN:.0f}s under {STILL_CHANGE}% change per frame")
 
     if args.srt:
-        width, height = frame_size(args.video)
-        problems = caption_problems(args.srt.read_text(encoding="utf-8"), vertical=width < height)
+        problems = caption_problems(args.srt.read_text(encoding="utf-8"))
         if problems:
             failed = True
             print("G-captions FAIL: " + "; ".join(problems))

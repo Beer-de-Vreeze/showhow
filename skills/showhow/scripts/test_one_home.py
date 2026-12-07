@@ -15,7 +15,7 @@ SCRIPTS = SKILL / "scripts"
 # threshold -> (wording in a doc, the gate that owns the number, the number as the gate writes it)
 THRESHOLDS = {
     "caption characters": (r"37 char", "video_gates.py", "CAPTION_LINE_MAX = 37"),
-    "caption lines": (r"\b(2|two) lines \((3|three)", "video_gates.py", "3 in a video taller than wide"),
+    "caption lines": (r"\b(2|two) lines in every format", "video_gates.py", "CAPTION_LINES_MAX = 2"),
     "caption reading time": (r"0\.3 ?s per word", "video_gates.py", "CAPTION_SECONDS_PER_WORD = 0.3"),
     "duration hard limit": (r"hard limit \d|limit 60 ?s|\d ?s hard limit", "plan_gates.py", '"howto": {"limit": 180.0'),
     "duration target": (r"\b(45|30|60)-(90|120) ?s\b", "plan_gates.py", "60 <= total <= 120"),

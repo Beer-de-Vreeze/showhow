@@ -143,7 +143,7 @@ Length: the P-time gate holds the target and the limit.
 - **Same screen, same camera.** Between steps on one screen, zoom and pan; fade or cut only when the screen changes.
 - **Always oriented.** "Step 2 of 4" (howto) or "2 of 3" (update), same place every time; not in a `quick-tip`, and not on a hook or title before the first step.
 - **Readable.** Anything the voice names is legible at the chosen zoom (zoom 1.5-2.5x on small controls); on-screen labels hold 1.5s settled; camera moves take 0.6-1.0s.
-- **Captions match the voice** verbatim, one phrase at a time, at most 37 characters per line and 2 lines (3 on vertical), each cue on screen at least 0.3s per word, never over the highlight.
+- **Captions match the voice** verbatim, one phrase at a time, at most 37 characters per line and 2 lines in every format, each cue on screen at least 0.3s per word, never over the highlight.
 - **Works muted.** The first 3 seconds and every title or change card make sense with the sound off.
   A hook with music and no voice carries its point as on-screen text, and the first voiced line says what the video is about.
 - **No flashing.** Nothing flashes more than three times in any second, in any style: no white or black flash frames, no strobe (WCAG 2.3.1).

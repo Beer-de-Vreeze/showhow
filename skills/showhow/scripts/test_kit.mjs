@@ -165,6 +165,7 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(() => kit.karaoke(0, "#missing", [{ start: 0.3, end: 2, text: "Hi" }]), "no element #missing");
   expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 4, text: "One" }, { start: 3, end: 5, text: "Two" }]), "cue 2");
   expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 2, text: "One" }]), "cue 1");
+  expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 4, text: "One\nTwo\nThree" }]), "3 lines");
 }
 
 console.log("ok");
