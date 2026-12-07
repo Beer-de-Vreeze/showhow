@@ -17,7 +17,7 @@
     /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
     .ls .sh-cam-page { width: 1440px; height: 1300px; }
     .ls .sh-cam-page > img { border-radius: 16px; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.35); }
-    .ls-copy { position: absolute; left: 120px; top: 330px; width: 600px; }
+    .ls-copy { position: absolute; left: 120px; top: 332px; width: 600px; }
     .ls-title {
       margin: 0;
       font: 700 96px/1.02 var(--font-display);
@@ -85,6 +85,8 @@
         kit.chip("#ls-example", "example");
         kit.rise(0.3, ["#ls-title", "#ls-line"]);
         window.__timelines["lean-scroll"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
       });
     })();
   </script>

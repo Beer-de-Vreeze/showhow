@@ -55,7 +55,7 @@
     .dc[data-shape="feed"] #dc-tile-2 { left: 556px; top: 272px; width: 460px; height: 280px; }
     .dc[data-shape="feed"] #dc-tile-3 { display: none; } /* the script deals two tiles on feed */
     .dc[data-shape="feed"] .dc-cta { top: 592px; } /* ends at 660px, about 100px above the pill (from about 758px) */
-    .dc[data-shape="feed"] .dc-capsule { font-size: 32px; padding: 18px 44px; }
+    .dc[data-shape="feed"] .dc-capsule { font-size: 32px; padding: 20px 44px; }
   </style>
   <!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the dc- ids when a video uses the recipe twice. -->
   <div id="root" data-composition-id="deal-cta" data-width="1920" data-height="1080">
@@ -109,6 +109,8 @@
         // The capsule settles down from slightly oversize, never up from small.
         tl.fromTo("#dc-capsule", { scale: 1.08, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: kit.ease.expo, immediateRender: false }, T_CTA);
         window.__timelines["deal-cta"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
       });
     })();
   </script>

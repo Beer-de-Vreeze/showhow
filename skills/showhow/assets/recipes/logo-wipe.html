@@ -77,6 +77,8 @@
         tl.fromTo("#lw-bar", { opacity: 1 }, { opacity: 0, duration: 0.12, ease: "power2.in", immediateRender: false }, T_WIPE + 0.47);
         kit.rise(T_URL, ["#lw-url", "#lw-note"], { gap: 0.2 });
         window.__timelines["logo-wipe"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
       });
     })();
   </script>

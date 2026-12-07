@@ -57,6 +57,8 @@ def main() -> None:
         html = path.read_text(encoding="utf-8")
         ks = keys(html)
         assert not re.search(r"querySelector(All)?\(`|`[^`]*\$\{", html), f"{path.name}: a template literal selector; hyperframes check rejects it, use plain strings"
+        # A wrong FILL image path rejects the decode: the scene must fail with a named error, not silently keep no timeline.
+        assert "decode()" not in html or re.search(r"\}, \(e\) => \{\s*throw new Error\(\"showhowKit: \" \+ ROOT", html), f"{path.name}: the image wait needs a rejection handler that throws a named error"
         if html.count('class="sh-cam"') == 1:
             full_bleed.append(path.stem)
             cams = re.findall(r"\.sh-cam \{([^}]*)\}", html)
