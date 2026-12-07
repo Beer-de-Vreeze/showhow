@@ -4,8 +4,8 @@ test_person.py fails when the committed kits differ from a fresh build.
 
     python skills/showhow/assets/cast/make_starters.py
 
-Colours come from the video's theme tokens in person.py, so a starter wears the brand kit it is staged with:
-body var(--accent), outline var(--ink), face var(--paper), shading a 35% accent tint.
+The mascots' colours come from the video's theme tokens in person.py, so they wear the brand kit they are staged with:
+body var(--accent), outline var(--ink), face var(--paper), shading a 35% accent tint. The people keep person.py's palette.
 """
 import sys
 from pathlib import Path
@@ -16,7 +16,9 @@ import cast  # noqa: E402
 import person  # noqa: E402
 from person import A, CC0, HIDE, I, P, T, ln, mouths, nf, st  # noqa: E402
 
-PEOPLE = {"person": "plain", "librarian": "librarian", "developer": "developer", "nurse": "nurse", "presenter": "presenter"}
+# name: (role, skin, hair), so the starter people differ in skin and hair as well as in shape and clothes
+PEOPLE = {"person": ("plain", 3, "brown"), "librarian": ("librarian", 1, "grey"), "developer": ("developer", 2, "red"),
+          "nurse": ("nurse", 5, "black"), "presenter": ("presenter", 4, "black")}
 
 
 def s(fill, outline=True, w=6):
@@ -121,7 +123,7 @@ def build_all(out: Path) -> list[Path]:
                        {"concept": k["concept"], "pivots": k["pivots"],
                         "source": "showhow starter cast (docs/research/business-characters.md)", "licence": CC0})
             for name, k in KITS.items()]
-    return kits + [person.write(out, name, "geo", role, 2, "brown") for name, role in PEOPLE.items()]
+    return kits + [person.write(out, name, "geo", role, skin, hair) for name, (role, skin, hair) in PEOPLE.items()]
 
 
 if __name__ == "__main__":
