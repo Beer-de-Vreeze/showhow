@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Measure two gates on the rendered mp4 and print PASS or FAIL for each.
+"""Measure the gates on the rendered mp4 and print PASS or FAIL for each.
 
-  uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py video.mp4 [--srt captions.srt]
+  uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py video.mp4 [--srt captions.srt] [--plan showhow-plan.md]
 
 G-blank: no run of more than 3 consecutive blank frames (one flat colour: an empty ground,
          a black or white flash). Catches dead frames and flash frames the eye skims past.
@@ -9,6 +9,12 @@ G-blank: no run of more than 3 consecutive blank frames (one flat colour: an emp
 G-end:   the video ends no more than 1.4s after the last caption (needs --srt); 3.5s when a
          credits.txt sits next to the srt, because the outro credit line needs 2.5s with no caption
          over it. Under 0.5s is a note: the result may cut off before the viewer has read it.
+
+G-still: no run longer than 3s where the picture above the caption band changes by less than 0.015% mean luma
+         from one frame to the next (a dead stretch: nothing moves, not even grain). The caption band is cropped off
+         first (it keeps the top 78% of a landscape frame, the top 55% of a portrait one). Exempt: everything after the
+         last caption (needs --srt) and scenes the plan marks `Hold: yes` (needs --plan). Tuned on two local reference
+         promos, see STILL_CHANGE.
 
 G-captions: every srt cue has lines of at most 37 characters (BBC), at most 2 lines (3 in a video taller than wide,
          read from the mp4), and stays on screen at least 0.3s per word (needs --srt).
@@ -37,6 +43,14 @@ END_TAIL_MAX_CREDITS = 3.5  # 2.5s credit line + the outro's entrance + a short 
 END_TAIL_MIN = 0.5
 CAPTION_LINE_MAX = 37  # characters, BBC subtitle guidelines
 CAPTION_SECONDS_PER_WORD = 0.3
+# G-still. STILL_CHANGE is the mean luma change per frame, in percent of full scale. Measured on the two reference
+# promos (landscape, caption band cropped): the dead stretches of the HyperFrames original read 0.00-0.01, every
+# stretch of the Remotion reference (film grain, slow drift) reads 0.02 or more, so 0.5% would fail both and
+# 0.015 separates them. shortcut: a video with no grain and a frozen screen reads dead even if a cursor blinks;
+# upgrade to a region-based measure if that bites.
+STILL_CHANGE = 0.015
+STILL_MAX_RUN = 3.0  # seconds
+KEEP_ABOVE_CAPTIONS = {"landscape": 0.78, "portrait": 0.55}  # captions: bottom 70px landscape; ~59% down in vertical and feed
 
 
 def blank_runs(frames: list[tuple[float, int]]) -> list[tuple[float, int]]:
@@ -143,6 +157,42 @@ def measure(video: Path) -> tuple[list[tuple[float, int]], float]:
 FPS = 30
 
 
+def still_runs(motion: list[tuple[float, float]], exempt: list[tuple[float, float]] = (), fps: int = FPS) -> list[tuple[float, float]]:
+    """motion: (time, % mean luma change from the previous frame). Returns (start, seconds) of runs under STILL_CHANGE
+    longer than STILL_MAX_RUN. A frame inside an exempt (start, end) window breaks the run, so a hold is never counted."""
+    runs, start, count = [], None, 0
+    for t, change in motion[1:] + [(0.0, 99.0)]:  # the first frame has nothing before it; the sentinel closes a trailing run
+        if change < STILL_CHANGE and not any(a <= t < b for a, b in exempt):
+            start, count = (t, 1) if start is None else (start, count + 1)
+            continue
+        if start is not None and count / fps > STILL_MAX_RUN:
+            runs.append((start, count / fps))
+        start = None
+    return runs
+
+
+def measure_motion(video: Path) -> list[tuple[float, float]]:
+    """Per frame, the mean absolute luma difference from the previous frame, as a percent, above the caption band."""
+    width, height = frame_size(video)
+    keep = KEEP_ABOVE_CAPTIONS["landscape" if width >= height else "portrait"]
+    # tblend keeps the previous frame, so each output frame is |this - previous|; signalstats reads its mean.
+    vf = (f"crop=iw:trunc(ih*{keep}/2)*2:0:0,scale=320:-2,format=gray,tblend=all_mode=difference,"
+          "signalstats,metadata=mode=print:file=-")
+    result = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", vf, "-f", "null", "-"],
+                            capture_output=True, encoding="utf-8", errors="replace", check=False)
+    if result.returncode != 0:
+        raise SystemExit(f"ffmpeg failed on {video}: {(result.stderr or '').strip()[-500:]}")
+    motion, t = [], 0.0
+    for line in (result.stdout or "").splitlines():
+        if line.startswith("frame:"):
+            t = float(line.rsplit("pts_time:", 1)[1])
+        elif line.startswith("lavfi.signalstats.YAVG="):
+            motion.append((t, float(line.split("=")[1]) / 255 * 100))
+    if not motion:
+        raise SystemExit(f"no frames measured in {video}")
+    return motion
+
+
 def frames_problem(count: int, duration: float, fps: int = FPS) -> str:
     """G-frames: a render can exit cleanly and still drop frames (brag-slim, step 3); the count must be duration x fps, within one."""
     want = round(duration * fps)
@@ -157,6 +207,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("video", type=Path)
     parser.add_argument("--srt", type=Path, help="captions.srt, to time the end hold and check caption limits")
+    parser.add_argument("--plan", type=Path, help="showhow-plan.md, to skip scenes marked 'Hold: yes' in G-still")
     args = parser.parse_args()
 
     frames, duration = measure(args.video)
@@ -175,6 +226,20 @@ def main() -> int:
         print(f"G-frames FAIL: {problem}; render again and check render.log for dropped frames")
     else:
         print(f"G-frames PASS: {len(frames)} frames for {duration:.2f}s")
+
+    exempt = []
+    if args.plan:
+        from plan_gates import parse_plan  # here, not at the top: plan_gates imports this module
+        exempt = [(sc["start"], sc["start"] + sc["secs"]) for sc in parse_plan(args.plan.read_text(encoding="utf-8"))["scenes"] if sc["hold"]]
+    if args.srt:
+        exempt.append((last_caption_end(args.srt), float("inf")))
+    dead = still_runs(measure_motion(args.video), exempt)
+    if dead:
+        failed = True
+        where = ", ".join(f"{s:.1f}s-{s + n:.1f}s" for s, n in dead)
+        print(f"G-still FAIL: nothing moves above the captions at {where}; add motion or cut")
+    else:
+        print(f"G-still PASS: no run over {STILL_MAX_RUN:.0f}s under {STILL_CHANGE}% change per frame")
 
     if args.srt:
         width, height = frame_size(args.video)

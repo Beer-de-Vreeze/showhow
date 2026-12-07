@@ -131,6 +131,7 @@ Caption: [same as narration, one phrase at a time, within the "Captions match th
 On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
 Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
 Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
+Hold: [optional: `yes` only for a deliberate still (a result held to be read); G-still skips the scene; omit otherwise]
 
 ### Scene 2 - [name] - 8s
 [the same fields as Scene 1]

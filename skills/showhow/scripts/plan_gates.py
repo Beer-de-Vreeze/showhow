@@ -115,7 +115,7 @@ MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
 SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
-FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Audio", "Transition")
+FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Params", "Caption", "On screen", "Audio", "Transition", "Hold")
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
 # Counters ("Step 1 of 4", "Stap 1 van 4") and P-render's chapter titles ("Step 2: ...", "Wijziging 1: ...") in a
@@ -218,6 +218,7 @@ def parse_plan(text: str) -> dict:
             "highlight": f.get("Highlight", "").strip("[]*` "),
             "transition": f.get("Transition", ""),
             "audio": f.get("Audio", ""),
+            "hold": f.get("Hold", "").strip("[]*` ").lower().startswith("yes"),  # a deliberate still: G-still skips the scene
         })
         start += sc["secs"]
     if not scenes and not errors:
