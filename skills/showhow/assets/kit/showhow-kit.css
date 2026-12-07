@@ -40,3 +40,63 @@
 .sh-counter > span:first-child {
   opacity: 1;
 }
+/* Page camera (kit.cam). Markup: <div class="sh-cam"><div class="sh-cam-page"><img ...></div></div>.
+   Size and place the .sh-cam viewport and give .sh-cam-page its page size in CSS px (a 2x screenshot shown at
+   half its pixels stays sharp up to 2x zoom). The kit writes the variables; nothing here is tweened directly. */
+.sh-cam {
+  --vw: 1920; --vh: 1080; --cx: 0; --cy: 0; --z: 1; --rx: 0; --ry: 0; --rz: 0; --ox: 0; --oy: 0;
+  position: absolute;
+  overflow: hidden;
+  perspective: 1600px;
+  perspective-origin: calc((var(--vw) / 2 + var(--ox)) * 1px) calc((var(--vh) / 2 + var(--oy)) * 1px);
+}
+.sh-cam-page {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* zoom, not scale: zoomed text re-rasterises sharp. zoom also multiplies the translate, hence the / z. */
+  zoom: var(--z);
+  transform-style: preserve-3d;
+  transform-origin: calc(var(--cx) * 1px) calc(var(--cy) * 1px);
+  transform: translate(calc((var(--vw) / 2 + var(--ox)) * 1px / var(--z) - var(--cx) * 1px),
+                       calc((var(--vh) / 2 + var(--oy)) * 1px / var(--z) - var(--cy) * 1px))
+             rotateY(calc(var(--ry) * 1deg)) rotateX(calc(var(--rx) * 1deg)) rotateZ(calc(var(--rz) * 1deg));
+}
+.sh-cam-page > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Spotlight (kit.dim): the spread darkens everything outside the rect in the theme ink; the kit tweens opacity only. */
+.sh-dim {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow: 0 0 0 6000px color-mix(in srgb, var(--ink) 55%, transparent); /* the page in shadow, tinted from the ink */
+  opacity: 0;
+  pointer-events: none;
+}
+/* Chips (kit.chip): a light surface over any ground; the kit sets top and left or right. */
+.sh-chip {
+  position: absolute;
+  z-index: 70;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--paper) 30%, #fff);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.3);
+  color: var(--muted);
+  font: 400 28px/1 var(--font-body);
+}
+.sh-chip-mark { padding: 14px 18px; border-radius: 14px; }
+.sh-chip-mark > img, .sh-chip-mark > svg { display: block; height: 32px; width: auto; }
+.sh-chip-example { padding: 12px 20px; border-radius: 999px; }
+/* Grain (kit.grain): <div class="sh-grain"><svg width="100%" height="100%"><filter id="..."><feTurbulence
+   type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="0"/><feColorMatrix type="saturate" values="0"/>
+   </filter><rect width="100%" height="100%" filter="url(#...)"/></svg></div>, last in the scene. */
+.sh-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  mix-blend-mode: multiply;
+  opacity: 0.06;
+  pointer-events: none;
+}
+.sh-grain > svg { display: block; }

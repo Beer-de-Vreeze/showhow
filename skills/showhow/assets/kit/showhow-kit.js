@@ -16,6 +16,15 @@
 //   kit.morph(1.0, "#shape", "M0 0L9 9", 0.8);       // MorphSVG: the path becomes the given path
 //   kit.along(1.0, "#dot", "#route", 2);             // MotionPath: the element travels along the path
 //   kit.rise(1.0, ["#a", "#b", "#c"]);               // flat scenes: each element settles up 24px, 0.15s apart
+// Promo look; the layout recipes in assets/recipes use these (motion-blocks.md, Layout menu):
+//   kit.cam(0, "#vp", [{ t: 0, cx: 720, cy: 420, z: 0.8 }, { t: 1.3, cx: 751, cy: 220, z: 2.1, ry: -12 }]);
+//                                                    // page camera: .sh-cam viewport, .sh-cam-page inside; keys in page
+//                                                    // pixels, in-out eased; z is CSS zoom; rx ry rz tilt in degrees
+//                                                    // about (cx, cy), which sits at the viewport centre plus (ox, oy)
+//   kit.dim(1.7, "#vp", [659, 125, 185, 154], 5);    // spotlight: outside the page rect darkens 0.3s, holds 5s, lifts
+//   kit.chip("#mark", "mark");                       // logo chip top left; "example" = the Example data chip top right
+//   kit.grain("#grain", 10);                         // seeded film grain, stepped each frame for 10s
+//   kit.ease.expo, kit.ease.inOut, kit.bez(x1, y1, x2, y2)  // the entrance and camera eases, any cubic-bezier
 (function () {
   window.showhowKit = function (tl, opts) {
     // tip: offset from the cursor element's top-left to its arrow tip, shared by move and the press.
@@ -167,6 +176,84 @@
       });
     }
 
-    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise };
+    // Promo look (layout recipes in assets/recipes). The eases are cubic-beziers solved here, so no CustomEase plugin is needed.
+    function bez(x1, y1, x2, y2) {
+      const c = (a, b, s) => 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
+      return (p) => {
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (c(x1, x2, m) < p) lo = m; else hi = m; }
+        return c(y1, y2, (lo + hi) / 2);
+      };
+    }
+    const ease = { expo: bez(0.16, 1, 0.3, 1), inOut: bez(0.65, 0, 0.35, 1) };
+
+    // Page camera: the camera's 8 numbers are CSS custom properties on the viewport, and showhow-kit.css turns them
+    // into zoom (re-rasterised, so text stays sharp) plus translate and tilt about the point looked at.
+    const CAM = ["cx", "cy", "z", "rx", "ry", "rz", "ox", "oy"];
+    const pages = new Map();
+    function cam(t, viewport, keys) {
+      const vp = el(viewport);
+      const page = vp.querySelector(".sh-cam-page");
+      if (!page) throw new Error(`showhowKit: cam ${viewport} has no .sh-cam-page inside`);
+      if (!keys.length) throw new Error(`showhowKit: cam ${viewport} needs at least one key`);
+      keys.forEach((k, i) => {
+        if (!(k.t >= (i ? keys[i - 1].t : 0))) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} (t ${k.t}) is before the key ahead of it; keys go in time order from 0`);
+        if (!(k.z > 0)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} needs a zoom z above 0`);
+      });
+      // Measured before the keys set --z (kit.css starts it at 1), so the sizes are page pixels.
+      const [, , pw, ph] = R(page, 0), [, , vw, vh] = R(vp, 0);
+      keys.forEach((k, i) => {
+        if (!(k.cx >= 0 && k.cx <= pw && k.cy >= 0 && k.cy <= ph)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} looks at ${k.cx},${k.cy}, outside the ${pw}x${ph} page`);
+      });
+      pages.set(vp, [pw, ph]);
+      const at = (k) => Object.fromEntries(CAM.map((p) => [`--${p}`, k[p] ?? 0])); // a missing value is 0, never inherited
+      vp.style.setProperty("--vw", vw);
+      vp.style.setProperty("--vh", vh);
+      for (const [p, v] of Object.entries(at(keys[0]))) vp.style.setProperty(p, v);
+      keys.slice(1).forEach((b, i) => {
+        const a = keys[i];
+        if (CAM.every((p) => (a[p] ?? 0) === (b[p] ?? 0))) return; // a hold
+        tl.fromTo(vp, at(a), { ...at(b), duration: b.t - a.t, ease: ease.inOut, immediateRender: false }, t + a.t);
+      });
+    }
+
+    // Spotlight: everything outside rect ([x, y, w, h] in page pixels) darkens, holds for d and lifts.
+    // The dim lives in the page layer, so it pans, zooms and tilts with the camera; call cam on the viewport first.
+    function dim(t, viewport, rect, d, { fadeIn = 0.3, fadeOut = 0.3 } = {}) {
+      const vp = el(viewport);
+      if (!pages.has(vp)) throw new Error(`showhowKit: dim ${viewport}: call cam on it first`);
+      const [pw, ph] = pages.get(vp), [x, y, w, h] = rect;
+      if (!(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= pw && y + h <= ph)) throw new Error(`showhowKit: dim rect ${rect} on ${viewport} is outside the ${pw}x${ph} page`);
+      const e = document.createElement("div");
+      e.className = "sh-dim";
+      e.setAttribute("data-layout-ignore", "");
+      place(e, x, y, w, h);
+      vp.querySelector(".sh-cam-page").appendChild(e);
+      tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: fadeIn, ease: ease.expo, immediateRender: false }, t);
+      tl.fromTo(e, { opacity: 1 }, { opacity: 0, duration: fadeOut, ease: "power2.in", immediateRender: false }, t + fadeIn + d);
+    }
+
+    // Chips: placement only. mark = the logo chip top left, example = "Example data" top right, inside the safe zone
+    // (sides 6% and top 14% on a frame taller than wide, design-floor.md; 5% and 6% on landscape), on the 4px grid.
+    const CHIPS = { mark: "left", example: "right" };
+    function chip(sel, kind) {
+      if (!Object.hasOwn(CHIPS, kind)) throw new Error(`showhowKit: chip kind ${kind}; use mark or example`);
+      const e = el(sel);
+      const [, , w, h] = R(o.root, 0), tall = h > w, g = (v) => Math.round(v / 4) * 4;
+      e.classList.add("sh-chip", `sh-chip-${kind}`);
+      Object.assign(e.style, { top: `${g(h * (tall ? 0.14 : 0.06))}px`, [CHIPS[kind]]: `${g(w * (tall ? 0.06 : 0.05))}px` });
+    }
+
+    // Film grain: the element holds an SVG with one feTurbulence (see showhow-kit.css). Its seed steps once a frame
+    // for d seconds from 0, one stepped tween, so the grain is a function of timeline time.
+    function grain(sel, d, { fps = 30 } = {}) {
+      const turb = el(sel).getElementsByTagName("feTurbulence")[0];
+      if (!turb) throw new Error(`showhowKit: grain ${sel} has no feTurbulence inside`);
+      if (!(d > 0)) throw new Error(`showhowKit: grain ${sel} needs a length d above 0`);
+      const n = Math.round(d * fps);
+      tl.fromTo(turb, { attr: { seed: 0 } }, { attr: { seed: n }, duration: d, ease: `steps(${n})`, immediateRender: false }, 0);
+    }
+
+    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, bez, ease };
   };
 })();

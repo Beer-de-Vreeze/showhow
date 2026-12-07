@@ -115,6 +115,15 @@ expectThrow(() => kit.morph(6, "#path", "#missing", 1), "no element #missing");
   if (calls.length !== at) throw new Error("bar used the wrong timeline");
 }
 
+// Page camera, spotlight, chips: a broken scene fails at build time instead of rendering wrong.
+{
+  const page = node("#page", nodes["#root"], 1440, 1300);
+  node("#vp", nodes["#root"], 1180, 760).querySelector = (s) => (s === ".sh-cam-page" ? page : null);
+  expectThrow(() => kit.cam(1, "#vp", [{ t: 0, cx: 720, cy: 420, z: 0.8 }, { t: 2, cx: 751, cy: 220, z: 2.1 }, { t: 1, cx: 720, cy: 420, z: 1 }]), "key 3");
+  expectThrow(() => kit.dim(1, "#missing", [659, 125, 185, 154], 2), "no element #missing");
+  expectThrow(() => kit.chip("#a", "other"), "other");
+}
+
 // Every plugin-backed helper fails loudly when its plugin is missing, like words() does, instead of a still frame.
 for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["MorphSVGPlugin", () => kit.morph(1, "#path", "M0 0", 1)], ["MotionPathPlugin", () => kit.along(1, "#a", "#path", 1)]]) {
   const saved = globalThis[plugin];
