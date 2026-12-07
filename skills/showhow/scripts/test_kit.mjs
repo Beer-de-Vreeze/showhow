@@ -124,6 +124,14 @@ expectThrow(() => kit.morph(6, "#path", "#missing", 1), "no element #missing");
   expectThrow(() => kit.chip("#a", "other"), "other");
 }
 
+// Whip and slam (ticket #62): a wrong direction or a sizeless hero number fails at build time.
+{
+  expectThrow(() => kit.whip(1, "#a", "sideways"), "sideways");
+  expectThrow(() => kit.whip(1, "#missing", "in"), "no element #missing");
+  expectThrow(() => kit.slam(1, "#hidden"), "has no size");
+  expectThrow(() => kit.slam(1, "#missing"), "no element #missing");
+}
+
 // Every plugin-backed helper fails loudly when its plugin is missing, like words() does, instead of a still frame.
 for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["MorphSVGPlugin", () => kit.morph(1, "#path", "M0 0", 1)], ["MotionPathPlugin", () => kit.along(1, "#a", "#path", 1)]]) {
   const saved = globalThis[plugin];
@@ -131,4 +139,11 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(run, plugin);
   globalThis[plugin] = saved;
 }
+// The slam's spring {damping 14, stiffness 260} peaks about 22% past its target at 0.216s (the Remotion port's worked
+// example: scale 0.96 -> 1 overshoots to 1.0088) and ends exactly on 1.
+{
+  const s = kit.spring(14, 260, 1);
+  if (Math.abs(s(0.216) - 1.22) > 0.01 || s(1) !== 1 || s(0) !== 0) throw new Error(`spring gave ${s(0)}, ${s(0.216)}, ${s(1)}`);
+}
+
 console.log("ok");

@@ -24,7 +24,10 @@
 //   kit.dim(1.7, "#vp", [659, 125, 185, 154], 5);    // spotlight: outside the page rect darkens 0.3s, holds 5s, lifts
 //   kit.chip("#mark", "mark");                       // logo chip top left; "example" = the Example data chip top right
 //   kit.grain("#grain", 10);                         // seeded film grain, stepped each frame for 10s
-//   kit.ease.expo, kit.ease.inOut, kit.bez(x1, y1, x2, y2)  // the entrance and camera eases, any cubic-bezier
+//   kit.whip(0, "#scene", "in");                     // the scene slides in 380px from the right, blurred; "out" leaves left in 0.23s
+//   kit.slam(2.8, "#hero");                          // hero number lands at 2.8s on a near-black scrim, ring and shake
+//   kit.ease.expo, kit.ease.inOut, kit.ease.in, kit.bez(x1, y1, x2, y2)  // entrance, camera and exit eases, any cubic-bezier
+//   kit.spring(14, 260, 1)                           // a damped spring (damping, stiffness, tween seconds) as an ease
 (function () {
   window.showhowKit = function (tl, opts) {
     // tip: offset from the cursor element's top-left to its arrow tip, shared by move and the press.
@@ -170,9 +173,11 @@
     }
 
     // One fromTo per element, not a stagger, so each element keeps its own tween.
-    function rise(t, sels, { gap = 0.15, dy = 24, duration = 0.33 } = {}) {
+    // blur (px): the words also come into focus, the kinetic-type entrance of the hook-type recipe.
+    function rise(t, sels, { gap = 0.15, dy = 24, duration = 0.33, blur = 0 } = {}) {
+      const f = blur ? [{ filter: `blur(${blur}px)` }, { filter: "blur(0px)" }] : [{}, {}];
       sels.forEach((sel, i) => {
-        tl.fromTo(el(sel), { y: dy, opacity: 0 }, { y: 0, opacity: 1, duration, ease: "power3.out", immediateRender: false }, t + i * gap);
+        tl.fromTo(el(sel), { y: dy, opacity: 0, ...f[0] }, { y: 0, opacity: 1, ...f[1], duration, ease: "power3.out", immediateRender: false }, t + i * gap);
       });
     }
 
@@ -185,7 +190,7 @@
         return c(y1, y2, (lo + hi) / 2);
       };
     }
-    const ease = { expo: bez(0.16, 1, 0.3, 1), inOut: bez(0.65, 0, 0.35, 1) };
+    const ease = { expo: bez(0.16, 1, 0.3, 1), inOut: bez(0.65, 0, 0.35, 1), in: bez(0.55, 0, 1, 0.45), whipIn: bez(0.1, 0.9, 0.2, 1) };
 
     // Page camera: the camera's 8 numbers are CSS custom properties on the viewport, and showhow-kit.css turns them
     // into zoom (re-rasterised, so text stays sharp) plus translate and tilt about the point looked at.
@@ -254,6 +259,42 @@
       tl.fromTo(turb, { attr: { seed: 0 } }, { attr: { seed: n }, duration: d, ease: `steps(${n})`, immediateRender: false }, 0);
     }
 
-    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, bez, ease };
+    // Whip: the whole scene slides and blurs, it never fades. "in" arrives from 380px right in 0.3s; "out" leaves
+    // 380px left in 0.23s, so call it 0.23s before the scene ends and start the next scene's "in" on that end.
+    const WHIP = { in: [380, 0, 0.3, ease.whipIn], out: [0, -380, 0.23, ease.in] };
+    function whip(t, sel, dir) {
+      if (!Object.hasOwn(WHIP, dir)) throw new Error(`showhowKit: whip direction ${dir}; use in or out`);
+      const e = el(sel), [x0, x1, d, ez] = WHIP[dir], blur = (x) => `blur(${x ? 22 : 0}px)`;
+      tl.fromTo(e, { x: x0, filter: blur(x0) }, { x: x1, filter: blur(x1), duration: d, ease: ez, immediateRender: false }, t);
+    }
+
+    // Slam: the hero number drops from 2.6x to 0.96x in 0.23s and lands at t (put t on its spoken word), then springs
+    // to rest; a near-black scrim drops with it and stays, an accent ring pulses out from the number and the frame
+    // shakes for 5 frames. The video's one visible spring. el sits in a full-frame layer that starts at the root's
+    // top left; the kit adds the scrim and the ring to that layer, under el. Hide el in CSS (opacity 0).
+    function slam(t, sel) {
+      const [x, y, w, h] = R(sel, 0), e = el(sel), layer = e.parentElement, [, , fw, fh] = R(o.root, 0);
+      if (!(t >= 0.25)) throw new Error(`showhowKit: slam ${sel} at ${t}s; the drop starts 0.23s before the impact, so t must be 0.25 or later`);
+      e.insertAdjacentHTML("beforebegin", `<div class="sh-slam-scrim" data-layout-ignore></div><svg class="sh-slam-ring" data-layout-ignore><circle cx="${x + w / 2}" cy="${y + h / 2}" r="80" /></svg>`);
+      const ring = e.previousElementSibling, scrim = ring.previousElementSibling, t0 = t - 0.23;
+      tl.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.23, ease: ease.in, immediateRender: false }, t0);
+      tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 1 / 30, ease: "none", immediateRender: false }, t0);
+      tl.fromTo(e, { scale: 2.6 }, { scale: 0.96, duration: 0.23, ease: ease.in, immediateRender: false }, t0);
+      tl.fromTo(e, { scale: 0.96 }, { scale: 1, duration: 1, ease: spring(14, 260, 1), immediateRender: false }, t);
+      tl.fromTo(ring.querySelector("circle"), { attr: { r: 80, "stroke-width": 10 } },
+        { attr: { r: 0.47 * Math.max(fw, fh), "stroke-width": 1.5 }, duration: 0.53, ease: bez(0.2, 0.9, 0.3, 1), immediateRender: false }, t);
+      tl.fromTo(ring, { opacity: 1 }, { opacity: 0, duration: 0.53, ease: "none", immediateRender: false }, t);
+      // A decaying shake in discrete frame steps, scaled to the frame width (16px at 1920).
+      const steps = [1, -0.449, 0.202, -0.091, 0.041];
+      tl.fromTo(layer, { y: 0 }, { y: (16 * fw) / 1920, duration: 5 / 30, ease: (p) => steps[Math.floor(p * 5)] ?? 0, immediateRender: false }, t);
+    }
+
+    // A damped spring (mass 1) as a closed-form ease over a tween of T seconds; never back or elastic, which change the curve.
+    function spring(damping, stiffness, T) {
+      const w = Math.sqrt(stiffness), z = damping / (2 * w), wd = w * Math.sqrt(1 - z * z);
+      return (p) => (p >= 1 ? 1 : 1 - Math.exp(-z * w * p * T) * (Math.cos(wd * p * T) + ((z * w) / wd) * Math.sin(wd * p * T)));
+    }
+
+    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, spring, bez, ease };
   };
 })();
