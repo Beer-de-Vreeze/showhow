@@ -230,6 +230,7 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
 
 `kit.R(sel, pad)` returns a target's `[x, y, w, h]` in root pixels for anything else you place by element; `move` takes `{ tip: [x, y] }` for the arrow tip's offset.
 `scripts/fixtures/kit-demo/` is a working example; render it after changing the kit or upgrading HyperFrames.
+Before calling a kit or cast change done, also run `node <skill-dir>/scripts/test_kit.mjs`, `test_cast.mjs` and `test_scene3d.mjs` (all three must print `ok`); CI runs them with every Python self-check.
 
 - Measure eagerly, once, inside `document.fonts.ready` before building the timeline - never with function values (`x: () => ...`). `check` flags those as `gsap_function_value_hazard`: each render worker initializes tweens on its own and gets a different answer once layout animates.
   The kit measures when you call it, so call it there.
