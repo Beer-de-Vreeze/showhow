@@ -174,6 +174,25 @@ expectThrow(() => kit.morph(6, "#path", "#missing", 1), "no element #missing");
   if (JSON.stringify(cover(fine)) !== JSON.stringify(fine)) throw new Error("cam cover moved a key that already covers");
 }
 
+// dim keeps the lit region where it shows: on a 1080x1920 frame with a rail (data-keep-clear) at 64,360 824x300 and
+// the caption plate's band (bottom 35% up, two lines), a rect the camera puts under either throws; one between passes.
+{
+  const tall = window.showhowKit({ fromTo: () => {} }, { root: "#troot" });
+  nodes["#troot"] = { matches: (s) => s === "#troot", offsetLeft: 0, offsetTop: 0, offsetParent: null, offsetWidth: 1080, offsetHeight: 1920, style: {} };
+  const rail = node("#trail", nodes["#troot"], 824, 300);
+  Object.assign(rail, { id: "trail", offsetLeft: 64, offsetTop: 360, classList: { contains: () => false } });
+  nodes["#troot"].querySelectorAll = () => [rail];
+  const page = node("#tpage", nodes["#troot"], 1440, 1300), vp = node("#tvp", nodes["#troot"], 1080, 1920);
+  Object.assign(vp, { offsetLeft: 0, offsetTop: 0, querySelector: () => page, style: { setProperty: () => {} } });
+  page.appendChild = () => {};
+  globalThis.document.createElement = () => ({ setAttribute: () => {}, style: {} });
+  // z 2 looking at (720, 650) puts page y 650 at the frame centre (960): page y 500 shows at 660, under the rail's pad.
+  tall.cam(0, "#tvp", [{ t: 0, cx: 720, cy: 650, z: 2 }, { t: 4, cx: 720, cy: 650, z: 2 }]);
+  expectThrow(() => tall.dim(1, "#tvp", [600, 500, 200, 100], 2), "under #trail");
+  expectThrow(() => tall.dim(1, "#tvp", [600, 700, 200, 100], 2), "under the caption plate"); // 1060-1260px: the plate is 1129-1248
+  tall.dim(1, "#tvp", [600, 600, 200, 50], 2); // 860-960px: clear of both
+}
+
 // Whip and slam (ticket #62): a wrong direction or a sizeless hero number fails at build time.
 {
   expectThrow(() => kit.whip(1, "#a", "sideways"), "sideways");

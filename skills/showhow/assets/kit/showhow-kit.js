@@ -21,7 +21,8 @@
 //                                                    // page camera: .sh-cam viewport, .sh-cam-page inside; keys in page
 //                                                    // pixels, in-out eased; z is CSS zoom; rx ry rz tilt in degrees
 //                                                    // about (cx, cy), which sits at the viewport centre plus (ox, oy)
-//   kit.dim(1.7, "#vp", [659, 125, 185, 154], 5);    // spotlight: outside the page rect darkens 0.3s, holds 5s, lifts
+//   kit.dim(1.7, "#vp", [659, 125, 185, 154], 5);    // spotlight: outside the page rect darkens 0.3s, holds 5s, lifts;
+//                                                    // throws if the rect shows under a [data-keep-clear] element or the captions
 //   kit.chip("#mark", "mark");                       // logo chip top left; "example" = the Example data chip top right
 //   kit.grain("#grain", 10);                         // seeded film grain, stepped each frame for 10s
 //   kit.whip(0, "#scene", "in");                     // the scene slides in 380px from the right, blurred; "out" leaves left in 0.23s
@@ -198,10 +199,11 @@
     // Page camera: the camera's 8 numbers are CSS custom properties on the viewport, and showhow-kit.css turns them
     // into zoom (re-rasterised, so text stays sharp) plus translate and tilt about the point looked at.
     const CAM = ["cx", "cy", "z", "rx", "ry", "rz", "ox", "oy"];
-    const pages = new Map();
+    const pages = new Map(), shots = new Map();
     // cover: true moves each key only as far as needed so the page covers the whole viewport (zoom raised to the
     // least that covers, the look point pulled in from the page edge), for full-bleed screens on feed and vertical.
-    function cam(t, viewport, keys, { cover = false } = {}) {
+    // coverTop: the px at the viewport's top that an opaque scrim hides, so the page's top edge may sit under it.
+    function cam(t, viewport, keys, { cover = false, coverTop = 0 } = {}) {
       const vp = el(viewport);
       const page = vp.querySelector(".sh-cam-page");
       if (!page) throw new Error(`showhowKit: cam ${viewport} has no .sh-cam-page inside`);
@@ -213,11 +215,12 @@
       // Measured before the keys set --z (kit.css starts it at 1), so the sizes are page pixels; a second cam on the
       // same viewport reuses the first size, since the page is zoomed by then.
       const [pw, ph] = pages.get(vp) ?? R(page, 0).slice(2), [, , vw, vh] = R(vp, 0);
-      if (cover) keys = keys.map((k) => coverKey(k, [vw, vh], [pw, ph]));
+      if (cover) keys = keys.map((k) => coverKey(k, [vw, vh], [pw, ph], coverTop));
       keys.forEach((k, i) => {
         if (!(k.cx >= 0 && k.cx <= pw && k.cy >= 0 && k.cy <= ph)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} looks at ${k.cx},${k.cy}, outside the ${pw}x${ph} page`);
       });
       pages.set(vp, [pw, ph]);
+      shots.set(vp, [...(shots.get(vp) ?? []), { t, keys, box: R(vp, 0) }]);
       const at = (k) => Object.fromEntries(CAM.map((p) => [`--${p}`, k[p] ?? 0])); // a missing value is 0, never inherited
       vp.style.setProperty("--vw", vw);
       vp.style.setProperty("--vh", vh);
@@ -235,12 +238,21 @@
     // of the key's steepest angle, since a tilted page swings its far corners in.
     // shortcut: the in-between frames of a segment are not checked (z and cx mix linearly, their product does not);
     // raise the pad if a still shows a sliver of page edge.
-    function coverKey(k, [vw, vh], [pw, ph]) {
+    function coverKey(k, [vw, vh], [pw, ph], top = 0) {
       const pad = 0.03 + 0.006 * Math.max(...["rx", "ry", "rz"].map((a) => Math.abs(k[a] ?? 0)));
       const mx = vw * pad, my = vh * pad, ox = k.ox ?? 0, oy = k.oy ?? 0;
-      const z = Math.max(k.z, (vw + 2 * mx) / pw, (vh + 2 * my) / ph);
+      const z = Math.max(k.z, (vw + 2 * mx) / pw, (vh - top + 2 * my) / ph);
       const clamp = (c, lo, hi) => Math.min(Math.max(c, lo), hi);
-      return { ...k, z, cx: clamp(k.cx, (vw / 2 + ox + mx) / z, pw - (vw / 2 - ox + mx) / z), cy: clamp(k.cy, (vh / 2 + oy + my) / z, ph - (vh / 2 - oy + my) / z) };
+      return { ...k, z, cx: clamp(k.cx, (vw / 2 + ox + mx) / z, pw - (vw / 2 - ox + mx) / z), cy: clamp(k.cy, (vh / 2 + oy - top + my) / z, ph - (vh / 2 - oy + my) / z) };
+    }
+
+    // Where page point (px, py) shows in root pixels at time s, flat: tilt is ignored, keys are flat once the voice reads.
+    function onScreen(vp, s, px, py) {
+      const all = shots.get(vp), { t, keys, box } = all.filter((c) => c.t <= s).at(-1) ?? all[0];
+      const i = keys.findIndex((k) => k.t > s - t), a = keys[Math.max(i < 0 ? keys.length - 1 : i - 1, 0)], b = i > 0 ? keys[i] : a;
+      const p = b === a ? 0 : ease.inOut((s - t - a.t) / (b.t - a.t)), at = (n, d = 0) => (a[n] ?? d) + ((b[n] ?? d) - (a[n] ?? d)) * p;
+      const z = at("z", 1);
+      return [box[0] + box[2] / 2 + at("ox") + (px - at("cx")) * z, box[1] + box[3] / 2 + at("oy") + (py - at("cy")) * z];
     }
 
     // Spotlight: everything outside rect ([x, y, w, h] in page pixels) darkens, holds for d and lifts.
@@ -250,6 +262,18 @@
       if (!pages.has(vp)) throw new Error(`showhowKit: dim ${viewport}: call cam on it first`);
       const [pw, ph] = pages.get(vp), [x, y, w, h] = rect;
       if (!(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= pw && y + h <= ph)) throw new Error(`showhowKit: dim rect ${rect} on ${viewport} is outside the ${pw}x${ph} page`);
+      // The lit region must show while it holds: never under a [data-keep-clear] element of the root (a recipe's rail and
+      // its scrim, KEEP_CLEAR_PAD larger) or the caption plate's band, at any tenth of a second of the hold.
+      const [, , fw, fh] = R(o.root, 0), bottom = fh - karaBottom(fw, fh), plate = KARA_TWO_LINES[fh > fw ? "tall" : "wide"];
+      const clear = [...el(o.root).querySelectorAll("[data-keep-clear]")].filter((n) => !n.classList.contains("sh-karaoke"))
+        .map((n) => [n.id ? `#${n.id}` : `.${n.className}`, R(n, KEEP_CLEAR_PAD)]).concat([["the caption plate", [0, bottom - plate, fw, plate]]]);
+      const steps = Math.max(1, Math.ceil(d * 10));
+      for (let j = 0; j <= steps; j++) {
+        const s = t + fadeIn + (d * j) / steps, [x0, y0] = onScreen(vp, s, x, y), [x1, y1] = onScreen(vp, s, x + w, y + h);
+        for (const [name, [bx, by, bw, bh]] of clear)
+          if (x0 < bx + bw && x1 > bx && y0 < by + bh && y1 > by)
+            throw new Error(`showhowKit: dim rect ${rect} on ${viewport} shows under ${name} at ${s.toFixed(1)}s (${Math.round(y0)}-${Math.round(y1)}px down); raise z or move cy so it lands clear`);
+      }
       const e = document.createElement("div");
       e.className = "sh-dim";
       e.setAttribute("data-layout-ignore", "");
@@ -332,6 +356,11 @@
     // order. One cue shows at a time on a paper plate; every word is visible from the cue's start in grey and turns
     // ink in reading order across the first 70% of the cue (evenly per word: the cue has no word times).
     const KARAOKE_SPAN = 0.7;
+    // The plate's bottom offset (landscape 80px; taller than wide, 35% up) and two lines of .sh-kara-cue in
+    // showhow-kit.css (test_video_gates.py checks both against the G-still crop). dim keeps clear of that band.
+    const karaBottom = (w, h) => Math.round((h > w ? h * 0.35 : 80) / 4) * 4;
+    const KARA_TWO_LINES = { wide: 144, tall: 119 };
+    const KEEP_CLEAR_PAD = 48; // about the scrim's fade beyond a recipe's rail
     function karaoke(t, sel, cues) {
       const layer = el(sel);
       cues.forEach((c, i) => {
@@ -345,7 +374,7 @@
       layer.classList.add("sh-karaoke");
       layer.classList.toggle("sh-karaoke-tall", tall);
       layer.setAttribute("data-keep-clear", "");
-      layer.style.bottom = `${Math.round((tall ? h * 0.35 : 80) / 4) * 4}px`;
+      layer.style.bottom = `${karaBottom(w, h)}px`;
       const groups = cues.map((c) => {
         const p = document.createElement("p");
         p.className = "sh-kara-cue";

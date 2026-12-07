@@ -80,6 +80,8 @@ Its scrim is near-black at `SLAM_SCRIM` (showhow-kit.js), so the dimmed page sho
 
 Screen recipes (`rail-window`, `rail-tilt`, `lean-scroll`, `slam`) are full bleed in every format: the page camera's viewport is the frame and the page runs off at least two of its edges, so the scene reads as a camera on a big page, never a card in a box.
 On feed and vertical they keep the landscape keys with a portrait zoom and call `kit.cam(..., { cover: true })`, which moves each key the least so the page covers the frame: no page edge or empty band.
+The rail recipes pass `coverTop`, the frame height their scrim holds opaque, so the page's top edge may sit under the scrim and a figure near the page top can still land below the rail.
+`kit.dim` throws when the lit region would show under a `data-keep-clear` element of the scene (the rail) or the caption plate's band at any moment of its hold: raise `z` or move `cy` for that format.
 Their text sits on the kit's readability scrim (`.sh-scrim`, design-floor.md), and the caption pill floats over the screen below the camera's focus; `scripts/test_recipes.py` checks the viewport and the keys.
 Selectors in a recipe's script are plain strings (`root.querySelector(".x")`): `hyperframes check` rejects a template literal in a selector.
 Camera keys and dim rects are in page pixels: the screenshot's CSS px, the width it is shown at (a 2x screenshot of a 1440 px page is 1440 wide).

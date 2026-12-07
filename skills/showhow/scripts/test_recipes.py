@@ -66,7 +66,7 @@ def main() -> None:
             page = tuple(map(int, re.search(r"\.sh-cam-page \{ width: (\d+)px; height: (\d+)px; \}", html).groups()))
             # Feed and vertical keep the landscape keys with a portrait zoom, which can show a page edge or an empty band:
             # kit.cam's cover option moves each portrait key the least so the page covers the frame (test_kit.mjs).
-            assert re.search(r"kit\.cam\([^;]*\{ cover: !!f \}\)", html), f"{path.name}: call kit.cam with {{ cover: !!f }} so the page covers the frame on feed and vertical"
+            assert re.search(r"kit\.cam\([^;]*\{ cover: !!f[ ,]", html), f"{path.name}: call kit.cam with {{ cover: !!f }} so the page covers the frame on feed and vertical"
             for k in ks:
                 assert edges_bled(k, page) >= 2, f"{path.name}: the key at {k['t']}s shows the page inside the frame; zoom in so it runs off at least two edges"
         # A tilt written anywhere but KEYS would dodge this check: angles go in KEYS.
