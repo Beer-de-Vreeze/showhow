@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 238">
+<g id="shadow"><ellipse cx="90" cy="226" rx="78" ry="9" style="fill:var(--ink);stroke:none" opacity="0.06"/><ellipse cx="90" cy="226" rx="62.4" ry="7.2" style="fill:var(--ink);stroke:none" opacity="0.07"/><ellipse cx="90" cy="226" rx="45.2" ry="5.2" style="fill:var(--ink);stroke:none" opacity="0.09"/></g>
+<g id="state-default">
+<path d="M60.0 8 H120.0 L122.0 54 H58.0 z" style="fill:var(--paper);stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="68" y="18" width="44" height="3" rx="1.5" style="fill:color-mix(in srgb, var(--muted) 45%, var(--paper));stroke:none"/>
+<rect x="68" y="26" width="34" height="3" rx="1.5" style="fill:color-mix(in srgb, var(--muted) 45%, var(--paper));stroke:none"/>
+<rect x="68" y="34" width="44" height="3" rx="1.5" style="fill:color-mix(in srgb, var(--muted) 45%, var(--paper));stroke:none"/>
+<path d="M26 72 H154 L144 226 H36 z" style="fill:color-mix(in srgb, var(--muted) 30%, var(--paper));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M34 74 H48 L50 222 H42 z" style="fill:var(--paper);stroke:none" opacity="0.3"/>
+<rect x="54" y="104" width="72" height="96" rx="8" style="fill:color-mix(in srgb, var(--accent) 16%, var(--paper));stroke:var(--ink);stroke-width:3.0;stroke-linejoin:round;stroke-linecap:round"/>
+<path d="M57 197 V176 Q90.0 152 123 174 V197 z" style="fill:color-mix(in srgb, var(--muted) 22%, var(--paper));stroke:none"/>
+<g transform="rotate(-14 63 186)"><rect x="60" y="160" width="5" height="40" rx="2.5" style="fill:var(--paper);stroke:none"/></g>
+<g transform="rotate(9 72 186)"><rect x="69" y="166" width="5" height="40" rx="2.5" style="fill:color-mix(in srgb, var(--accent) 34%, var(--paper));stroke:none"/></g>
+<g transform="rotate(-4 81 186)"><rect x="78" y="172" width="5" height="40" rx="2.5" style="fill:var(--paper);stroke:none"/></g>
+<g transform="rotate(16 90 186)"><rect x="87" y="160" width="5" height="40" rx="2.5" style="fill:color-mix(in srgb, var(--muted) 45%, var(--paper));stroke:none"/></g>
+<g transform="rotate(-10 99 186)"><rect x="96" y="166" width="5" height="40" rx="2.5" style="fill:var(--paper);stroke:none"/></g>
+<g transform="rotate(5 108 186)"><rect x="105" y="172" width="5" height="40" rx="2.5" style="fill:color-mix(in srgb, var(--accent) 34%, var(--paper));stroke:none"/></g>
+<g transform="rotate(-18 117 186)"><rect x="114" y="160" width="5" height="40" rx="2.5" style="fill:var(--paper);stroke:none"/></g>
+<g transform="rotate(11 126 186)"><rect x="123" y="166" width="5" height="40" rx="2.5" style="fill:color-mix(in srgb, var(--muted) 45%, var(--paper));stroke:none"/></g>
+<rect x="60" y="110" width="14" height="80" style="fill:var(--paper);stroke:none" opacity="0.35"/>
+<rect x="12" y="44" width="156" height="38" rx="10" style="fill:color-mix(in srgb, var(--ink) 88%, var(--muted));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="48" y="46" width="84" height="8" style="fill:var(--ink);stroke:none"/>
+<rect x="20" y="50" width="140" height="4" style="fill:var(--paper);stroke:none" opacity="0.15"/>
+<ellipse cx="144" cy="68" rx="5" ry="5" style="fill:var(--accent);stroke:none"/>
+<rect x="28" y="62" width="22" height="10" rx="4" style="fill:color-mix(in srgb, var(--ink) 60%, var(--muted));stroke:none"/>
+</g>
+</svg>

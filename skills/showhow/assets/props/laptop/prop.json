@@ -1,0 +1,19 @@
+{
+  "name": "laptop",
+  "states": [
+    "open",
+    "closed"
+  ],
+  "anchors": {
+    "rest": [
+      120.0,
+      184
+    ],
+    "hold": [
+      120.0,
+      178
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

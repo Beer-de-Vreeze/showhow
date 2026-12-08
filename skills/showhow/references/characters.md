@@ -113,8 +113,27 @@ A prop is a thing a character acts with (a monitor, a sticky note), with named s
 - The contract: filled shapes only (a shape with a stroke and no fill fails), colours only from `var(--paper)`, `var(--ink)`, `var(--accent)`, `var(--muted)` and `color-mix()` tints of them (never a hex), and the cast kit rule: no scripts, event handlers or outside links.
 - Check one: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py check <prop-dir>` prints `PASS`, or one `FAIL` line per problem.
 
-The library ships in `assets/props/` (`desk`, `monitor` with `unlocked` and `locked`, `sticky-note`), and the `office` set in `assets/sets/office/`: a back layer (wall, window, clock, pinboard, floor, rug) and a front layer (a plant), with the slots `desk` (on the floor) and `desk-left`, `desk-centre`, `desk-right` (on the desk surface).
-`assets/props/make_props.py` draws them all; edit it and re-run it rather than editing a prop SVG by hand.
+The library ships 12 props in `assets/props/`, each with its states (a prop with one state has `default`), and the slot the `office` set gives it:
+
+| Prop | States | Slot |
+|---|---|---|
+| `desk` | `default` | `desk` (on the floor) |
+| `monitor` | `unlocked`, `locked` | `desk-centre` |
+| `laptop` | `open`, `closed` | `desk-left` |
+| `sticky-note` | `default` | `desk-right` |
+| `papers` | `loose`, `stacked` | `desk-front` |
+| `phone` | `default` | `desk-front-left` |
+| `badge` | `default` | `desk-front-right` |
+| `drawer` | `open`, `closed`, `locked` | `desk-drawer` (over the desk's top pedestal drawer) |
+| `printer` | `empty`, `page-left` | `cabinet` (on the low cabinet left of the desk) |
+| `shredder-bin` | `default` | `under-desk` (on the floor in the knee space) |
+| `whiteboard` | `written`, `wiped` | `wall-board` (on the wall, right) |
+| `door` | `open`, `closed` | `wall-door` (in the wall, left; its foot on the floor line) |
+
+The `office` set in `assets/sets/office/` has a back layer (wall, door space, window, clock, pinboard, the low cabinet, floor, rug) and a front layer (a plant).
+`desk-left`, `desk-centre` and `desk-right` sit at the back of the desk top, the three `desk-front` slots on its front edge, in front of them.
+Every prop in the library has a `rest` anchor and all but the desk, the whiteboard and the door a `hold` anchor.
+`assets/props/make_props.py` draws them all; edit it and re-run it rather than editing a prop SVG by hand (`test_prop.py` fails when the committed files differ from a fresh build).
 
 Place them like characters, inside one positioned container in set pixels (1920x1080), back layer first and front layer last:
 
@@ -129,4 +148,4 @@ Place them like characters, inside one positioned container in set pixels (1920x
 
 After `stage.py`, run `prop.py inject composition`: it fills each set layer, and each prop in its starting state with its rest anchor on its slot (it owns those elements' `style`).
 Switch a state at a time with the kit, `kit.state(6, "#s4m", "locked")`, a short cross-fade written as `fromTo` tweens with `immediateRender: false`.
-`scripts/fixtures/scenario-demo/` shows the set and the monitor locking; render it after changing a prop, the set or the injector.
+`scripts/fixtures/scenario-demo/` shows the set with every prop, each switching through its states; render it after changing a prop, the set or the injector.

@@ -1,0 +1,35 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    /* the set's box, in set pixels, over demo.html's: the rest of the office library, then the set's front layer */
+    #op-set { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  </style>
+  <div id="root" data-composition-id="office-props" data-width="1920" data-height="1080">
+    <div id="op-set">
+      <!-- prop.py inject fills these, back to front; each prop starts in its first state and switches at 6s (the drawer again at 8s) -->
+      <svg id="op-door" data-prop="door" data-state="open" data-slot="wall-door"></svg>
+      <svg id="op-board" data-prop="whiteboard" data-state="written" data-slot="wall-board"></svg>
+      <svg id="op-printer" data-prop="printer" data-state="page-left" data-slot="cabinet"></svg>
+      <svg id="op-bin" data-prop="shredder-bin" data-slot="under-desk"></svg>
+      <svg id="op-drawer" data-prop="drawer" data-state="open" data-slot="desk-drawer"></svg>
+      <svg id="op-laptop" data-prop="laptop" data-state="open" data-slot="desk-left"></svg>
+      <svg id="op-phone" data-prop="phone" data-slot="desk-front-left"></svg>
+      <svg id="op-papers" data-prop="papers" data-state="loose" data-slot="desk-front"></svg>
+      <svg id="op-badge" data-prop="badge" data-slot="desk-front-right"></svg>
+      <svg id="op-front" data-set="office" data-set-layer="front"></svg>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const kit = showhowKit(tl, { root: "#root" });
+    kit.state(6, "#op-door", "closed");
+    kit.state(6, "#op-board", "wiped");
+    kit.state(6, "#op-printer", "empty");
+    kit.state(6, "#op-drawer", "closed");
+    kit.state(8, "#op-drawer", "locked");
+    kit.state(6, "#op-laptop", "closed");
+    kit.state(6, "#op-papers", "stacked");
+    window.__timelines["office-props"] = tl;
+  </script>
+</template>

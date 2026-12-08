@@ -1,0 +1,20 @@
+{
+  "name": "drawer",
+  "states": [
+    "open",
+    "closed",
+    "locked"
+  ],
+  "anchors": {
+    "rest": [
+      130.0,
+      74.0
+    ],
+    "hold": [
+      130.0,
+      32
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}
