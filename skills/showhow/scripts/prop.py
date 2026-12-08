@@ -20,6 +20,7 @@ inject fills, in index.html and compositions/*.html:
   <svg data-prop="monitor" data-state="unlocked" data-slot="desk-centre" id="s4m"></svg>
       the prop's drawing, ids prefixed with the placeholder's id (s4m-state-locked), only data-state shown (default the
       first state), data-states listing them all for kit.state; with data-slot, its rest anchor placed on that slot.
+      The prop comes from the library, else from a per-video prop in <composition>/props/<name>/ (the library wins).
 The set's layers and its slotted props share one positioned container in set pixels; inject owns their style attribute.
 One set per file. It exits 1 naming the file when a prop, set, state or slot is unknown or fails its check.
 """
@@ -202,7 +203,7 @@ def _box(x: float, y: float, w: float, h: float) -> str:
     return f' style="position:absolute;left:{x:g}px;top:{y:g}px;width:{w:g}px;height:{h:g}px"'
 
 
-def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS) -> tuple[str, int]:
+def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS, own: Path | None = None) -> tuple[str, int]:
     names = {m.group(2) for m in SET_PH.finditer(html)}
     if len(names) > 1:
         raise SystemExit(f"{where}: one set per video, found {', '.join(sorted(names))}")
@@ -233,10 +234,12 @@ def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS) -> t
         if not pid:
             raise SystemExit(f'{where}: <svg data-prop="{name}"> needs an id; its state ids are prefixed with it')
         if name not in props:
-            if not (library / name / "prop.json").is_file():
-                raise SystemExit(f"{where}: no prop {name!r} in {library}")
+            # a library prop wins over a per-video prop of the same name, as in the plan gate
+            folder = library / name if (library / name / "prop.json").is_file() else own / name if own else None
+            if folder is None or not (folder / "prop.json").is_file():
+                raise SystemExit(f"{where}: no prop {name!r} in {library}" + (f" or {own}" if own else ""))
             try:
-                props[name] = load(library / name)
+                props[name] = load(folder)
             except ValueError as e:
                 raise SystemExit(f"{where}: prop {name!r} fails its check: {e}")
         vb, body, meta = props[name]
@@ -270,7 +273,7 @@ def inject(comp: Path, library: Path = LIBRARY, sets: Path = SETS) -> int:
     total = 0
     for f in [comp / "index.html", *sorted((comp / "compositions").glob("*.html"))]:
         if f.is_file():
-            new, n = fill(f.read_text(encoding="utf-8"), f.name, library, sets)
+            new, n = fill(f.read_text(encoding="utf-8"), f.name, library, sets, comp / "props")
             if n:
                 f.write_text(new, encoding="utf-8")
                 total += n

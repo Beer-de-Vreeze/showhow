@@ -1,0 +1,64 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--paper); font-family: var(--font-body); overflow: hidden; }
+    /* the set's box in set pixels; index.html places and scales it per format around the focus (the note) and the doer */
+    #wr-set { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    /* people stand behind the desk, right of the monitor, the pedestal hiding their legs: 600px tall, feet at 918 */
+    #wr-doer, #wr-pass { position: absolute; left: 1275.5px; top: 318px; width: 375px; height: 600px; opacity: 0; }
+    /* the note stuck on the monitor's bottom-right corner, its rest anchor at (1262, 640) */
+    #wr-note { position: absolute; left: 1202px; top: 524px; width: 120px; height: 128px; }
+    .sc-label { position: absolute; left: 56px; top: 48px; display: flex; gap: 22px; align-items: center; padding: 22px 34px 22px 22px;
+      background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px; opacity: 0; }
+    .sc-icon { width: 84px; height: 84px; flex: none; }
+    .sc-title { font-family: var(--font-display); font-size: 52px; font-weight: 700; line-height: 1.05; }
+    .sc-line { font-size: 32px; line-height: 1.3; }
+    #wr-then { font-weight: 700; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="wrong" data-width="1920" data-height="1080">
+    <div id="wr-set" data-layout-allow-overflow>
+      <!-- back to front: the wall, the people behind the desk, the desk, what stands on it, the front layer -->
+      <svg id="wr-back" data-set="office" data-set-layer="back"></svg>
+      <svg id="wr-doer" data-cast="person"></svg>
+      <svg id="wr-pass" data-cast="librarian"></svg>
+      <svg id="wr-desk" data-prop="desk" data-slot="desk"></svg>
+      <svg id="wr-mon" data-prop="monitor" data-state="unlocked" data-slot="desk-centre"></svg>
+      <svg id="wr-note" data-prop="sticky-note"></svg>
+      <svg id="wr-drawer" data-prop="drawer" data-state="closed" data-slot="desk-drawer"></svg>
+      <svg id="wr-front" data-set="office" data-set-layer="front"></svg>
+    </div>
+    <!-- the beat's label: text and an icon (a cross), never colour alone; the cast moves keep clear of it -->
+    <div id="wr-label" class="sc-label" data-keep-clear>
+      <svg class="sc-icon" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="31" fill="var(--ink)"></circle>
+        <path d="M19 24 L24 19 L32 27 L40 19 L45 24 L37 32 L45 40 L40 45 L32 37 L24 45 L19 40 L27 32 Z" fill="var(--paper)"></path>
+      </svg>
+      <div>
+        <div class="sc-title">Wrong</div>
+        <div class="sc-line">Password on a note, screen unlocked</div>
+        <div class="sc-line" id="wr-then">Anyone walking past can read it</div>
+      </div>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script src="assets/kit/showhow-cast.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    showhowKit(tl, { root: "#root" });
+    tl.fromTo("#wr-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
+    // the behaviour: the doer comes to the desk, checks the note on the screen and walks off, the screen left unlocked
+    showhowCast(tl, "#wr-doer", { inFrame: true })
+      .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
+      .look(1.6, "left", { hold: 0.8 })
+      .point(1.8, { at: "#wr-note", hold: 0.5 }).mouth(1.8, "smile")
+      .face(3.2, "right").exit(3.4, { to: "right", dur: 0.9 });
+    // the consequence: a passer-by stops at the same place, leans in and reads the note
+    showhowCast(tl, "#wr-pass", { inFrame: true })
+      .face(0, "left").enter(4.6, { from: "right", style: "walk", dur: 1.1 })
+      .look(5.8, "left", { hold: Infinity })
+      .move(6.0, { x: -18, rotation: -4, dur: 0.4 })
+      .point(6.2, { at: "#wr-note", hold: Infinity }).mouth(6.2, "open")
+      .blink(7.4);
+    tl.fromTo("#wr-then", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out", immediateRender: false }, 6.6);
+    window.__timelines["wrong"] = tl;
+  </script>
+</template>

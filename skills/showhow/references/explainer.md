@@ -87,7 +87,7 @@ Scenario is explainer-only.
 One set per video, reused by every scenario scene; the camera moves to the prop in question, the set does not change.
 The people come from the cast lookup in `SKILL.md`.
 A `wrong` beat shows the behaviour and its consequence; a `right` beat starts from the reset set and shows the correct behaviour.
-How to compose a beat (labels, per-format layout) is not written yet; it will live in `references/scenario.md`.
+How to compose the beats (labels, the reset, where people stand, the per-format layout) is in `references/scenario.md`, with `scripts/fixtures/scenario-demo/` as the worked example.
 
 `Params:` is a JSON object:
 

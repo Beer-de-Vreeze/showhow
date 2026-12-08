@@ -12,6 +12,9 @@
 // The character rests where its CSS puts it (left/top, never a CSS transform); give it opacity: 0 when it enters later.
 // It never comes to rest over an element marked data-keep-clear (captions, highlights, counters, key text): such a
 // move throws, naming the element, so the composition fails loudly instead of hiding what the viewer must see.
+// With showhowCast(tl, sel, { inFrame: true }) (a scenario's doer, references/scenario.md) a move that would rest the
+// character's box partly outside the frame throws too, so a format laid out too tight fails in every format's check.
+// The character may stand in a set that a format's CSS scales and moves: its x and y are in its own pixels.
 (function () {
   const OUT = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0], "top-left": [-1, -1], "top-right": [1, -1], "bottom-left": [-1, 1], "bottom-right": [1, 1] };
   // The body's lean when only the head shows: the feet point out of the frame (clockwise degrees from upright).
@@ -68,7 +71,10 @@
     // the way, a tilted or scaled outline, or a caption that appears later while the character still stands there (the
     // next move is not known yet); check those too if a character ever covers a caption in a render.
     const keepClear = (b, t, what, until = t) => {
-      const { box } = geo();
+      const { box, W, H } = geo();
+      if (opts.inFrame && what !== "peek" && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > W + 0.5 || b.y + b.h > H + 0.5)) {
+        throw new Error(`showhowCast: ${sel} ${what} at ${t}s would rest partly outside the ${W}x${H} frame (inFrame); lay the format out again or move the character`);
+      }
       for (const n of document.querySelectorAll("[data-keep-clear]")) {
         const clip = n.closest("[data-start]");
         if (clip && frameEl.contains(clip) && clip !== frameEl) {
@@ -82,11 +88,15 @@
         }
       }
     };
-    const restBox = (t, dx = 0, dy = 0) => { const b = geo().box(el); return { ...b, x: b.x + dx, y: b.y + dy }; };
-    // How far to move so the whole character is outside the frame on side `from`.
+    // Composition pixels per pixel of the character's own x and y: above 1 when a format's CSS scales the set it stands in.
+    const unit = () => { const w = parseFloat(getComputedStyle(el).width); return w > 0 ? geo().box(el).w / w : 1; };
+    // the set this character stands in: the one in its own scene, as each scene has its own copy
+    const setEl = () => frameEl.querySelector?.("[data-slots]") || document.querySelector("[data-slots]");
+    const restBox = (t, dx = 0, dy = 0) => { const b = geo().box(el), u = unit(); return { ...b, x: b.x + dx * u, y: b.y + dy * u }; };
+    // How far to move (in the character's own pixels) so the whole character is outside the frame on side `from`.
     const offstage = (from) => {
-      const { W, H } = geo(), b = restBox(0), [ox, oy] = OUT[from] || OUT.bottom;
-      return { x: ox < 0 ? -(b.x + b.w) - 40 : ox > 0 ? W - b.x + 40 : 0, y: oy < 0 ? -(b.y + b.h) - 40 : oy > 0 ? H - b.y + 40 : 0 };
+      const { W, H } = geo(), b = restBox(0), u = unit(), [ox, oy] = OUT[from] || OUT.bottom;
+      return { x: (ox < 0 ? -(b.x + b.w) - 40 : ox > 0 ? W - b.x + 40 : 0) / u, y: (oy < 0 ? -(b.y + b.h) - 40 : oy > 0 ? H - b.y + 40 : 0) / u };
     };
     const side = (from) => { if (!OUT[from]) throw new Error(`showhowCast: unknown side "${from}"; use ${Object.keys(OUT).join(", ")}`); return from; };
 
@@ -219,8 +229,8 @@
           const [pxp, pyp] = origin(arm, "50% 5%").split(" ").map((v) => parseFloat(v) / 100);
           let sx = a.x + a.w * pxp;
           if (facing < 0) sx = 2 * (b.x + b.w / 2) - sx;
-          sx += valueAt(sel, "x", t);
-          const sy = a.y + a.h * pyp + valueAt(sel, "y", t);
+          sx += valueAt(sel, "x", t) * unit();
+          const sy = a.y + a.h * pyp + valueAt(sel, "y", t) * unit();
           deg = (Math.atan2(-(g.x + g.w / 2 - sx), g.y + g.h / 2 - sy) * 180) / Math.PI * facing;
         }
         if (deg == null) throw new Error(`showhowCast: ${sel} point needs at or angle`);
@@ -233,31 +243,34 @@
       // its pose, so the hand and the prop move together and the prop's rest anchor lands on the slot at t + dur. Reach
       // first (point(t - 0.6, { at: prop, hold: Infinity }), or pose the arm), so the snap is small. Prop and character
       // use one tween each way, so the prop is on the hand at every time, forward or backward.
-      // shortcut: the character is upright and unscaled, the hand is one arm-width above the arm's tip, a prop is carried
+      // shortcut: the character is upright and not scaled by a move (a format may scale its whole set), the hand is one arm-width above the arm's tip, a prop is carried
       // only by the character that carries it first; change that if a scene hands a prop from one character to another.
       carry(t, { prop, to: slot, arm, dur = 1, ease = "power2.inOut" } = {}) {
         const P = document.querySelector(prop || "");
         if (!P) throw new Error(`showhowCast: ${sel} carry: no prop ${prop}`);
         const a = (P.getAttribute("data-anchors") || "").split(" ").map(Number);
         if (a.length !== 4 || a.some(Number.isNaN)) throw new Error(`showhowCast: ${sel} carry: ${prop} has no anchors (run prop.py inject)`);
-        const slots = Object.fromEntries((document.querySelector("[data-slots]")?.getAttribute("data-slots") || "").split(" ").filter(Boolean).map((s) => [s.split(":")[0], s.split(":")[1].split(",").map(Number)]));
+        const slots = Object.fromEntries((setEl()?.getAttribute("data-slots") || "").split(" ").filter(Boolean).map((s) => [s.split(":")[0], s.split(":")[1].split(",").map(Number)]));
         if (!slots[slot]) throw new Error(`showhowCast: ${sel} carry: no slot "${slot}"; the set's slots: ${Object.keys(slots).join(", ") || "none, is there an <svg data-set>?"}`);
         const { box } = geo(), pb = box(P), k = pb.w / Number(P.getAttribute("viewBox").split(" ")[2]);
-        const b = restBox(0), facing = facingAt(t), x0 = valueAt(sel, "x", t), y0 = valueAt(sel, "y", t);
+        const b = restBox(0), facing = facingAt(t), x0 = valueAt(sel, "x", t), y0 = valueAt(sel, "y", t), u = unit();
         arm = arm || ((pb.x + pb.w / 2 < b.x + b.w / 2) === facing > 0 ? "arm-l" : "arm-r");
         const A = box(document.querySelector(part(arm))), [qx, qy] = origin(arm, "50% 5%").split(" ").map((v) => parseFloat(v) / 100);
         const ox = A.x + A.w * qx, oy = A.y + A.h * qy, vx = A.x + A.w / 2 - ox, vy = A.y + A.h - A.w / 2 - oy;
         const r = (valueAt(part(arm), "rotation", t) * Math.PI) / 180;
         let hx = ox + vx * Math.cos(r) - vy * Math.sin(r);
         if (facing < 0) hx = 2 * (b.x + b.w / 2) - hx;
-        hx += x0;
-        const hy = oy + vx * Math.sin(r) + vy * Math.cos(r) + y0;
-        const sx = hx - pb.x - a[2] * k, sy = hy - pb.y - a[3] * k; // the prop's offset with its hold anchor on the hand
-        const fx = slots[slot][0] - pb.x - a[0] * k, fy = slots[slot][1] - pb.y - a[1] * k; // and with its rest anchor on the slot
-        to(prop, { x: sx, y: sy }, t, { dur: 0 });
-        to(prop, { x: fx, y: fy }, t, { dur, ease });
-        to(sel, { x: x0 + fx - sx, y: y0 + fy - sy }, t, { dur, ease });
-        keepClear(restBox(t, x0 + fx - sx, y0 + fy - sy), t + dur, "carry");
+        hx += x0 * u;
+        const hy = oy + vx * Math.sin(r) + vy * Math.cos(r) + y0 * u;
+        // the prop's offset with its hold anchor on the hand, and with its rest anchor on the slot (in set pixels from the set's
+        // corner), in composition pixels; each is tweened in its own pixels (the prop's k, the character's u)
+        const S = setEl(), sb = box(S), sk = sb.w / (Number((S.getAttribute("viewBox") || "").split(" ")[2]) || sb.w);
+        const sx = hx - pb.x - a[2] * k, sy = hy - pb.y - a[3] * k;
+        const fx = sb.x + slots[slot][0] * sk - pb.x - a[0] * k, fy = sb.y + slots[slot][1] * sk - pb.y - a[1] * k;
+        to(prop, { x: sx / k, y: sy / k }, t, { dur: 0 });
+        to(prop, { x: fx / k, y: fy / k }, t, { dur, ease });
+        to(sel, { x: x0 + (fx - sx) / u, y: y0 + (fy - sy) / u }, t, { dur, ease });
+        keepClear(restBox(t, x0 + (fx - sx) / u, y0 + (fy - sy) / u), t + dur, "carry");
         keepClear({ x: pb.x + fx, y: pb.y + fy, w: pb.w, h: pb.h }, t + dur, `carry of ${prop}`);
         return api;
       },

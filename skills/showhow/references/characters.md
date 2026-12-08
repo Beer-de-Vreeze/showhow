@@ -101,6 +101,8 @@ showhowCast(tl, "#s5b")
 
 These are building blocks: combine `pose`, `move` and the faces into the gesture a scene needs (a shrug is both arms out and the head tilted; a gasp is `mouth(t, "open")` with a `squash`) rather than reaching for the same wave every time.
 Every move writes `fromTo` tweens with `immediateRender: false`, so each frame is a function of time.
+A character may stand inside a set that a format's CSS scales and moves (`scenario.md`); its `x` and `y` are then in the set's pixels.
+`showhowCast(tl, sel, { inFrame: true })` also throws when `enter`, `move` or `carry` would rest the character's box, or a carried prop's, partly outside the frame, so a format laid out too tight fails its `hyperframes check`.
 Beat-lock entrances and the outro gesture like any other reveal (`audio.md`, "Beat and cue sources").
 `scripts/fixtures/cast-demo/` uses the moves on three characters; render it after changing the moves, the kits or the injector.
 
@@ -150,5 +152,5 @@ Place them like characters, inside one positioned container in set pixels (1920x
 
 After `stage.py`, run `prop.py inject composition`: it fills each set layer, and each prop in its starting state with its rest anchor on its slot (it owns those elements' `style`).
 Switch a state at a time with the kit, `kit.state(6, "#s4m", "locked")`, a short cross-fade written as `fromTo` tweens with `immediateRender: false`.
-A prop written for one video lives in `composition/props/<name>/`, follows the same contract and must pass `prop.py check`; the plan gate looks only there (`explainer.md`, "Scenario").
-`scripts/fixtures/scenario-demo/` shows the set with every prop, each switching through its states; render it after changing a prop, the set or the injector.
+A prop written for one video lives in `composition/props/<name>/`, follows the same contract and must pass `prop.py check`; the plan gate and `prop.py inject` look there, and a library prop of the same name wins (`explainer.md`, "Scenario").
+`scripts/fixtures/scenario-demo/` shows the set with every prop, each switching through its states, then a wrong and a right beat in every format (`scenario.md`); render it after changing a prop, the set or the injector.

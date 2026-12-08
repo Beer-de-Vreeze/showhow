@@ -107,7 +107,9 @@ def main(argv: list[str] | None = None) -> int:
         target, name = (comp, args.fixture) if fmt is None else (out / fmt / "composition", f"{args.fixture} {fmt}")
         if fmt:
             size_copy(comp, target, fmt)
-        failed += recipe.is_file() and not check(target)  # each format's copy is checked, as the agent renders each
+        # each format's copy is checked, as the agent renders each: a layout that only fails in one format (a cast move
+        # throwing there, an element leaving that frame) leaves stills that still match, so the diff alone would pass it
+        failed += (recipe.is_file() or fmt is not None) and not check(target)
         first, last = snapshot_pair(target, args.at, target.parent / "stills")
         n = changed_pixels(first, last)
         print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")

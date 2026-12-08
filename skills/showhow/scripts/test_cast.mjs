@@ -76,6 +76,10 @@ c.enter(1);
 keepClear = [Object.assign(node(rect(0, 900, 300, 60)), { id: "late", closest: () => ({ getAttribute: (n) => ({ "data-start": "3", "data-duration": "2" })[n] }) })];
 try { window.showhowCast(tl, "#b").peek(1, { from: "bottom-left", hold: 3 }); fail("a peek holding over a later caption did not throw"); } catch (e) { if (!/#late/.test(e.message)) throw e; }
 keepClear = [];
+// a scenario beat's wrong/right label (references/scenario.md) is kept clear: a person walking in to rest over it throws, naming it
+keepClear = [Object.assign(node(rect(760, 460, 420, 120)), { id: "wr-label" })];
+try { window.showhowCast(tl, "#b").enter(1, { from: "right", style: "walk" }); fail("a person resting over a beat label did not throw"); } catch (e) { if (!/#wr-label/.test(e.message)) throw e; }
+keepClear = [];
 
 // facing survives a pop exit: a character that faced left comes back facing left
 calls = [];
