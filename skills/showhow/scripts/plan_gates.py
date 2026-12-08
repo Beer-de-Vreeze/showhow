@@ -27,8 +27,9 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
            counter is (k, of) or None (a quick-tip numbers its action scenes itself), spoken is the optional
            "Spoken:" form the voice reads instead of the narration ("" when absent; captions keep the narration)
   script   the "## Narration script" section text
-  script_source  the "## Script source" word (pasted, drafted; "" when absent or the placeholder)
-  no_cast  True when the "## Cast" section is no-cast (--no-cast)
+  script_source  "pasted" when the "## Script source" value (heading in any case) starts with pasted, else its first word
+           ("" when absent or the placeholder)
+  no_cast  True when the "## Cast" section (heading in any case) starts with no-cast (--no-cast)
   product, proof, cta, partner, teaser   the text of the "## Product", "## Proof", "## CTA", "## Partner" and "## Teaser"
            sections ("" when absent); has_teaser(plan) says whether a promo or update has a teaser to render
   audio    the "## Audio" section as {tts, voice, model, music_model, music, track, sfx, languages, sent_to}; absent means the free
@@ -76,19 +77,22 @@ P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "ki
           the recap; every scenario scene names the same set (one set per video). A value of the wrong JSON type (a list focus, a
           number state) is a failure like any other. Each failure names the scene and what is allowed. Scenario Params carry no
           figures, so P-described applies as ever.
-P-words:  a hype run (P_WORD_STYLES) or a drafted explainer has none of BANNED_WORDS in any scene's narration or
-          "On screen:" text; the failure names the word and scene. A pasted explainer in another style skips it.
-A drafted explainer ("## Script source" anything but pasted; a pasted script skips these four):
-P-opening: the first voiced (outcome) scene's first sentence has at most OPENING_WORDS words and starts with none of
-          OPENERS, and the scene has an "On screen:" text of at most OPENING_SCREEN_WORDS words.
-P-imperatives: no IMPERATIVE_RUN instruction sentences in a row in the narration, in scene order (imperative(): VERBS);
-          the failure names the scenes and the sentences.
-P-reason: (warning) a scene with an instruction where neither it nor the next voiced scene has a REASONS marker and the
+P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS (or their endings) in any scene's narration or "On screen:"
+          text; a drafted explainer in another style has none of EXPLAINER_BANNED_WORDS as whole words; the failure names
+          the word and scene. A pasted explainer in another style skips it.
+A drafted explainer ("## Script source", any case, not starting with pasted; absent or the placeholder fails closed as
+drafted; a pasted script skips these four). The outcome is the first body scene, the recap the last (explainer_parts):
+P-opening: the outcome's first sentence has at most OPENING_WORDS words (word_count: a spaced hyphen is none; sentences()
+          does not split after ABBREVIATIONS) and starts with none of OPENERS as whole words, and the outcome has an
+          "On screen:" text of at most OPENING_SCREEN_WORDS words; an outcome with no narration has only its text checked.
+P-imperatives: no IMPERATIVE_RUN instruction sentences in a row in the narration, in scene order (imperative(): VERBS,
+          AMBIGUOUS_VERBS, VERB_OBJECTS, CLAUSE_OPENERS); the failure names the scenes and the sentences.
+P-reason: (warning) a scene with an instruction where neither it nor the next scene has a REASONS marker and the
           next scene is not a wrong scenario beat.
-P-callback: (warning) the recap shares no content noun with the outcome scene's narration.
-Every explainer, pasted too (body: the voiced scenes but the outcome and the recap):
+P-callback: (warning) the recap shares no content noun with the outcome's narration.
+Every explainer, pasted too (body: the voiced scenes between the outcome and the recap):
 P-actor:  a behaviour topic (at least BEHAVIOUR_SHARE of the body sentences are instructions) has a scenario scene, or
-          the plan's "## Cast" is no-cast.
+          the plan's "## Cast" starts with no-cast; the failure names the scenes and quotes the instructions.
 P-text:   at most TEXT_SHARE of the body scenes use a TEXT_ONLY visual; the failure names them.
 Warnings pass and print, as P-time's does.
 Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
@@ -136,6 +140,9 @@ STYLES = ("clean", "friendly", "release", "quick-tip", "hype")  # any style work
 # The one list; it applies to the styles in P_WORD_STYLES and to every promo.
 BANNED_WORDS = ("seamless", "powerful", "simply", "revolutionary", "game-changing", "unlock", "supercharge", "next-level")
 P_WORD_STYLES = ("hype",)
+# A drafted explainer in another style bans only the words with no literal use, as whole words ("an unlocked screen",
+# "a powerful magnet" and "revolutionary" in a history topic are facts there).
+EXPLAINER_BANNED_WORDS = ("seamless", "seamlessly", "simply", "game-changing", "next-level")
 # Explainer script rules (references/explainer.md, "Script rules"); the numbers live here only.
 OPENING_WORDS = 12  # P-opening: the outcome scene's first sentence
 OPENING_SCREEN_WORDS = 8  # P-opening: the outcome scene's On screen: text
@@ -144,15 +151,22 @@ IMPERATIVE_RUN = 3  # P-imperatives: this many instruction sentences in a row fa
 BEHAVIOUR_SHARE = 0.5  # P-actor: at least this share of instruction sentences in the body makes a behaviour topic
 TEXT_SHARE = 0.5  # P-text: more than this share of text-only body scenes fails
 TEXT_ONLY = ("card", "kinetic-type")
-# The one verb list of the instruction detector. A sentence is an instruction only when it starts with one of these, after
-# an optional prefix (IMPERATIVE_PREFIXES) or a leading clause ending in a comma, and the next word is not a verb such as
-# "is" ("Change is hard" starts with a noun). Anything else is not an instruction: a missed one costs a missed failure,
+# The instruction detector's word lists, the one place they live. A sentence is an instruction only when it starts with a
+# verb, after an optional prefix (IMPERATIVE_PREFIXES) or a leading clause that starts with a CLAUSE_OPENERS word and ends
+# in a comma ("At the end of the day, clear your desk"). A verb that can also start a noun phrase (AMBIGUOUS_VERBS:
+# "Clean desks stop leaks") counts only when VERB_OBJECTS follows it ("Clean your desk"); any other verb counts unless a
+# verb such as "is" follows ("Change is hard"). Anything else is not an instruction: a missed one costs a missed failure,
 # a false one would block a correct plan. English only.
-VERBS = frozenset("add ask avoid check choose clean clear click close cover delete drop empty feed fill give keep leave lock log "
-                  "look make move open pick press put remember remove rinse save select set shred shut sign stop store switch "
-                  "take tell throw turn type unplug use wait wash wipe write".split())
+AMBIGUOUS_VERBS = frozenset("check clean clear close complete cool correct cover drop dry empty feed file fill free hand light lock log "
+                            "look open pick place press save secure separate set shred sign stop store switch turn type use wait "
+                            "warm wash".split())
+VERBS = AMBIGUOUS_VERBS | frozenset("add ask avoid choose click delete give keep leave make move put remember remove rinse select "
+                                    "shut take tell throw unplug wipe write".split())
+VERB_OBJECTS = frozenset("your the a an it this that these those them all every each any up out off away down in".split())
 NOT_AFTER_VERB = frozenset("is are was were can could will would may might must should has have had".split())
 IMPERATIVE_PREFIXES = ("never", "always", "do not", "don't", "so")
+CLAUSE_OPENERS = ("at", "in", "on", "when", "before", "after", "if", "once", "during", "for", "to", "while", "until", "every time")
+ABBREVIATIONS = ("e.g.", "i.e.", "dr.", "mr.", "mrs.", "ms.", "vs.", "u.s.")  # a full stop after these ends no sentence
 REASONS = re.compile(r"\b(because|so|otherwise|which means|or else|that way)\b", re.I)  # P-reason
 # P-callback: short words that are never the noun the recap shares with the opening.
 NOT_NOUNS = frozenset("this that with from your they them their there these those have will what when which where while been "
@@ -327,17 +341,17 @@ def parse_plan(text: str) -> dict:
 
     script = re.search(r"^## Narration script\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     direction = re.search(r"^[-*]\s*Direction:[ \t]*([^\[\n].*)$", section(text, "Style"), re.M)
-    written = section(text, "Script source")
+    written = "" if unfilled(section(text, "Script source", re.I)) else section(text, "Script source", re.I).strip("`* ").lower()
     return {"mode": mode, "source": src, "style": style, "direction": direction[1].strip() if direction else "",
-            "script_source": "" if unfilled(written) else written.split()[0].strip("`*").lower(),
-            "no_cast": section(text, "Cast").strip("`*- ").lower() == "no-cast",
+            "script_source": "pasted" if written.startswith("pasted") else written.split()[0].strip("`*.") if written else "",
+            "no_cast": section(text, "Cast", re.I).strip("`*- ").lower().startswith("no-cast"),
             "formats": formats, "scenes": scenes, "errors": errors,
             "script": script.group(1) if script else "", "product": section(text, "Product"),
             "proof": section(text, "Proof"), "cta": section(text, "CTA"), "partner": section(text, "Partner"), "teaser": teaser, "audio": audio}
 
 
-def section(text: str, name: str) -> str:
-    m = re.search(rf"^## {name}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+def section(text: str, name: str, flags: int = 0) -> str:
+    m = re.search(rf"^## {name}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S | flags)
     return m.group(1).strip() if m else ""
 
 
@@ -410,11 +424,15 @@ def step_scenes(plan: dict) -> list[dict]:
 
 def check_words(plan: dict) -> list[tuple[str, bool, str]]:
     """P-words: no banned word (or its ending: "unlocks", "supercharged") in the narration or on-screen text; runs for
-    P_WORD_STYLES runs, every promo and every drafted explainer."""
-    if plan["style"] not in P_WORD_STYLES and plan["mode"] != "promo" and not drafted(plan):
+    P_WORD_STYLES runs and every promo; a drafted explainer in another style checks EXPLAINER_BANNED_WORDS as whole words."""
+    if plan["style"] in P_WORD_STYLES or plan["mode"] == "promo":
+        words, ending = BANNED_WORDS, r"\w*"
+    elif drafted(plan):
+        words, ending = EXPLAINER_BANNED_WORDS, r"(?![\w-])"
+    else:
         return []
-    found = [f"scene {s['n']}: {w}" for s in plan["scenes"] for w in BANNED_WORDS
-             if re.search(rf"(?<![\w-]){re.escape(w)}\w*", s["narration"] + " " + s["on_screen"], re.I)]
+    found = [f"scene {s['n']}: {w}" for s in plan["scenes"] for w in words
+             if re.search(rf"(?<![\w-]){re.escape(w)}{ending}", s["narration"] + " " + s["on_screen"], re.I)]
     return [("P-words", not found, "no banned hype words" if not found else "banned: " + "; ".join(found))]
 
 
@@ -586,19 +604,41 @@ def drafted(plan: dict) -> bool:
 
 
 def sentences(text: str) -> list[str]:
-    return [s for s in re.split(r"(?<=[.!?])\s+", text.replace("*", "").replace("’", "'").strip()) if s]
+    out: list[str] = []
+    for piece in re.split(r"(?<=[.!?])\s+", text.replace("*", "").replace("’", "'").strip()):
+        if out and out[-1].split()[-1].lower() in ABBREVIATIONS:  # "e.g. axolotls" goes on
+            out[-1] += " " + piece
+        elif piece:
+            out.append(piece)
+    return out
+
+
+def word_count(text: str) -> int:
+    """Words that have a letter or digit: a spaced hyphen used as a dash is none."""
+    return sum(1 for t in text.split() if re.search(r"[^\W_]", t))
 
 
 def imperative(sentence: str) -> bool:
-    """An instruction, only when the gate is sure (VERBS); a sentence it can't classify is not one."""
+    """An instruction, only when the gate is sure (VERBS and the lists after it); a sentence it can't classify is not one."""
     s = sentence.lower()
-    for part in (s, s.split(",", 1)[1] if "," in s else ""):  # the sentence, then what follows a leading clause
+    head, comma, rest = s.partition(",")
+    leading = comma and re.match(rf"(?:{'|'.join(CLAUSE_OPENERS)})\b", head.strip())
+    for part in (s, rest) if leading else (s,):  # the sentence, then what follows a leading clause
         part = part.strip()
         part = next((part[len(p):] for p in IMPERATIVE_PREFIXES if part.startswith(p + " ")), part)
-        words = re.findall(r"[a-z']+", part)
-        if words and words[0] in VERBS and (len(words) < 2 or words[1] not in NOT_AFTER_VERB):
+        words = re.findall(r"[a-z']+", part) + [""]
+        if words[0] in AMBIGUOUS_VERBS:
+            if words[1] in VERB_OBJECTS:
+                return True
+        elif words[0] in VERBS and words[1] not in NOT_AFTER_VERB:
             return True
     return False
+
+
+def opener(sentence: str) -> str | None:
+    """The OPENERS entry a sentence starts with, as whole words after any quote or markdown; "Welcome" only as a greeting."""
+    lead = re.sub(r"^[\s>*_`#\"'“‘-]+", "", sentence)
+    return next((o for o in OPENERS if re.match(r"welcome(?:,|\s+to\b|[\s.!?]*$)" if o == "Welcome" else rf"{re.escape(o)}\b", lead, re.I)), None)
 
 
 def wrong_beat(scene: dict) -> bool:
@@ -612,42 +652,47 @@ def content_nouns(text: str) -> set[str]:
     return {w.rstrip("s") for w in re.findall(r"[a-z]{4,}", text.lower()) if w not in NOT_NOUNS}
 
 
+def explainer_parts(scenes: list[dict]) -> tuple[dict, list[dict], dict]:
+    """The outcome (the first body scene), the voiced scenes between, and the recap (the last body scene)."""
+    body = body_scenes(scenes)
+    return body[0], [s for s in body[1:-1] if filled(s["narration"])], body[-1]
+
+
 def check_script(plan: dict) -> list[tuple[str, bool, str]]:
     """The wording rules of a drafted explainer: P-opening and P-imperatives fail; P-reason and P-callback only warn."""
-    voiced = [s for s in plan["scenes"] if filled(s["narration"])]
-    if not voiced:
-        return []
-    first = voiced[0]
-    opening = (sentences(first["narration"]) or [""])[0]
-    words, shown = len(opening.split()), len(first["on_screen"].replace("*", "").split())
+    scenes = plan["scenes"]
+    first, _, recap = explainer_parts(scenes)
+    why = "; script source is not `pasted`, so the drafted rules apply"
+    voiced = filled(first["narration"])
+    opening = (sentences(first["narration"]) or [""])[0] if voiced else ""
+    words, shown = word_count(opening), word_count(first["on_screen"])
     bad = []
     if words > OPENING_WORDS:
         bad.append(f"its first sentence has {words} words (limit {OPENING_WORDS}): {opening!r}")
-    if opener := next((o for o in OPENERS if opening.lower().startswith(o.lower())), None):
-        bad.append(f"it opens with {opener!r}, a topic label: {opening!r}; open on a claim or question about the viewer's world")
+    if found := opener(opening):
+        bad.append(f"it opens with {found!r}, a topic label: {opening!r}; open on a claim or question about the viewer's world")
     if not shown:
         bad.append("it has no 'On screen:' text; repeat the opening claim in a few words")
     elif shown > OPENING_SCREEN_WORDS:
         bad.append(f"its 'On screen:' text has {shown} words (limit {OPENING_SCREEN_WORDS}): {first['on_screen']!r}")
-    results = [("P-opening", not bad, f"scene {first['n']}: " + ("; ".join(bad) if bad else f"opens in {words} words, the claim on screen"))]
+    done = f"opens in {words} words, the claim on screen" if voiced else "has no narration; checked its 'On screen:' text only"
+    results = [("P-opening", not bad, f"scene {first['n']}: " + ("; ".join(bad) + why if bad else done))]
 
     runs, run = [], []
-    for s in voiced:
+    for s in scenes:
         for t in sentences(s["narration"]):
             run = run + [(s["n"], t)] if imperative(t) else []
             if len(run) == IMPERATIVE_RUN:
                 runs.append(f"scenes {', '.join(dict.fromkeys(str(n) for n, _ in run))}: " + " ".join(repr(t) for _, t in run))
-    results.append(("P-imperatives", not runs, "; ".join(runs) + f"; {IMPERATIVE_RUN} instructions in a row, put a reason or a wrong beat between them"
+    results.append(("P-imperatives", not runs, "; ".join(runs) + f"; {IMPERATIVE_RUN} instructions in a row, put a reason or a wrong beat between them" + why
                     if runs else f"no {IMPERATIVE_RUN} instructions in a row"))
 
-    lone = [f"scene {s['n']}" for i, s in enumerate(voiced) if any(imperative(t) for t in sentences(s["narration"]))
-            and not REASONS.search(s["narration"])
-            and not (i + 1 < len(voiced) and (REASONS.search(voiced[i + 1]["narration"]) or wrong_beat(voiced[i + 1])))]
+    lone = [f"scene {s['n']}" for s, nxt in zip(scenes, scenes[1:] + [None]) if any(imperative(t) for t in sentences(s["narration"]))
+            and not REASONS.search(s["narration"]) and not (nxt and (REASONS.search(nxt["narration"]) or wrong_beat(nxt)))]
     results.append(("P-reason", True, "every instruction has a reason in its scene or the next" if not lone else
                     f"warning: no reason in or after {', '.join(lone)}; add a sentence of why that names who or what is affected, or a wrong beat"))
 
-    recap = body_scenes(plan["scenes"])[-1]
-    if recap is not first:
+    if recap is not first and voiced:
         shared = content_nouns(first["narration"]) & content_nouns(recap["narration"])
         results.append(("P-callback", True, f"the recap reuses {', '.join(sorted(shared))}" if shared else
                         f"warning: recap scene {recap['n']} shares no noun with the opening; answer it in the opening's own words"))
@@ -656,18 +701,18 @@ def check_script(plan: dict) -> list[tuple[str, bool, str]]:
 
 def check_structure(plan: dict) -> list[tuple[str, bool, str]]:
     """Every explainer, pasted too: P-actor (a behaviour topic is acted out) and P-text (the body is not mostly text)."""
-    voiced = [s for s in body_scenes(plan["scenes"]) if filled(s["narration"])]
-    body = voiced[1:-1]  # without the outcome and the recap
-    said = [t for s in body for t in sentences(s["narration"])]
-    orders = sum(map(imperative, said))
-    msg = f"{orders} of {len(said)} body sentences are instructions"
+    _, body, _ = explainer_parts(plan["scenes"])
+    said = [(s["n"], t) for s in body for t in sentences(s["narration"])]
+    orders = [(n, t) for n, t in said if imperative(t)]
+    msg = f"{len(orders)} of {len(said)} body sentences are instructions"
     ok = True
-    if said and orders >= BEHAVIOUR_SHARE * len(said):
+    if said and len(orders) >= BEHAVIOUR_SHARE * len(said):
         acted = any(s["visual"] == "scenario" for s in plan["scenes"])
         ok = acted or plan["no_cast"]
         msg += (", acted in scenario scenes" if acted else ", no-cast" if ok else
-                ", a behaviour topic with no scenario scene; show it with wrong and right scenario scenes (references/explainer.md, "
-                "\"Scenario\"), or write no-cast under '## Cast' when the user gave --no-cast")
+                f" (scenes {', '.join(dict.fromkeys(str(n) for n, _ in orders))}: {' '.join(repr(t) for _, t in orders)}), a behaviour topic "
+                "with no scenario scene; show it with wrong and right scenario scenes (references/explainer.md, \"Scenario\"), "
+                "or write no-cast under '## Cast' when the user gave --no-cast")
     results = [("P-actor", ok, msg)]
     text = [s for s in body if s["visual"] in TEXT_ONLY]
     ok = len(text) <= TEXT_SHARE * len(body)

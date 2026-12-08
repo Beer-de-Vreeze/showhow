@@ -47,7 +47,7 @@ Check each rule yourself before running the gate; `scripts/plan_gates.py` owns e
   No gate checks this; at the script approval stop, say which fact leads and what depends on it.
 - **Three or four points**, each with one concrete anchor: a number with a unit, a named object or a worked example.
 - **Recap.** One or two sentences that answer the opening in the opening's own nouns, with no "In summary"; P-callback warns when the recap shares no noun with the opening.
-- **No hype words.** P-words runs on every drafted explainer.
+- **No hype words.** P-words runs on every drafted explainer, with the short list of words that have no literal use (`EXPLAINER_BANNED_WORDS`); "an unlocked screen" is a fact, not hype.
 - A fact in the opening is sourced like any other, or written `[NEED: ...]`.
 
 Two structure rules hold for every explainer, pasted too:
@@ -61,25 +61,31 @@ Promo's hook rule (`references/promo.md`) is a different rule: a promo hooks on 
 
 > This is how to keep an axolotl healthy at home.
 
-After, the opening and the first point (the facts are not yet sourced, so P-need holds the render):
+After, the opening, the first point and the recap, as storyboard scenes (the facts are not yet sourced, so P-need holds the render; the scenario scenes' `Params:` are left out here).
+`scripts/test_plan_gates.py` runs this block through the gate with its markers removed, so it stays an example that passes:
 
 ```
-### Scene 1 - Outcome
-Narration: Put two axolotls together and one may bite the other. [NEED: source] Three habits keep yours healthy, and each has a reason.
+### Scene 1 - Outcome - 9s
+Narration: Two axolotls in one tank can bite each other's legs. [NEED: source] Three habits keep yours healthy, and each has a reason.
+Visual: photo
 On screen: Axolotls bite each other.
 
-### Scene 3 - Same size, wrong
-Visual: scenario (a wrong beat)
+### Scene 2 - Same size, wrong - 6s
 Narration: A bigger axolotl can bite the legs or gills of a smaller one. [NEED: source]
+Visual: scenario
 
-### Scene 4 - Same size, right
-Visual: scenario (a right beat)
-Narration: Only keep axolotls of the same size in one tank. [NEED: source] If one grows faster, move it out before it bites. [NEED: source]
+### Scene 3 - Same size, right - 9s
+Narration: Only keep axolotls of the same size in one tank. [NEED: source] If one grows faster, move it out so the smaller one keeps its gills.
+Visual: scenario
+
+### Scene 4 - Recap - 6s
+Narration: Same size, cool water, regular food: that is how two axolotls stay whole. [NEED: sources for water and food]
+Visual: card
 ```
 
 The bite is the strongest fact: it opens the video and is the reason for the first point.
-The reason comes first as the wrong beat and names who is hurt; the rule follows with its anchor ("same size").
-The recap answers the opening in its nouns: "Same size, cool water, regular food: that is how two axolotls stay whole." [NEED: sources for water and food]
+The reason comes first as the wrong beat and names who is hurt; the rule follows with its anchor ("same size") and says why again ("so").
+The recap answers the opening in its nouns ("axolotls").
 
 ## Shape
 
@@ -207,7 +213,9 @@ On top of `references/step-2-plan.md`:
 - **P-imperatives** (drafted): no run of instruction sentences in the narration, in scene order; the detector's verb list is `VERBS`, and a sentence it can't classify is no instruction.
 - **P-reason** (drafted, warning): a scene of instructions with no reason marker in it or the next scene, unless the next scene is a `wrong` beat.
 - **P-callback** (drafted, warning): the recap shares no noun with the opening.
-- **P-words:** every drafted explainer, whatever its style.
+- **P-words:** every drafted explainer, whatever its style: `EXPLAINER_BANNED_WORDS` as whole words, or the full list in the hype style.
+- The outcome is the first scene before any outro, the recap the last; the body is the voiced scenes between them.
+- A `## Script source` that is absent or still the placeholder counts as drafted, and the failure says so.
 - **P-actor:** a behaviour topic has a `scenario` scene, or `## Cast` is `no-cast`.
 - **P-text:** the voiced body scenes are not mostly `card` or `kinetic-type`.
 - A warning prints and passes, as P-time's does.

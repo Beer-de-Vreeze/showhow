@@ -321,6 +321,56 @@ def main() -> None:
     assert "warning" not in gate(source(expl(Outcome=ten, Recap="Same size, cool water: that is how two axolotls stay whole.")), "P-callback")[1]
     assert all(verdicts(source(expl(Outcome=ten, Recap="Cool water keeps them calm."))).values())
 
+    # Fix pass (review of #82): each input below was a wrong verdict.
+    # 1, 2: a comma only opens a leading clause after a clause opener; a verb that also starts a noun phrase needs an object.
+    for plain in ("Axolotls need cool water, clean sand and live food.", "Clean desks stop leaks.", "Clear rules help everyone.",
+                  "Store-bought food is fine.", "Lock screens are common.", "Press coverage was wide."):
+        ok, msg = gate(points(plain, "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")
+        assert ok, (plain, msg)
+    for order in ("Clear your desk.", "Lock your screen every time you leave.", "In winter, feed them less."):
+        assert not gate(points(order, "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")[0], order
+    # 3: a drafted explainer bans only the words with no literal use; hype keeps the full list and its endings.
+    assert gate(source(expl(Thrust="An unlocked screen, a powerful magnet and a supercharger.")), "P-words")[0]
+    ok, msg = gate(source(expl(Thrust="It works seamlessly.")), "P-words")
+    assert not ok and "seamlessly" in msg, msg
+    hyped = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**", narration="Click Save to unlock your inbox.")
+                 + scene(3, "Now try it", 4), preset="hype")
+    ok, msg = gate(hyped, "P-words")
+    assert not ok and "unlock" in msg, msg
+    # 4: the Script source heading in any case, and a value that starts with pasted, is pasted; absent fails closed.
+    for heading, value in (("Script Source", "pasted."), ("script source", "pasted (the user's text)")):
+        text = expl(Outcome=fourteen).replace("## Storyboard", f"## {heading}\n{value}\n\n## Storyboard")
+        assert "P-opening" not in verdicts(text), (heading, value)
+    ok, msg = gate(expl(Outcome=fourteen), "P-opening")
+    assert not ok and "script source is not `pasted`" in msg, msg
+    # 5: no-cast with a note, heading in any case.
+    assert gate(body(("flow",) * 5, cast="no-cast (the user gave --no-cast)"), "P-actor")[0]
+    assert gate(body(("flow",) * 5).replace("## Storyboard", "## CAST\nno-cast\n\n## Storyboard"), "P-actor")[0]
+    # 6: openers match whole words at the start, after quotes or markdown; "Welcome" only as a greeting.
+    for fine in ("Welcome mats tell burglars who is away.", "Today weather decides the harvest."):
+        assert gate(source(expl(Outcome=fine)), "P-opening")[0], fine
+    for opener in ('"This is how to keep axolotls."', "> In this video you see axolotls.", "Welcome, axolotl keepers.", "Welcome to the tank.", "Welcome."):
+        ok, msg = gate(source(expl(Outcome=opener)), "P-opening")
+        assert not ok and "topic label" in msg, (opener, msg)
+    # 7: the outcome is the first body scene; with no narration only its On screen text is checked.
+    ok, msg = gate(source(expl(Outcome="", Recap=fourteen)), "P-opening")
+    assert ok and "scene 1" in msg and "no narration" in msg, msg
+    # 8: a spaced hyphen is no word.
+    ok, msg = gate(source(expl(Outcome="Your desk - yes, yours - tells strangers more than you think.")), "P-opening")
+    assert ok and "10 words" in msg, msg
+    # 9: an abbreviation does not end the sentence.
+    ok, msg = gate(source(expl(Outcome="Pets, e.g. axolotls, bite each other when kept in tanks that are too small.")), "P-opening")
+    assert not ok and "14 words" in msg, msg
+    # 10: P-actor's failure names the scenes and quotes the instructions it counted.
+    ok, msg = gate(body(("flow",) * 5), "P-actor")
+    assert not ok and "scenes 2, 3, 4, 5, 6" in msg and "'Keep the water cool.'" in msg, msg
+    # 11: the docs' worked example passes every new gate with no warning, once its facts are sourced.
+    example = re.search(r"```\n(### Scene 1 .*?)```", (SKILL / "references" / "explainer.md").read_text(encoding="utf-8"), re.S).group(1)
+    worked = source(plan("explainer", re.sub(r"\s*\[NEED[^\]]*\]", "", example) + "\n", preset="friendly"))
+    for name in ("P-opening", "P-imperatives", "P-reason", "P-callback", "P-actor", "P-text", "P-words"):
+        ok, msg = gate(worked, name)
+        assert ok and "warning" not in msg, (name, msg)
+
     for broken in ("no mode here", "## Mode\nhowto\n\n## Storyboard\nnothing\n"):
         try:
             parse_plan(broken)
