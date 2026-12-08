@@ -64,6 +64,7 @@ For an abstract process that needs a concrete picture: flat fills, a small palet
 - `kit.rise(t, ["#a", "#b", "#c"])` settles each element up 24px, 0.15s apart, in depth order.
 - `kit.along(t, "#dot", "#route", d)` moves something that travels (a packet, a signal) along a drawn route.
 - No hand-made art; characters come only from a `--cast` kit (`characters.md`); limit what moves at once to what the sentence is about.
+- A person acting out a behaviour with props is a `scenario` scene, not a flat-scene.
 
 ## parallax
 

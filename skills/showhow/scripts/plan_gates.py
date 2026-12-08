@@ -67,6 +67,11 @@ P-time:   total under 180s; a total outside 60-120s passes with a warning.
 P-end:    the last scene before the outro is a recap.
 P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "kind" (SCENE3D_KINDS) or a
           "model"; a custom kind names its "module" (.js); a globe has a known "country" code or a "route" of 2+ {name, lat, lon} places; every number in it, strings included, appears in the narration ("stages": 12 and "value": "40%" need "12" and "40" spoken).
+          A "Visual: scenario" scene has Params {"set", "beat", "who", "props", "focus"}: the set is one prop.py loads; "beat" is wrong or
+          right; "who" names one or two people; each prop in "props" (prop: state) is in the set's library or is a per-video prop in
+          <composition>/props/<name>/ (--composition, default composition/ next to the plan) that passes prop.py's check, and its state is
+          one it defines; "focus" is one of "props"; a wrong beat is followed by a right beat with the same focus before the next focus or
+          the recap. Each failure names the scene and what is allowed. Scenario Params carry no figures, so P-described applies as ever.
 P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS in any scene's narration or "On screen:" text;
           the failure names the word and scene. Other styles skip it.
 Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
@@ -104,6 +109,7 @@ import re
 import sys
 from pathlib import Path
 
+import prop
 from video_gates import video_duration
 
 MODES = ("howto", "update", "explainer", "promo")
@@ -143,7 +149,7 @@ MODE_SPECS = {
 TRY = re.compile(r"\b(try|probeer|probier|essa[iy]|pru[eé]b|prova|experimente|tente)", re.I)
 PROMO_NAME_BY = 5.0  # the product is named in a scene starting by then
 # The visual menu for explainer scenes; a new type is one entry here and one row in references/explainer.md.
-VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d")
+VISUALS = ("flow", "chart", "map", "photo", "card", "stroke-reveal", "kinetic-type", "data-anim", "morph", "flat-scene", "parallax", "scene3d", "scenario")
 FIRST_SCENE_ONLY = ("parallax",)  # intro motion; it never competes with an explanation
 # The layout menu of references/motion-blocks.md, L1-L12 in order; a Layout: line names one by code, name or both.
 LAYOUTS = ("Full-bleed", "Split", "Big number", "Device hero", "Fan of cards", "Kinetic type", "Before and after", "Zoomed detail", "Glimpse grid", "Logo sting", "Pull-back", "Overwhelm")
@@ -371,8 +377,8 @@ def check_words(plan: dict) -> list[tuple[str, bool, str]]:
     return [("P-words", not found, "no banned hype words" if not found else "banned: " + "; ".join(found))]
 
 
-def check_plan(plan: dict) -> list[tuple[str, bool, str]]:
-    results = check_mode(plan)
+def check_plan(plan: dict, composition: Path | None = None) -> list[tuple[str, bool, str]]:
+    results = check_mode(plan, composition)
     return results if plan["errors"] else results + check_words(plan) + [check_audio(plan["audio"])]
 
 
@@ -400,7 +406,7 @@ def check_audio(audio: dict) -> tuple[str, bool, str]:
     return ("P-audio", True, f"tts {audio['tts']}, music {audio['music']}, sfx {audio['sfx']}, languages {','.join(langs)}")
 
 
-def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
+def check_mode(plan: dict, composition: Path | None = None) -> list[tuple[str, bool, str]]:
     if plan["errors"]:
         # The other gates would judge a misread plan, so they wait until it parses.
         return [("P-parse", False, "; ".join(plan["errors"]))]
@@ -408,7 +414,7 @@ def check_mode(plan: dict) -> list[tuple[str, bool, str]]:
     results = []
     layout = [check_layout(plan)] if MODE_SPECS[mode]["layouts"] else []
     if mode == "explainer":
-        return check_explainer(plan) + check_described(scenes)
+        return check_explainer(plan, composition) + check_described(scenes)
     if mode == "promo":
         return check_promo(plan) + layout + check_described(scenes)
 
@@ -503,7 +509,7 @@ def check_layout(plan: dict) -> tuple[str, bool, str]:
     return ("P-layout", not bad, "; ".join(bad) or "one known layout per scene, no repeat in a row, at most one slam")
 
 
-def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
+def check_explainer(plan: dict, composition: Path | None = None) -> list[tuple[str, bool, str]]:
     scenes = plan["scenes"]
     results = check_need(plan, [plan["script"], *(s["narration"] for s in scenes)])
 
@@ -530,7 +536,7 @@ def check_explainer(plan: dict) -> list[tuple[str, bool, str]]:
     body = body_scenes(scenes)
     ok = "recap" in body[-1]["name"].lower()
     results.append(("P-end", ok, f"last scene is {body[-1]['name']!r}" + ("" if ok else "; end on a recap")))
-    return results + check_params(plan)
+    return results + check_params(plan, composition)
 
 
 def role(scene: dict) -> str:
@@ -670,10 +676,75 @@ def country_codes() -> set[str]:
     return {f["properties"][k] for f in features for k in ("a3", "a2") if str(f["properties"].get(k) or "").isalpha()}
 
 
-def check_params(plan: dict) -> list[tuple[str, bool, str]]:
-    """P-params: a scene3d scene has a known Params.kind or a Params.model, and every number in Params is spoken."""
+BEATS = ("wrong", "right")
+VIDEO_PROPS = "props"  # a prop written for one video: <composition>/props/<name>/ (prop.svg and prop.json, the prop.py contract)
+
+
+def scenario_problems(plan: dict, composition: Path | None) -> list[str]:
+    """The P-params failures of the "Visual: scenario" scenes (references/explainer.md, "Scenario"); prop.py says what exists."""
+    problems, beats = [], []  # beats: (scene n, beat, focus) of the scenes whose Params parsed, in order
+    own_dir = composition / VIDEO_PROPS if composition else None
+    own = sorted(p.name for p in own_dir.iterdir() if p.is_dir()) if own_dir and own_dir.is_dir() else []
+    for s in plan["scenes"]:
+        if s["visual"] != "scenario":
+            continue
+        where = f"scene {s['n']}"
+        try:
+            params = json.loads(s["params"] or "{}")
+        except json.JSONDecodeError as e:
+            problems.append(f"{where} Params is not JSON ({e.msg})")
+            continue
+        if not isinstance(params, dict):
+            problems.append(f"{where} Params is not a JSON object")
+            continue
+        mine = []
+        who, beat, props, focus = params.get("who"), params.get("beat"), params.get("props"), params.get("focus")
+        if beat not in BEATS:
+            mine.append(f"beat {beat!r} is not one of {', '.join(BEATS)}")
+        if not (isinstance(who, list) and 1 <= len(who) <= 2 and all(isinstance(w, str) and w.strip() for w in who)):
+            mine.append(f"who {who!r} must be one or two cast names, the doer first (never more than two people)")
+        try:
+            known = prop.load_set(str(params.get("set")))[2]["props"]
+        except ValueError as e:
+            mine.append(f"set: {e}")
+            known = None
+        if not (isinstance(props, dict) and props and all(isinstance(v, str) for v in props.values())):
+            mine.append('props must be an object of prop: state, like {"monitor": "locked"}')
+        else:
+            for name, state in props.items() if known is not None else ():
+                folder = prop.LIBRARY / name if name in known else own_dir / name if name in own else None
+                if folder is None:
+                    mine.append(f"prop {name!r} is not in the set's library ({', '.join(known)}) or in the composition's {VIDEO_PROPS}/ folder ({', '.join(own) or 'none'})")
+                    continue
+                try:
+                    states = prop.load(folder)[2]["states"]
+                except ValueError as e:
+                    mine.append(f"prop {name!r} fails its check: {e}")
+                    continue
+                if state not in states:
+                    mine.append(f"prop {name!r} has no state {state!r} (states: {', '.join(states)})")
+            if focus not in props:
+                mine.append(f"focus {focus!r} must be one of the scene's props ({', '.join(props)})")
+        problems += [f"{where} {m}" for m in mine]
+        beats.append((s["n"], beat, focus))
+    # A wrong beat is followed by a right beat with the same focus before the next focus or the recap.
+    order = [s["n"] for s in plan["scenes"]]
+    recap = next((s["n"] for s in plan["scenes"] if "recap" in s["name"].lower()), None)
+    for i, (n, beat, focus) in enumerate(beats):
+        if beat != "wrong":
+            continue
+        later = [b for b in beats[i + 1:] if recap is None or order.index(b[0]) < order.index(recap)]
+        done = next((b for b in later if b[2] != focus or b[1] == "right"), None)
+        if not done or done[2] != focus:
+            problems.append(f"scene {n} is a wrong beat on {focus!r} with no right beat on {focus!r} after it before the next focus or the recap; add a right beat with the same focus")
+    return problems
+
+
+def check_params(plan: dict, composition: Path | None = None) -> list[tuple[str, bool, str]]:
+    """P-params: a scene3d scene has a known Params.kind or a Params.model, and every number in Params is spoken; a scenario
+    scene has a known set, props in states they define, a focus among them, a beat and one or two people (scenario_problems)."""
     scenes = [s for s in plan["scenes"] if s["visual"] == "scene3d"]
-    if not scenes:
+    if not scenes and not any(s["visual"] == "scenario" for s in plan["scenes"]):
         return []
     spoken = numbers(plan["script"] + " " + " ".join(s["narration"] for s in plan["scenes"]))
     bad = []
@@ -703,6 +774,7 @@ def check_params(plan: dict) -> list[tuple[str, bool, str]]:
         missing = [n for n in param_numbers(params) if n not in spoken]
         if missing:
             bad.append(f"scene {s['n']} Params numbers not in the narration: {', '.join(missing)}")
+    bad += scenario_problems(plan, composition)
     return [("P-params", not bad, "Params match the narration" if not bad else "; ".join(bad))]
 
 
@@ -741,6 +813,7 @@ def check_render(plan: dict, chapters: list[tuple[str, float]]) -> tuple[str, bo
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("plan", type=Path)
+    parser.add_argument("--composition", type=Path, help="the composition folder, where a scenario's own props live (default: composition/ next to the plan)")
     parser.add_argument("--chapters", type=Path, help="chapters.txt of the render")
     parser.add_argument("--video", type=Path, help="the rendered mp4, for the last chapter's length")
     args = parser.parse_args()
@@ -748,7 +821,7 @@ def main() -> int:
         raise SystemExit("give --chapters and --video together")
 
     plan = parse_plan(args.plan.read_text(encoding="utf-8"))
-    results = check_plan(plan)
+    results = check_plan(plan, args.composition or args.plan.parent / "composition")
     if args.chapters and not plan["errors"]:
         chapters = parse_chapters(args.chapters.read_text(encoding="utf-8"), video_duration(args.video))
         results.append(check_render(plan, chapters))

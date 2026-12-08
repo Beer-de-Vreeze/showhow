@@ -254,6 +254,16 @@ A `scene3d` scene with `"kind": "custom"` (`3d-scenes.md`, "Custom") is the one 
 
 A rejected still means a changed module or a different `Visual:`, never a build that goes on past it.
 
+## Per-video prop still
+
+A `scenario` scene may name a prop the library lacks (`explainer.md`, "Scenario"); a prop is a picture the user can't judge from the plan's words, so Stop 1 shows a still of it.
+
+1. Before Stop 1, draw the prop in `composition/props/<name>/` under the contract in `characters.md` ("Props and the office set") and run `prop.py check` on it until it prints `PASS`.
+2. Render its still, in the video's theme, on the set it will sit in, as for the custom 3D still: `work/scenario-preview/` from a copy of `<skill-dir>/scripts/fixtures/scenario-demo/`, staged with `stage.py`, then `npx hyperframes snapshot work/scenario-preview --at <seconds>`.
+3. Look at the still yourself and fix what reads as programmer art, then show it with the script and wait.
+
+A rejected still means a changed prop or a different `Visual:`, never a build that goes on past it.
+
 ## Audio planning
 
 - **Voice** leads. Everything else sits under it.
