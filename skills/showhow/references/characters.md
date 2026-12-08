@@ -95,6 +95,7 @@ showhowCast(tl, "#s5b")
 | `nod(t, { times })`, `shake(t, { times })`, `look(t, dir, { hold })` | Yes, no, and a glance `left`, `right`, `up` or `down` (head tilt and eyes) |
 | `blink(t, { times })`, `mouth(t, shape)`, `talk(t, { dur, rate })` | Faces: a blink; `smile`, `open`, `flat` or `frown`; the mouth flapping open and shut while its line plays |
 | `face(t, "left" \| "right")` | Mirrors the character to face a side |
+| `carry(t, { prop, to, arm, dur, ease })` | Carries a placed prop (`prop`, a selector) to a slot of the set (`to`, `"desk-left"`): the prop's hold anchor snaps to the hand (the tip of `arm`, default the arm on the prop's side) and the character walks across with the arm held, so the prop is on the hand at every time and its rest anchor lands on the slot at `t + dur`. Reach first with `point(t - 0.6, { at: prop, hold: Infinity })`; throws when the character or the prop would rest over a `data-keep-clear` element |
 | `wiggle(t, part, { deg, times, dur })` | Rocks an ear, a tail or hair around its pivot |
 | `idle(t, { dur, sway })` | Stays alive while it waits: a slow sway and a blink every few seconds |
 

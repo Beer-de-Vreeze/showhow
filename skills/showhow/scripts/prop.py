@@ -218,10 +218,11 @@ def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS) -> t
         pid, which = _attr(open_tag, "id"), _attr(open_tag, "data-set-layer")
         if not pid or which not in ("back", "front"):
             raise SystemExit(f'{where}: <svg data-set> needs an id and data-set-layer="back" or "front"')
-        vb, body, _ = the_set
+        vb, body, meta = the_set
+        slots = " ".join(f"{k}:{x:g},{y:g}" for k, (x, y) in meta["slots"].items())  # showhowCast carry reads these
         # the frame cuts a set by design (a plant half out of shot), so its layers may overflow the svg box
-        tag = _retag(open_tag, ("viewBox", "style", "data-layout-allow-overflow"),
-                     f' viewBox="0 0 {vb[2]:g} {vb[3]:g}" data-layout-allow-overflow=""' + _box(0, 0, vb[2], vb[3]))
+        tag = _retag(open_tag, ("viewBox", "style", "data-layout-allow-overflow", "data-slots"),
+                     f' viewBox="0 0 {vb[2]:g} {vb[3]:g}" data-layout-allow-overflow="" data-slots="{slots}"' + _box(0, 0, vb[2], vb[3]))
         return f"{tag}{prefix_ids(group(body, which), pid)}{close}"
 
     props: dict[str, tuple] = {}
@@ -246,7 +247,9 @@ def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS) -> t
         # only the starting state shows: every state group's opacity is set here, whatever the drawing had
         body = re.sub(rf'(<g id="{re.escape(pid)}-state-([\w-]+)")(\s+opacity="[^"]*")?',
                       lambda g: g.group(1) + ("" if g.group(2) == state else ' opacity="0"'), prefix_ids(body, pid))
-        add, drop = f' viewBox="0 0 {vb[2]:g} {vb[3]:g}" data-states="{" ".join(states)}"', ("viewBox", "data-states")
+        hx, hy = meta["anchors"].get("hold", meta["anchors"]["rest"])  # showhowCast carry reads "rest x y hold x y"
+        add = f' viewBox="0 0 {vb[2]:g} {vb[3]:g}" data-states="{" ".join(states)}" data-anchors="{" ".join(f"{n:g}" for n in (*meta["anchors"]["rest"], hx, hy))}"'
+        drop = ("viewBox", "data-states", "data-anchors")
         slot = _attr(open_tag, "data-slot")
         if slot:
             if the_set is None:

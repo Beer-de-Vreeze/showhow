@@ -82,6 +82,49 @@ calls = [];
 window.showhowCast(tl, "#b").enter(1).face(2, "left").exit(3, { style: "pop" }).enter(4, { style: "pop" });
 if (last("#b", "scaleX").to.scaleX !== -1) fail("a pop exit lost the facing");
 
+// carry. Coordinates are scenario-demo's real anchors: the sticky note's rest [60, 116] and hold [60, 30] (viewBox 120x128),
+// and the office set's slots desk-right [1370, 682.3] (where the note starts) and desk-left [860, 682.3] (the target).
+// The hand is the tip of #b-arm-r, a hand-width above the bottom of its box: (1060, 820 - 20) = (1060, 800) with the arm at 0.
+els["#note"] = node(rect(1310, 566.3, 120, 128), { "data-anchors": "60 116 60 30", viewBox: "0 0 120 128" });
+els["[data-slots]"] = node(rect(0, 0, 1920, 1080), { "data-slots": "desk:1120,968 desk-left:860,682.3 desk-centre:1100,682.3 desk-right:1370,682.3" });
+const ease = { none: (p) => p, "power2.inOut": (p) => (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)) };
+// What a seek to time T shows: per target and property, the last tween written that has started, at its eased progress.
+const at = (target, prop, T) => {
+  let v = null;
+  for (const c of calls) {
+    if (c.target !== target || !(prop in c.to) || c.t > T) continue;
+    const p = c.to.duration ? Math.min(1, (T - c.t) / c.to.duration) : 1;
+    v = c.from[prop] + (c.to[prop] - c.from[prop]) * ease[c.to.ease ?? "none"](p);
+  }
+  return v;
+};
+const anchor = (T, [ax, ay]) => [1310 + ax + (at("#note", "x", T) ?? 0), 566.3 + ay + (at("#note", "y", T) ?? 0)];
+const near = (got, want, what) => { if (Math.abs(got[0] - want[0]) > 0.01 || Math.abs(got[1] - want[1]) > 0.01) fail(`${what}: ${got} is not ${want}`); };
+calls = [];
+const k = window.showhowCast(tl, "#b");
+k.carry(2, { prop: "#note", to: "desk-left", arm: "arm-r", dur: 1 }).mouth(4, "open");
+near(anchor(1.9, [60, 116]), [1370, 682.3], "the note at 1.9s is not on its start anchor");
+near(anchor(3, [60, 116]), [860, 682.3], "the note at 3s is not on the target anchor");
+// attached to the hand for the whole carry: its hold anchor is on the hand at the start, and the offset to the body stays the same
+near(anchor(2, [60, 30]), [1060, 800], "the hold anchor is not on the hand at the start");
+const off = (T) => [at("#note", "x", T) - at("#b", "x", T), at("#note", "y", T) - at("#b", "y", T)];
+for (const T of [2, 2.25, 2.5, 2.75, 3]) near(off(T), off(2), `the note slips off the hand at ${T}s`);
+near(anchor(3, [60, 30]), [860, 682.3 - 86], "the hold anchor is not carried to the target");
+// every part remembers its pose: the next move starts from where the carry left the body
+k.move(4, { x: 0, y: 0 });
+if (last("#b", "x").from.x !== at("#b", "x", 3)) fail("a move after a carry does not start from the carry's end");
+// the same pose at 2.5s whether the timeline is sought forward or backward
+const poseAt = (T) => JSON.stringify(["#b", "#note"].flatMap((tg) => ["x", "y"].map((pr) => at(tg, pr, T))));
+const times = Array.from({ length: 17 }, (_, i) => i * 0.25), seen = {};
+for (const T of times) seen[T] = poseAt(T);
+for (const T of [...times].reverse()) if (poseAt(T) !== seen[T]) fail(`seeking backward changes the pose at ${T}s`);
+if (poseAt(2.5) !== seen[2.5]) fail("the pose at 2.5s differs after seeking backward");
+// a target under a data-keep-clear element throws, naming it; the character is clear of it, so it is the note that is caught
+calls = [];
+keepClear = [Object.assign(node(rect(930, 600, 100, 50)), { id: "label" })];
+try { window.showhowCast(tl, "#b").carry(2, { prop: "#note", to: "desk-left", arm: "arm-r" }); fail("a carry onto a data-keep-clear element did not throw"); } catch (e) { if (!/#label/.test(e.message)) throw e; }
+keepClear = [];
+
 for (const bad of [() => b.pose(1, { tail: 10 }), () => window.showhowCast(tl, "#ghost"), () => b.mouth(1, "yell"), () => b.enter(1, { from: "middle" }), () => b.enter(1, { from: "top", style: "walk" }), () => b.look(1, "sideways")]) {
   try { bad(); fail("a missing part, character, shape or side did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }
 }
