@@ -110,7 +110,9 @@ def main() -> None:
     # explainer: one visual per voiced scene, no counters, a recap at the end, 180s limit.
     def expl(secs: float = 18, **over) -> str:
         sc = [("Outcome", "card"), ("Name the parts", "photo"), ("Air in", "flow"), ("Thrust", "chart"), ("Recap", "card")]
-        return plan("explainer", "".join(scene(i, n, secs, narration=over.get(n, f"Line {i}."), visual=over.get("v" + n, v))
+        # The outcome scene carries its claim on screen (P-opening, spec #82).
+        return plan("explainer", "".join(scene(i, n, secs, narration=over.get(n, f"Line {i}."), visual=over.get("v" + n, v),
+                                               on_screen=over.get(n + "_on", "Jet engines" if n == "Outcome" else ""))
                                          for i, (n, v) in enumerate(sc, 1)) + over.get("tail", ""), preset="friendly")
     good_e = expl()
     assert all(verdicts(good_e).values()) and "P-steps" not in verdicts(good_e), check_plan(parse_plan(good_e))
@@ -210,7 +212,8 @@ def main() -> None:
 
     def scn(*params: str, last: str = "Recap") -> str:
         names = [("Outcome", "card", "")] + [(f"Point {i}", "scenario", p) for i, p in enumerate(params, 1)] + [(last, "card", "")]
-        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}.", visual=v, params=p) for i, (n, v, p) in enumerate(names, 1)), preset="friendly")
+        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}.", visual=v, params=p, on_screen="Clean desks" if i == 1 else "")
+                                         for i, (n, v, p) in enumerate(names, 1)), preset="friendly")
 
     def p_scn(text: str, comp: Path | None = None) -> tuple[bool, str]:
         return [r for r in check_plan(parse_plan(text), comp) if r[0] == "P-params"][0][1:]
@@ -259,6 +262,64 @@ def main() -> None:
         (comp / "props" / "stapler" / "prop.svg").write_text(stapler.replace("var(--ink)", "#ff0000"), encoding="utf-8")
         ok, msg = p_scn(scn(own, right), comp)
         assert not ok and "scene 2" in msg and "stapler" in msg and "#ff0000" in msg, msg
+
+    # Explainer script rules (spec #82): a drafted script opens on a short claim, never runs three instructions in a row,
+    # keeps the banned words out; any explainer with a behaviour topic shows somebody acting and is not mostly text.
+    def gate(text: str, name: str) -> tuple[bool, str]:
+        return next((ok, msg) for n, ok, msg in check_plan(parse_plan(text)) if n == name)
+
+    def source(text: str, how: str = "drafted") -> str:
+        return text.replace("## Storyboard", f"## Script source\n{how}\n\n## Storyboard")
+    ten = "Put two axolotls together and one may bite the other."  # 10 words (docs/research/explainer-story.md)
+    fourteen = "A clean desk and a locked screen keep private information from the wrong eyes."  # the clean desk opening
+    assert gate(source(expl(Outcome=ten, Outcome_on="Axolotls bite each other.")), "P-opening")[0]
+    ok, msg = gate(source(expl(Outcome=fourteen)), "P-opening")
+    assert not ok and "scene 1" in msg and "14 words" in msg and "12" in msg and fourteen in msg, msg
+    ok, msg = gate(source(expl(Outcome="This is how to keep an axolotl healthy.")), "P-opening")
+    assert not ok and "scene 1" in msg and "'This is how to'" in msg, msg
+    ok, msg = gate(source(expl(Outcome=ten, Outcome_on="")), "P-opening")
+    assert not ok and "scene 1" in msg and "On screen" in msg, msg
+    ok, msg = gate(source(expl(Outcome=ten, Outcome_on="Two axolotls in one tank may bite each other")), "P-opening")
+    assert not ok and "9 words" in msg and "8" in msg, msg
+    pasted = source(expl(Outcome=fourteen, Outcome_on=""), "pasted")
+    assert all(verdicts(pasted).values()) and "P-opening" not in verdicts(pasted), check_plan(parse_plan(pasted))
+
+    def points(a: str, b: str, c: str) -> str:
+        return source(expl(**{"Name the parts": a, "Air in": b, "Thrust": c}))
+    ok, msg = gate(points("Keep the water cool.", "Feed them twice a week.", "Clean the tank every week."), "P-imperatives")
+    assert not ok and "scenes 2, 3, 4" in msg and "Clean the tank every week." in msg, msg
+    assert gate(points("Keep the water cool.", "Feed them twice a week.", "Hungry axolotls bite, because legs look like food."), "P-imperatives")[0]
+    # A leading clause before the verb still makes an instruction; a sentence the gate can't classify is not one.
+    assert not gate(points("At the end of the day, clear your desk.", "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")[0]
+    assert gate(points("Papers left on your desk can be read.", "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")[0]
+    ok, msg = gate(source(expl(Thrust="It gives seamless thrust.")), "P-words")
+    assert not ok and "scene 4" in msg and "seamless" in msg, msg
+
+    FIVE = ["Keep the water cool.", "Feed them twice a week.", "Clean the tank every week.", "Lock the lid at night.", "Check the filter daily."]
+
+    def body(visuals: tuple, params: tuple = ("",) * 5, cast: str = "") -> str:
+        rows = ([("Outcome", "photo", ten, "")] + [(f"Point {i}", v, line, p) for i, (v, line, p) in enumerate(zip(visuals, FIVE, params), 1)]
+                + [("Recap", "card", "Cool water keeps two axolotls whole.", "")])
+        text = plan("explainer", "".join(scene(i, n, 10, narration=line, visual=v, params=p, on_screen="Axolotls bite" if i == 1 else "")
+                                         for i, (n, v, line, p) in enumerate(rows, 1)), preset="friendly")
+        return source(text).replace("## Storyboard", (f"## Cast\n{cast}\n\n" if cast else "") + "## Storyboard")
+    ok, msg = gate(body(("flow",) * 5), "P-actor")
+    assert not ok and "5 of 5" in msg and "scenario" in msg and "no-cast" in msg, msg
+    assert gate(body(("flow",) * 5, cast="no-cast"), "P-actor")[0]
+    acted = body(("scenario", "scenario", "flow", "flow", "flow"), (sp("wrong"), sp("right"), "", "", ""))
+    assert gate(acted, "P-actor")[0] and gate(acted, "P-params")[0], check_plan(parse_plan(acted))
+    ok, msg = gate(body(("card", "card", "card", "flow")), "P-text")
+    assert not ok and "scenes 2, 3, 4" in msg and "3 of 4" in msg, msg
+    assert gate(body(("card", "kinetic-type", "flow", "photo")), "P-text")[0]
+
+    # Warnings print and pass: an instruction with no reason near it, and a recap that does not answer the opening.
+    ok, msg = gate(source(expl(**{"Air in": "Keep the water cool."})), "P-reason")
+    assert ok and "warning" in msg and "scene 3" in msg, msg
+    assert "warning" not in gate(source(expl(**{"Air in": "Keep the water cool.", "Thrust": "Warm water stresses them, which means more bites."})), "P-reason")[1]
+    ok, msg = gate(source(expl(Outcome=ten, Recap="Cool water keeps them calm.")), "P-callback")
+    assert ok and "warning" in msg and "scene 5" in msg, msg
+    assert "warning" not in gate(source(expl(Outcome=ten, Recap="Same size, cool water: that is how two axolotls stay whole.")), "P-callback")[1]
+    assert all(verdicts(source(expl(Outcome=ten, Recap="Cool water keeps them calm."))).values())
 
     for broken in ("no mode here", "## Mode\nhowto\n\n## Storyboard\nnothing\n"):
         try:

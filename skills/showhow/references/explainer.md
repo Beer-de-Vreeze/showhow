@@ -20,7 +20,7 @@ There are two inputs.
 - **A pasted script** is narrated word for word.
   The only change allowed is respelling a word in the TTS input; captions, plan and companion keep the user's text.
   There is no approval stop for it: write `## Script source` as `pasted` and go on to the plan.
-- **A topic** gets a drafted script under the script rules in `references/step-2-plan.md`, every fact tied to a source in `work/sources.md`.
+- **A topic** gets a drafted script under the script rules in `references/step-2-plan.md` and "Script rules" below, every fact tied to a source in `work/sources.md`.
   Write `## Script source` as `drafted`, show the script, and **stop 1**: wait for the user's approval before building anything.
 
 For the Step 1 gate, answer the explainer rubric in `step-1-inspect.md` in `work/inspect.md`.
@@ -28,16 +28,69 @@ For the Step 1 gate, answer the explainer rubric in `step-1-inspect.md` in `work
 A fact you can't source is written `[NEED: <what is missing>]` in the script, never guessed.
 `plan_gates.py` fails P-need while any `[NEED` is left, so the video can't render with a hole in it; ask the user to fill each one.
 
+## Script rules
+
+A drafted script follows these rules without being asked.
+A pasted script is narrated as written: the wording rules and their gates skip it, and only P-actor and P-text apply.
+Check each rule yourself before running the gate; `scripts/plan_gates.py` owns every limit, and its failures name the scene, the sentence and what to do instead.
+
+- **Opening.** The outcome scene's first voiced sentence is a concrete claim or question about the viewer's world that names the topic, short enough for P-opening.
+  The next sentence promises the answer.
+  The outcome scene's `On screen:` repeats the claim in a few words, so the first seconds work muted.
+  Never open on a topic label ("This is how to ..."); P-opening fails the openers in `OPENERS`.
+  This is still "outcome first": the outcome is the question the video answers plus the promise of the answer.
+- **Reasons.** A point is the rule, then one sentence of why that names who or what is affected ("a bigger axolotl bites the smaller one's gills", not "this can cause injury").
+  In a scenario topic the why is the `wrong` beat.
+  Never stack instructions: P-imperatives fails a run of them, and P-reason warns when an instruction has no reason in its scene or the next.
+- **Strongest fact first.** The most surprising sourced fact goes in the opening or the first point, and a later rule or the recap depends on it.
+  Delete each interesting fact in your head: if nothing later needs it, cut it or move it to the written companion.
+  No gate checks this; at the script approval stop, say which fact leads and what depends on it.
+- **Three or four points**, each with one concrete anchor: a number with a unit, a named object or a worked example.
+- **Recap.** One or two sentences that answer the opening in the opening's own nouns, with no "In summary"; P-callback warns when the recap shares no noun with the opening.
+- **No hype words.** P-words runs on every drafted explainer.
+- A fact in the opening is sourced like any other, or written `[NEED: ...]`.
+
+Two structure rules hold for every explainer, pasted too:
+
+- **Somebody acts.** A behaviour topic has `scenario` scenes; P-actor counts how many body sentences are instructions to decide it is one, and passes when the plan's `## Cast` is `no-cast`.
+- **Not mostly text.** P-text fails when too many voiced body scenes (all but the outcome and the recap) are `card` or `kinetic-type`.
+
+Promo's hook rule (`references/promo.md`) is a different rule: a promo hooks on the buyer's pain, an explainer on the topic's surprise.
+
+**Worked example.** Before, a topic label and a list of rules:
+
+> This is how to keep an axolotl healthy at home.
+
+After, the opening and the first point (the facts are not yet sourced, so P-need holds the render):
+
+```
+### Scene 1 - Outcome
+Narration: Put two axolotls together and one may bite the other. [NEED: source] Three habits keep yours healthy, and each has a reason.
+On screen: Axolotls bite each other.
+
+### Scene 3 - Same size, wrong
+Visual: scenario (a wrong beat)
+Narration: A bigger axolotl can bite the legs or gills of a smaller one. [NEED: source]
+
+### Scene 4 - Same size, right
+Visual: scenario (a right beat)
+Narration: Only keep axolotls of the same size in one tank. [NEED: source] If one grows faster, move it out before it bites. [NEED: source]
+```
+
+The bite is the strongest fact: it opens the video and is the reason for the first point.
+The reason comes first as the wrong beat and names who is hurt; the rule follows with its anchor ("same size").
+The recap answers the opening in its nouns: "Same size, cool water, regular food: that is how two axolotls stay whole." [NEED: sources for water and food]
+
 ## Shape
 
 Outcome -> Name the parts -> one scene per voiced sentence, grouped into sections -> Recap.
 
 | Scene | Purpose | Typical duration |
 |---|---|---|
-| Outcome | Title and one line: what you'll understand. Reads with the sound off. | 3-5s |
+| Outcome | The opening claim or question about the viewer's world, then the promise of the answer ("Script rules"); `On screen:` repeats the claim. Reads with the sound off. | 3-5s |
 | Name the parts | One short scene: the 2-4 parts the explanation uses, each labelled on one picture with what it does in a few words (pre-training: Mayer, Mathias & Wetzell 2002). | 5-8s |
 | Sentence scenes | One voiced sentence, one visual, as long as the narration plus 0.5-1.0s of hold. No step minimum. | 3-10s each |
-| Recap | The main idea again in one picture and one or two sentences. | 4-8s |
+| Recap | The answer to the opening, in its own nouns, in one picture and one or two sentences. | 4-8s |
 
 - No step counter anywhere ("2 of 5" turns an explainer into a checklist).
 - Each scene's picture starts entering on the scene's first frame; later parts wait for their words.
@@ -81,7 +134,7 @@ Every fact shown in a visual is also spoken in that scene (P-described).
 Use `scenario` for the point scenes of an explainer whose topic is a behaviour or a policy (what people should or should not do).
 The outcome and recap keep their existing visuals.
 A mechanism (how something works) still gets a schematic, and the 3D rule is unchanged.
-`--no-cast` turns the default off; the video then uses the other visual types.
+`--no-cast` turns the default off: write `no-cast` under `## Cast` in the plan, and the video uses the other visual types.
 Scenario is explainer-only.
 
 One set per video, reused by every scenario scene; the camera moves to the prop in question, the set does not change.
@@ -129,7 +182,8 @@ Other modes keep "render without waiting".
 On top of `references/step-2-plan.md`:
 
 - `## Mode` is `explainer`.
-- `## Script source` is `pasted` or `drafted`.
+- `## Script source` is `pasted` or `drafted`; anything but `pasted` gets the script rules.
+- `## Cast` is `no-cast` when the user gave `--no-cast`; omit it otherwise. P-actor reads it.
 - `## Narration script` has one `### <section>` heading per section; P-render counts them against `chapters.txt`.
 - `## Formats` lists the formats to render; the default is all three (`landscape, vertical, square`); one name renders only that format.
 - Each storyboard scene has `Visual:` and, when the type takes numbers or names, `Params:`; `Counter:` is `none`.
@@ -149,6 +203,14 @@ On top of `references/step-2-plan.md`:
   A `wrong` beat is followed by a `right` beat with the same `focus` before the next focus or the recap.
   Every failure names the scene and what is allowed instead.
 - **P-described:** as in every mode, scenario scenes included.
+- **P-opening** (drafted): the outcome scene's first sentence is within the limit and opens on no topic label, and the scene has `On screen:` text within its limit.
+- **P-imperatives** (drafted): no run of instruction sentences in the narration, in scene order; the detector's verb list is `VERBS`, and a sentence it can't classify is no instruction.
+- **P-reason** (drafted, warning): a scene of instructions with no reason marker in it or the next scene, unless the next scene is a `wrong` beat.
+- **P-callback** (drafted, warning): the recap shares no noun with the opening.
+- **P-words:** every drafted explainer, whatever its style.
+- **P-actor:** a behaviour topic has a `scenario` scene, or `## Cast` is `no-cast`.
+- **P-text:** the voiced body scenes are not mostly `card` or `kinetic-type`.
+- A warning prints and passes, as P-time's does.
 - **P-render** (with `--chapters` and `--video`): one chapter per `### ` section heading in `## Narration script`, or 2-4 chapters when the script has no headings.
 - There is no P-steps or P-action: explainers have no counters.
 

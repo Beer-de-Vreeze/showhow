@@ -25,7 +25,7 @@ Options (flags or plain language):
 | `--theme <frame preset>` (`assets/frame-presets/` here, then `../hyperframes/assets/frame-presets/`) | follows the source: `codebase` the product's own theme, `general` the preset that fits the topic; an explainer `showhow` |
 | `--brand <name>` (a local brand kit in `~/.showhow/brands/<name>/`; `references/brand-kits.md`) | none |
 | `--cast <name>[,<name>]` (2D characters from local cast kits in `~/.showhow/cast/<name>/`; `references/characters.md`); a house-style `cast:` default is allowed | none; an explainer with `scenario` scenes gets two starter people (cast lookup below) |
-| `--no-cast` | off; an explainer whose topic is a behaviour or a policy uses `scenario` for its point scenes (`references/explainer.md`, "Scenario"); `--no-cast` turns that off and the video uses the other visual types |
+| `--no-cast` | off; an explainer whose topic is a behaviour or a policy uses `scenario` for its point scenes (`references/explainer.md`, "Scenario"); `--no-cast` turns that off and the video uses the other visual types; written to the plan as `no-cast` under `## Cast`, which P-actor reads |
 | `--voice <Kokoro id>` (`npx hyperframes tts --list`) | `af_heart` |
 | `--title <text>` | inferred |
 | `--duration <seconds>` | none: the narration sets the length; a typed value is the target the script is written to, within the limits below |
@@ -46,7 +46,7 @@ The first line that applies wins.
 **Cast lookup order.**
 Applies to `scenario` scenes (`references/explainer.md`); the first line that applies wins.
 
-1. `--no-cast`: no people, and no `scenario` scenes.
+1. `--no-cast`: no people, and no `scenario` scenes; the plan's `## Cast` is `no-cast`.
 2. Typed `--cast <name>[,<name>]`: those kits, the doer first.
 3. House-style default: `cast: <name>[,<name>]` under `## Defaults` in `~/.showhow/verdicts.md`.
 4. The starter pair: `person` (the doer) and `librarian` (the passer-by), both `geo` style with different silhouettes (`references/characters.md`, "Starter cast").
@@ -117,7 +117,7 @@ Write `showhow-plan.md` using the template in `references/step-2-plan.md`, headi
 **Script first; the voice sets the pace.**
 Second person, present tense, 8-16 words per sentence, one sentence per action plus at most one of why.
 Name controls by their exact label.
-No "in this video" or "just", and none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`, the one list); the gate enforces them for hype and promo, the rule holds everywhere.
+No "in this video" or "just", and none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`, the one list); the gate enforces them for hype, promo and drafted explainers, the rule holds everywhere.
 Plan about 2.5 words per second.
 
 **Say the result:** every result that matters is spoken ("the file now appears under **Knowledge**"), not only shown.
@@ -133,6 +133,7 @@ Target 30-90s, hard limit 120s.
 Every promise on a change card is pictured in its demo, and each change opens on a different screen or crop; a "Fixed" or redesigned screen may morph from the previous release's real screen into the new one (before/after, `references/tones.md`).
 
 **Shape (explainer):** Outcome -> Name the parts -> one scene per voiced sentence, each with one `Visual:`, grouped in sections -> Recap (`references/explainer.md`).
+A drafted script opens on a short claim or question about the viewer's world, never a topic label, then promises the answer; every rule carries its reason, the strongest fact comes first, and the recap answers the opening in its own words (`references/explainer.md`, "Script rules").
 No step counter; chapters per section.
 Target 60-120s, hard limit 180s.
 
@@ -145,7 +146,7 @@ Length: the P-time gate holds the target and the limit.
 ## Teaching laws
 
 - **One job per video.** One task, or one release.
-- **Outcome first.** Within 5 seconds the viewer knows what they'll be able to do, or what's new.
+- **Outcome first.** Within 5 seconds the viewer knows what they'll be able to do, or what's new; in an explainer, the question the video answers and the promise of the answer.
 - **Show the real product** (the source rule for `--source codebase`; `--source general` follows `references/general.md`). Render the project's own components with fictional data, or screenshot the running app (dev server, fictional data, never production), or rebuild the screen from its styles and exact copy - in that order of preference.
   No abstract filler where a real screen exists.
   Reuse the product's own icons and logos (often inline SVG in shared components), never letter badges.
