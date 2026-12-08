@@ -202,6 +202,54 @@ def main() -> None:
     ok, msg = said("Region 99.", '{"kind": "globe", "country": "-99"}')
     assert not ok and "is not an ISO" in msg, msg
 
+    # scenario (spec #74, ticket #78): the Params checks sit in P-params; the library is whatever prop.py loads, plus the
+    # composition's own props/<name>/ folder. Only desk, monitor (unlocked, locked) and sticky-note ship for these tests.
+    def sp(beat="wrong", focus="sticky-note", set_="office", who='["Ana", "Ben"]', props='{"desk": "default", "monitor": "unlocked", "sticky-note": "default"}') -> str:
+        return f'{{"set": "{set_}", "beat": "{beat}", "who": {who}, "props": {props}, "focus": "{focus}"}}'
+
+    def scn(*params: str, last: str = "Recap") -> str:
+        names = [("Outcome", "card", "")] + [(f"Point {i}", "scenario", p) for i, p in enumerate(params, 1)] + [(last, "card", "")]
+        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}.", visual=v, params=p) for i, (n, v, p) in enumerate(names, 1)), preset="friendly")
+
+    def p_scn(text: str, comp: Path | None = None) -> tuple[bool, str]:
+        return [r for r in check_plan(parse_plan(text), comp) if r[0] == "P-params"][0][1:]
+
+    def bad_scn(params: str, *needles: str, comp: Path | None = None) -> None:
+        ok, msg = p_scn(scn(params, sp("right")), comp)
+        assert not ok and "scene 2" in msg and all(n in msg for n in needles), (needles, msg)
+
+    assert "scenario" in VISUALS
+    pair = (sp("wrong"), sp("right"))
+    assert all(verdicts(scn(*pair)).values()), check_plan(parse_plan(scn(*pair)))
+    bad_scn(sp(set_="warehouse"), "warehouse", "office")
+    bad_scn(sp(props='{"stapler": "default"}', focus="stapler"), "stapler", "desk", "monitor", "sticky-note")
+    bad_scn(sp(props='{"monitor": "asleep"}', focus="monitor"), "asleep", "unlocked", "locked")
+    bad_scn(sp(focus="phone"), "phone", "focus")
+    bad_scn(sp(beat="maybe"), "maybe", "wrong", "right")
+    bad_scn(sp(who='["Ana", "Ben", "Cy"]'), "who", "two")
+    bad_scn("{}", "set")  # a scenario with no Params names what is missing
+    ok, msg = p_scn(scn(sp("wrong"), last="Recap"))  # a wrong beat straight into the recap
+    assert not ok and "scene 2" in msg and "right" in msg, msg
+    ok, msg = p_scn(scn(sp("wrong", "sticky-note"), sp("right", "monitor")))
+    assert not ok and "scene 2" in msg and "sticky-note" in msg, msg
+    assert p_scn(scn(sp("wrong", "sticky-note"), sp("right", "sticky-note"), sp("wrong", "monitor"), sp("right", "monitor")))[0]
+
+    # A prop the library lacks is written for this video: composition/props/<name>/, and it must pass the prop check.
+    import tempfile
+    from prop import write
+    stapler = '<svg viewBox="0 0 100 60"><g id="state-default"><rect x="0" y="20" width="100" height="30" style="fill:var(--ink)"/></g><g id="shadow"><ellipse cx="50" cy="55" rx="45" ry="4" style="fill:var(--muted)"/></g></svg>'
+    meta = {"states": ["default"], "anchors": {"rest": [50, 55]}, "source": "test", "licence": "CC0 1.0"}
+    with tempfile.TemporaryDirectory() as t:
+        comp = Path(t)
+        own = sp(props='{"desk": "default", "stapler": "default"}', focus="stapler")
+        right = own.replace('"wrong"', '"right"')
+        assert not p_scn(scn(own, right), comp)[0]  # nothing in the composition yet
+        write(comp / "props", "stapler", stapler, meta)
+        assert p_scn(scn(own, right), comp)[0]
+        (comp / "props" / "stapler" / "prop.svg").write_text(stapler.replace("var(--ink)", "#ff0000"), encoding="utf-8")
+        ok, msg = p_scn(scn(own, right), comp)
+        assert not ok and "scene 2" in msg and "stapler" in msg and "#ff0000" in msg, msg
+
     for broken in ("no mode here", "## Mode\nhowto\n\n## Storyboard\nnothing\n"):
         try:
             parse_plan(broken)

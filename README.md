@@ -185,6 +185,7 @@ A narrated video about an idea, where every spoken sentence gets one picture dra
 - **Visual types**, one per sentence:
   - `flow`, `chart` (bars from zero, axes first), `map`, `photo` (licensed) and `card` (one number, name or quote).
   - 2D motion: `stroke-reveal`, `kinetic-type`, `data-anim`, `morph`, `flat-scene`, and `parallax` for the intro.
+  - `scenario`, for a behaviour or a policy: a cast person at a filled office set shows the wrong way and what goes wrong, then the right way; a prop the library lacks is drawn for the video and shown as a still at the script stop. `--no-cast` turns it off.
   - `scene3d`, one 3D stage per video: `machine` (gears, shafts and springs built from the script's numbers, with a cutaway, exploded view, slow motion and airflow), `globe` (a country, great-circle routes, a zoom that cuts to a flat map), `hero-number` or a `custom` scene written for this video on the same stage (checked for determinism and shown as a still at the plan stop); your own glTF model can stand in.
   - Every number in a 3D scene is also spoken, so the model never contradicts the voice.
 - **Three formats in one run**: landscape, vertical and square, each laid out for its own frame.
@@ -273,7 +274,8 @@ Every video also follows the teaching rules: outcome first, point before acting,
 | `--lang` | One or more language codes, such as `en,nl` | `en` |
 | `--theme` | A frame preset, `showhow` first | The product's theme (`codebase`), a preset that fits the topic (`general`), `showhow` for explainers |
 | `--brand` | A local brand kit name | None |
-| `--cast` | One or two local cast kit names, such as `bear,owl` | None |
+| `--cast` | One or two local cast kit names, such as `bear,owl` | None; a `scenario` explainer gets two starter people |
+| `--no-cast` | Flag | Off; a behaviour or policy explainer uses `scenario`, and this turns that off |
 | `--audience` | Freeform, such as "new users" | Inferred |
 | `--title` | Text | Inferred |
 | `--duration` | Seconds | Set by the narration |

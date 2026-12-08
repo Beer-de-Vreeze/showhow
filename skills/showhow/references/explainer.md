@@ -68,12 +68,45 @@ Parallax or other decorative motion is for the intro only; it never competes wit
 | `flat-scene` | An abstract process as a concrete picture | Flat or isometric SVG from primitives, timeline stagger, MotionPath for travellers (`motion-2d.md`) |
 | `parallax` | The intro scene only | Layers pushed at depth-scaled speeds (`motion-2d.md`); the gate rejects it anywhere but scene 1 |
 | `scene3d` | Something whose shape is the point: a working machine, a globe, a hero number | One 3D stage per video, reused across scenes; `Params:` names the `kind` and its numbers, or a `model` (`references/3d-scenes.md`) |
+| `scenario` | A behaviour or a policy: what a person does, and what happens | A cast person at a filled set shows the wrong way and its consequence, then the right way; `Params:` as in "Scenario" below |
 
 The 2D motion rows have a recipe each in `references/motion-2d.md`.
 Later releases add rows here; `VISUALS` in `scripts/plan_gates.py` is the list the gate checks against, so a new type is one row here and one entry there.
 `scripts/test_plan_gates.py` fails when this table's types and `VISUALS` differ.
 A scene with no voice (a title, a hold) needs no `Visual:`.
 Every fact shown in a visual is also spoken in that scene (P-described).
+
+## Scenario
+
+Use `scenario` for the point scenes of an explainer whose topic is a behaviour or a policy (what people should or should not do).
+The outcome and recap keep their existing visuals.
+A mechanism (how something works) still gets a schematic, and the 3D rule is unchanged.
+`--no-cast` turns the default off; the video then uses the other visual types.
+Scenario is explainer-only.
+
+One set per video, reused by every scenario scene; the camera moves to the prop in question, the set does not change.
+The people come from the cast lookup in `SKILL.md`.
+A `wrong` beat shows the behaviour and its consequence; a `right` beat starts from the reset set and shows the correct behaviour.
+How to compose a beat (labels, per-format layout) is not written yet; it will live in `references/scenario.md`.
+
+`Params:` is a JSON object:
+
+| Key | Value |
+|---|---|
+| `set` | The set name; `office` is the only shipped set (`assets/sets/`) |
+| `beat` | `wrong` or `right` |
+| `who` | One or two cast names, the doer first |
+| `props` | Each prop in the scene and its state in this scene: `{"desk": "default", "monitor": "locked"}` |
+| `focus` | The prop this scene is about; one of `props` |
+
+```
+Visual: scenario
+Params: {"set": "office", "beat": "wrong", "who": ["person", "librarian"], "props": {"desk": "default", "monitor": "unlocked", "sticky-note": "default"}, "focus": "sticky-note"}
+```
+
+A prop the library lacks is written for this video, in `composition/props/<name>/` (`prop.svg` and `prop.json`, the contract in `references/characters.md`, "Props and the office set").
+The gate accepts it only when `prop.py check` passes on it, and a prop of that name in the set's library is used instead.
+Show its still at the script approval stop (`references/step-2-plan.md`, "Per-video prop still").
 
 ## Stop 2: preview stills
 
@@ -112,7 +145,10 @@ On top of `references/step-2-plan.md`:
 - **P-end:** the last scene before the outro is a recap.
 - **P-params:** a `scene3d` scene has a known `Params.kind` or a `Params.model`, and every number in its `Params:` (strings like `"40%"` included) is spoken in the narration.
   A globe needs a country code from the bundled map or a route of `{"name", "lat", "lon"}` places (`references/3d-scenes.md`).
-- **P-described:** as in every mode.
+- **P-params, scenario:** a `scenario` scene has a known `set`, props that exist (in the set's library, or in `composition/props/` and passing the prop check) in a state they define, a `focus` among its `props`, a `beat` of `wrong` or `right`, and one or two names in `who`.
+  A `wrong` beat is followed by a `right` beat with the same `focus` before the next focus or the recap.
+  Every failure names the scene and what is allowed instead.
+- **P-described:** as in every mode, scenario scenes included.
 - **P-render** (with `--chapters` and `--video`): one chapter per `### ` section heading in `## Narration script`, or 2-4 chapters when the script has no headings.
 - There is no P-steps or P-action: explainers have no counters.
 
