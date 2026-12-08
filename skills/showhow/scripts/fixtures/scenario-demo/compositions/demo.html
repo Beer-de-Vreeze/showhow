@@ -1,0 +1,24 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--paper); font-family: var(--font-body); overflow: hidden; }
+    /* the set's box, in set pixels: the set layers and every slotted prop are placed inside it by prop.py inject */
+    #sd-set { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  </style>
+  <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
+    <div id="sd-set">
+      <!-- prop.py inject fills these: the set's back and front layers, and each prop in its slot and starting state -->
+      <svg id="sd-back" data-set="office" data-set-layer="back"></svg>
+      <svg id="sd-desk" data-prop="desk" data-slot="desk"></svg>
+      <svg id="sd-mon" data-prop="monitor" data-state="unlocked" data-slot="desk-centre"></svg>
+      <svg id="sd-note" data-prop="sticky-note" data-slot="desk-right"></svg>
+      <svg id="sd-front" data-set="office" data-set-layer="front"></svg>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const kit = showhowKit(tl, { root: "#root" });
+    kit.state(6, "#sd-mon", "locked"); // the screen locks at 6s
+    window.__timelines["demo"] = tl;
+  </script>
+</template>

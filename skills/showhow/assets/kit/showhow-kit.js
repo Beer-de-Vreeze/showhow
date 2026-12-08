@@ -29,6 +29,8 @@
 //   kit.slam(2.8, "#hero");                          // hero number lands at 2.8s on a near-black scrim, ring and shake
 //   kit.karaoke(0, "#captions", [{ start: 0.3, end: 3.2, text: "You find it\nin your own files" }]);
 //                                                    // promo and update captions: grey words turn ink as they are spoken
+// Props placed by scripts/prop.py:
+//   kit.state(6, "#s4m", "locked");                  // the monitor cross-fades from the state it shows to locked at 6s
 //   kit.ease.expo, kit.ease.inOut, kit.ease.in, kit.bez(x1, y1, x2, y2)  // entrance, camera and exit eases, any cubic-bezier
 //   kit.spring(14, 260, 1)                           // a damped spring (damping, stiffness, tween seconds) as an ease
 //   kit.grey(ink, plate)                             // the lightest ink-on-plate grey with 4.5:1, for unspoken words
@@ -343,6 +345,19 @@
       tl.fromTo(layer, { y: 0 }, { y: (16 * fw) / 1920, duration: 5 / 30, ease: (p) => steps[Math.floor(p * 5)] ?? 0, immediateRender: false }, t);
     }
 
+    // Props (scripts/prop.py): switch a placed prop to one of its states at t, a short cross-fade from the state it shows
+    // then (its data-state, or the last kit.state on it; call these in time order).
+    const shown = new Map();
+    function state(t, sel, name, { dur = 0.2 } = {}) {
+      const e = el(sel), all = (e.getAttribute("data-states") || "").split(" ").filter(Boolean);
+      if (!all.includes(name)) throw new Error(`showhowKit: state ${sel}: "${name}" is not one of its states (${all.join(", ") || "none; run prop.py inject"})`);
+      const from = shown.get(e) ?? e.getAttribute("data-state") ?? all[0];
+      shown.set(e, name);
+      for (const s of all) {
+        tl.fromTo(el(`#${e.id}-state-${s}`), { opacity: s === from ? 1 : 0 }, { opacity: s === name ? 1 : 0, duration: dur, ease: "none", immediateRender: false }, t);
+      }
+    }
+
     // A damped spring (mass 1) as a closed-form ease over a tween of T seconds; never back or elastic, which change the curve.
     // Underdamped only (damping under 2 * sqrt(stiffness)): that is the form with a visible overshoot.
     function spring(damping, stiffness, T) {
@@ -434,6 +449,6 @@
       return (x + 0.05) / (y + 0.05);
     }
 
-    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, karaoke, grey, spring, bez, ease };
+    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, karaoke, state, grey, spring, bez, ease };
   };
 })();

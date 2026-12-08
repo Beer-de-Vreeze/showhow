@@ -1,0 +1,14 @@
+{
+  "name": "desk",
+  "states": [
+    "default"
+  ],
+  "anchors": {
+    "rest": [
+      430.0,
+      310
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

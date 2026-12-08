@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 128">
+<g id="shadow"><ellipse cx="60" cy="116" rx="46" ry="6" style="fill:var(--ink);stroke:none" opacity="0.06"/><ellipse cx="60" cy="116" rx="36.8" ry="4.8" style="fill:var(--ink);stroke:none" opacity="0.07"/><ellipse cx="60" cy="116" rx="26.7" ry="3.5" style="fill:var(--ink);stroke:none" opacity="0.09"/></g>
+<g id="state-default">
+<g transform="rotate(-7 60 104)">
+<path d="M18.0 20 H102.0 V86 L84.0 104 H18.0 z" style="fill:color-mix(in srgb, var(--accent) 34%, var(--paper));stroke:var(--ink);stroke-width:4.0;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="21" y="23" width="78" height="16" style="fill:color-mix(in srgb, var(--accent) 60%, var(--paper));stroke:none" opacity="0.55"/>
+<path d="M102.0 86 L84.0 104 V86 z" style="fill:color-mix(in srgb, var(--accent) 16%, var(--paper));stroke:var(--ink);stroke-width:3.0;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="30" y="50" width="43.2" height="6" rx="3" style="fill:color-mix(in srgb, var(--ink) 80%, var(--accent));stroke:none"/>
+<rect x="30" y="64" width="33" height="6" rx="3" style="fill:color-mix(in srgb, var(--ink) 80%, var(--accent));stroke:none"/>
+<rect x="30" y="78" width="38.4" height="6" rx="3" style="fill:color-mix(in srgb, var(--ink) 80%, var(--accent));stroke:none"/>
+</g></g>
+</svg>
