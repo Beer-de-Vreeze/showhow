@@ -20,7 +20,7 @@ Research behind the rules: `docs/research/characters.md`.
 A kit is a local folder like a brand kit: `~/.showhow/cast/<name>/` (Windows: `%USERPROFILE%\.showhow\cast\<name>\`), never committed to a project.
 It holds nothing but these:
 
-- `character.svg`: one `<svg>` with a `viewBox`, flat drawing only (no scripts, event handlers or outside links).
+- `character.svg`: one `<svg>` with a `viewBox`, flat drawing only: no scripts, event handlers, `<foreignObject>` or outside links (an `href` or `url()` to anything but `#id`, any `src`, a CSS `@import`).
   Each part that moves is a `<g id="<part>">`; `head` is required.
   Usual parts: `head`, `arm-l`, `arm-r`, `leg-l`, `leg-r`, and extras the figure has (`ear-l`, `tail`, `scarf-tail`, a strand of hair).
   For faces: `eyes` (inside `head`; `blink` and `look` move it) and the mouth shapes `mouth-smile`, `mouth-open`, `mouth-flat` and `mouth-frown`, the smile shown and the others with `opacity="0"`; `person.py`'s `mouths()` draws all four from a smile path.
@@ -112,9 +112,9 @@ A prop is a thing a character acts with (a monitor, a sticky note), with named s
 `scripts/prop.py` owns the format; nothing else reads a prop's JSON.
 
 - A prop folder holds `prop.svg` and `prop.json`.
-  `prop.svg` is one `<svg viewBox="0 0 <w> <h>">`, front view, in set pixels, with a `<g id="state-<state>">` per state (the first shown, the others `opacity="0"`) and a `<g id="shadow">`, its soft contact shadow.
+  `prop.svg` is one `<svg viewBox="0 0 <w> <h>">`, front view, in set pixels, with a `<g id="state-<state>">` per state (the first shown, the others `opacity="0"`) and a `<g id="shadow">` holding its soft contact shadow, at least one filled shape.
   `prop.json` holds `name` (the folder name), `states` (the first is the default), `anchors` (`rest`, the point that sits on a surface, required; `hold`, where a hand holds it), `source` and `licence`.
-- The contract: filled shapes only (a shape with a stroke and no fill fails), colours only from `var(--paper)`, `var(--ink)`, `var(--accent)`, `var(--muted)` and `color-mix()` tints of them (never a hex), and the cast kit rule: no scripts, event handlers or outside links.
+- The contract: filled shapes only (every shape and every `<text>` has its own fill, an inherited one from a group fails by design, and a shape with a stroke and no fill fails), colours only from `var(--paper)`, `var(--ink)`, `var(--accent)`, `var(--muted)` and `color-mix()` tints of them (never a hex or an empty value), and the cast kit rule: no scripts, event handlers, `<foreignObject>` or outside links.
 - Check one: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py check <prop-dir>` prints `PASS`, or one `FAIL` line per problem.
 
 The library ships 12 props in `assets/props/`, each with its states (a prop with one state has `default`), and the slot the `office` set gives it:
@@ -136,6 +136,7 @@ The library ships 12 props in `assets/props/`, each with its states (a prop with
 
 The `office` set in `assets/sets/office/` has a back layer (wall, door space, window, clock, pinboard, the low cabinet, floor, rug) and a front layer (a plant).
 `desk-left`, `desk-centre` and `desk-right` sit at the back of the desk top, the three `desk-front` slots on its front edge, in front of them.
+`monitor-corner` is where a note sticks on the lower right corner of the monitor's bezel, with the monitor on `desk-centre`.
 Every prop in the library has a `rest` anchor, and every one but the desk, the monitor, the whiteboard and the door a `hold` anchor.
 `assets/props/make_props.py` draws them all; edit it and re-run it rather than editing a prop SVG by hand (`test_prop.py` fails when the committed files differ from a fresh build).
 
@@ -151,6 +152,9 @@ Place them like characters, inside one positioned container in set pixels (1920x
 ```
 
 After `stage.py`, run `prop.py inject composition`: it fills each set layer, and each prop in its starting state with its rest anchor on its slot (it owns those elements' `style`).
-Switch a state at a time with the kit, `kit.state(6, "#s4m", "locked")`, a short cross-fade written as `fromTo` tweens with `immediateRender: false`.
+Write each placeholder with its closing tag, `<svg ...></svg>`; inject stops on a self-closing one, naming it.
+Switch a state at a time with the kit, `kit.state(6, "#s4m", "locked")`, a short cross-fade written as `fromTo` tweens with `immediateRender: false`, from the state the prop shows then whatever order the calls are written in.
+It throws, naming the element, when the prop would show under a `data-keep-clear` element visible then; it measures with the cast's geometry, so load `assets/kit/showhow-cast.js` in the scene too.
+`carry` finds the set beside the carried prop, in the same container (a wrapper inside it is fine), and throws when there is none.
 A prop written for one video lives in `composition/props/<name>/`, follows the same contract and must pass `prop.py check`; the plan gate and `prop.py inject` look there, and a library prop of the same name wins (`explainer.md`, "Scenario").
 `scripts/fixtures/scenario-demo/` shows the set with every prop, each switching through its states, then a wrong and a right beat in every format (`scenario.md`); render it after changing a prop, the set or the injector.

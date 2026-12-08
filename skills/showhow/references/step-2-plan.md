@@ -259,8 +259,43 @@ A rejected still means a changed module or a different `Visual:`, never a build 
 A `scenario` scene may name a prop the library lacks (`explainer.md`, "Scenario"); a prop is a picture the user can't judge from the plan's words, so Stop 1 shows a still of it.
 
 1. Before Stop 1, draw the prop in `composition/props/<name>/` under the contract in `characters.md` ("Props and the office set") and run `prop.py check` on it until it prints `PASS`.
-2. Render its still, in the video's theme, on the set it will sit in, as for the custom 3D still: `work/scenario-preview/` from a copy of `<skill-dir>/scripts/fixtures/scenario-demo/`, staged with `stage.py`, then `npx hyperframes snapshot work/scenario-preview --at <seconds>`.
-3. Look at the still yourself and fix what reads as programmer art, then show it with the script and wait.
+2. Write a one-scene preview composition, `work/prop-preview/index.html`, with the set's layers, the desk and a placeholder for the new prop in its starting state, in the slot it will use (`characters.md` lists the slots):
+
+   ```html
+   <!doctype html>
+   <html>
+     <head>
+       <meta charset="utf-8" />
+       <style>
+         html, body { margin: 0; background: var(--paper); }
+         #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+         #pv-set { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+       </style>
+     </head>
+     <body>
+       <div id="root" data-composition-id="main" data-start="0" data-duration="2" data-width="1920" data-height="1080">
+         <div id="pv-set">
+           <svg id="pv-back" data-set="office" data-set-layer="back"></svg>
+           <svg id="pv-desk" data-prop="desk" data-slot="desk"></svg>
+           <svg id="pv-new" data-prop="<name>" data-state="<state>" data-slot="<slot>"></svg>
+           <svg id="pv-front" data-set="office" data-set-layer="front"></svg>
+         </div>
+       </div>
+       <script src="assets/gsap/gsap.min.js"></script>
+       <script>
+         window.__timelines = window.__timelines || {};
+         window.__timelines["main"] = gsap.timeline({ paused: true });
+       </script>
+     </body>
+   </html>
+   ```
+
+3. Copy the prop folder into the preview's own props folder, `work/prop-preview/props/<name>/`, where `prop.py inject` looks for a per-video prop.
+4. Stage it in the video's theme or brand: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/stage.py work/prop-preview --theme <theme>` (or `--brand <name>`).
+5. Fill the set and the props: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py inject work/prop-preview`.
+6. Snapshot it: `npx hyperframes snapshot work/prop-preview --at 1 --no-end -o work/prop-preview/stills`; the still is `stills/frame-00-at-1s.png`.
+   For a prop with more than one state, change `data-state`, run step 5 and this step again, and show a still per state.
+7. Look at the still yourself and fix what reads as programmer art (the prop too small or too big beside the desk, floating off its slot, no ink outline where the library props have one, a state that does not read), then show it with the script and wait.
 
 A rejected still means a changed prop or a different `Visual:`, never a build that goes on past it.
 

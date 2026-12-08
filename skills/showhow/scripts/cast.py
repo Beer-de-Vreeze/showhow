@@ -11,7 +11,8 @@ This module owns that format: write() makes a kit, check() validates one, load()
 A kit name is looked up in --cast-dir first, then in the starter cast shipped with the skill (assets/cast/).
 inject fills every <svg data-cast="<name>" id="<prefix>"> in index.html and compositions/*.html with that kit's drawing:
 part ids become "<prefix>-<part>", the viewBox and data-pivots are set from the kit, and anything already inside is replaced,
-so a re-run after editing a kit refreshes every scene. It exits 1 naming the file when a kit is missing or fails its check.
+so a re-run after editing a kit refreshes every scene. It exits 1 naming the file when a kit is missing or fails its check,
+or a placeholder is self-closing (<svg data-cast="bear" id="b"/>).
 """
 from __future__ import annotations
 
@@ -29,8 +30,17 @@ SVG = re.compile(r"<svg\b[^>]*\bviewBox=\"([^\"]+)\"[^>]*>(.*)</svg>", re.S)  # 
 
 
 def unsafe(svg: str) -> bool:
-    """True when an SVG holds more than drawing: a script, an event handler or an outside link (prop.py shares this rule)."""
-    return bool(re.search(r"<script|\bon\w+\s*=|href\s*=\s*[\"'](?!#)", svg, re.I))
+    """True when an SVG holds more than drawing: a script, an event handler, a <foreignObject> or an outside link (an href
+    not to #id, any src=, a CSS @import, a url() not to #id). prop.py shares this rule."""
+    return bool(re.search(r"<script|<foreignObject|\bon\w+\s*=|href\s*=\s*[\"'](?!#)|\bsrc\s*=|@import|url\((?!\s*[\"']?#)", svg, re.I))
+
+
+def no_self_closing(html: str, where: str, *attrs: str) -> None:
+    """Exits naming the file and the placeholder when an <svg> placeholder with one of attrs is self-closing: inject fills
+    up to its </svg>, so one written <svg .../> would swallow the markup up to the next </svg> (prop.py shares this)."""
+    m = re.search(r'<svg\b[^>]*\b(?:' + "|".join(attrs) + r')="[\w-]+"[^>]*/>', html)
+    if m:
+        raise SystemExit(f"{where}: {m.group(0)} is self-closing; write it <svg ...></svg> so inject can fill it")
 
 
 def prefix_ids(body: str, prefix: str) -> str:
@@ -74,7 +84,7 @@ def check(kit: Path) -> list[str]:
     if len(m.group(1).split()) != 4:
         out.append(f"{kit.name}: viewBox needs four numbers")
     if unsafe(svg):
-        out.append(f"{kit.name}: character.svg may hold only drawing, no scripts, handlers or outside links")
+        out.append(f"{kit.name}: character.svg may hold only drawing, no scripts, handlers, foreignObject or outside links (href, src, @import, url())")
     parts = set(re.findall(r'<g\b[^>]*\bid="([\w-]+)"', m.group(2)))
     if "head" not in parts:
         out.append(f'{kit.name}: no <g id="head"> part')
@@ -134,6 +144,7 @@ def fill(html: str, cast_dirs: list[Path], where: str) -> tuple[str, int]:
         tag = tag[:-1] + f' viewBox="{vb}" data-pivots=\'{pivots}\' overflow="visible">'
         return f"{tag}{body}{close}"
 
+    no_self_closing(html, where, "data-cast")
     new, n = PLACEHOLDER.subn(one, html)
     return new, n
 

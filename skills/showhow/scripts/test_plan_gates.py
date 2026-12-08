@@ -229,6 +229,15 @@ def main() -> None:
     bad_scn(sp(beat="maybe"), "maybe", "wrong", "right")
     bad_scn(sp(who='["Ana", "Ben", "Cy"]'), "who", "two")
     bad_scn("{}", "set")  # a scenario with no Params names what is missing
+    # wrong JSON types are named failures, not crashes: a list focus, a number state, a list set
+    bad_scn(sp().replace('"focus": "sticky-note"', '"focus": ["sticky-note"]'), "focus")
+    bad_scn(sp(props='{"sticky-note": 3}'), "props")
+    bad_scn(sp().replace('"set": "office"', '"set": ["office"]'), "set")
+    # a set name never leaves the sets folder: "../sets/office" would find the office set by a path
+    bad_scn(sp(set_="../sets/office"), "../sets/office", "office")
+    # one set per video: scenario scenes naming different sets fail, naming the scenes
+    ok, msg = p_scn(scn(sp("wrong"), sp("right", set_="warehouse")))
+    assert not ok and "one set per video" in msg and "scene 2" in msg and "scene 3" in msg, msg
     ok, msg = p_scn(scn(sp("wrong"), last="Recap"))  # a wrong beat straight into the recap
     assert not ok and "scene 2" in msg and "right" in msg, msg
     ok, msg = p_scn(scn(sp("wrong", "sticky-note"), sp("right", "monitor")))

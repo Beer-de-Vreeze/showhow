@@ -39,6 +39,7 @@ A step that carries a person past the end of the desk shows them beside it, legs
 - Create every acting person with `showhowCast(tl, sel, { inFrame: true })`: a move that would rest the person's box, or a carried prop, partly outside a format's frame then throws, and that format's `hyperframes check` fails.
 - Arrive with `enter(t, { from: "right", style: "walk" })` from the side they stand on, after `face(0, "left")` to face the props.
 - Reach with `point(t, { at: prop, hold: Infinity })` and then `carry(t + 0.6, { prop, to: slot })`.
+- Bring a prop in (the fixture's wrong beat brings the note): give it `opacity: 0` in CSS, raise the arm with `pose` to the angle where the hand is at the height the prop's `hold` anchor will have on its slot, then `carry` from that time and fade the prop in over 0.2s at the same time, so it shows in the hand and the carry neither lifts nor sinks the person.
 - Put a prop away (into a drawer, a bin) by wrapping it in a `<div>` the carry does not move and tweening that wrapper down behind the hiding prop with `fromTo` and `immediateRender: false`; fade it only once it is mostly hidden.
 - Switch a prop's state with `kit.state(t, sel, state)` at the moment the action lands (the drawer opens as the hand reaches, locks after the note is in).
 - The rig has no elbow, grip, bend or sit: reading is `look`, a lean and a `point`, putting away is a lowered arm while the prop drops.
@@ -66,4 +67,4 @@ Add `composition/index.motion.json` with a `staysInFrame` assertion for each foc
 ```
 
 Then check every format and look at a still of each beat's consequence and end in each one (`render.py ... --stills`).
-For the fixture: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/check_fixture.py scenario-demo --format landscape,vertical,square --at 3,22.2,27,31.9,33,36,3`.
+For the fixture: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/check_fixture.py scenario-demo --format landscape,vertical,square --at 3,22,23.1,27,31.9,33,36,3`.

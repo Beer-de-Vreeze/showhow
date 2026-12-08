@@ -71,7 +71,9 @@ P-params: a "Visual: scene3d" scene has a "Params:" JSON object with a known "ki
           right; "who" names one or two people; each prop in "props" (prop: state) is in the set's library or is a per-video prop in
           <composition>/props/<name>/ (--composition, default composition/ next to the plan) that passes prop.py's check, and its state is
           one it defines; "focus" is one of "props"; a wrong beat is followed by a right beat with the same focus before the next focus or
-          the recap. Each failure names the scene and what is allowed. Scenario Params carry no figures, so P-described applies as ever.
+          the recap; every scenario scene names the same set (one set per video). A value of the wrong JSON type (a list focus, a
+          number state) is a failure like any other. Each failure names the scene and what is allowed. Scenario Params carry no
+          figures, so P-described applies as ever.
 P-words:  a hype run (P_WORD_STYLES) has none of BANNED_WORDS in any scene's narration or "On screen:" text;
           the failure names the word and scene. Other styles skip it.
 Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
@@ -677,13 +679,12 @@ def country_codes() -> set[str]:
 
 
 BEATS = ("wrong", "right")
-VIDEO_PROPS = "props"  # a prop written for one video: <composition>/props/<name>/ (prop.svg and prop.json, the prop.py contract)
 
 
 def scenario_problems(plan: dict, composition: Path | None) -> list[str]:
     """The P-params failures of the "Visual: scenario" scenes (references/explainer.md, "Scenario"); prop.py says what exists."""
-    problems, beats = [], []  # beats: (scene n, beat, focus) of the scenes whose Params parsed, in order
-    own_dir = composition / VIDEO_PROPS if composition else None
+    problems, beats, sets = [], [], {}  # beats: (scene n, beat, focus) of the scenes whose Params parsed, in order
+    own_dir = composition / prop.PROPS if composition else None
     own = sorted(p.name for p in own_dir.iterdir() if p.is_dir()) if own_dir and own_dir.is_dir() else []
     for s in plan["scenes"]:
         if s["visual"] != "scenario":
@@ -703,6 +704,7 @@ def scenario_problems(plan: dict, composition: Path | None) -> list[str]:
             mine.append(f"beat {beat!r} is not one of {', '.join(BEATS)}")
         if not (isinstance(who, list) and 1 <= len(who) <= 2 and all(isinstance(w, str) and w.strip() for w in who)):
             mine.append(f"who {who!r} must be one or two cast names, the doer first (never more than two people)")
+        sets.setdefault(str(params.get("set")), []).append(s["n"])
         try:
             known = prop.load_set(str(params.get("set")))[2]["props"]
         except ValueError as e:
@@ -712,9 +714,9 @@ def scenario_problems(plan: dict, composition: Path | None) -> list[str]:
             mine.append('props must be an object of prop: state, like {"monitor": "locked"}')
         else:
             for name, state in props.items() if known is not None else ():
-                folder = prop.LIBRARY / name if name in known else own_dir / name if name in own else None
+                folder = prop.find(name, composition)
                 if folder is None:
-                    mine.append(f"prop {name!r} is not in the set's library ({', '.join(known)}) or in the composition's {VIDEO_PROPS}/ folder ({', '.join(own) or 'none'})")
+                    mine.append(f"prop {name!r} is not in the set's library ({', '.join(known)}) or in the composition's {prop.PROPS}/ folder ({', '.join(own) or 'none'})")
                     continue
                 try:
                     states = prop.load(folder)[2]["states"]
@@ -723,10 +725,12 @@ def scenario_problems(plan: dict, composition: Path | None) -> list[str]:
                     continue
                 if state not in states:
                     mine.append(f"prop {name!r} has no state {state!r} (states: {', '.join(states)})")
-            if focus not in props:
+            if not isinstance(focus, str) or focus not in props:
                 mine.append(f"focus {focus!r} must be one of the scene's props ({', '.join(props)})")
         problems += [f"{where} {m}" for m in mine]
         beats.append((s["n"], beat, focus))
+    if len(sets) > 1:  # one set per video, like the one 3D stage
+        problems.append("one set per video: the scenario scenes name " + "; ".join(f"{k!r} in scene {', '.join(map(str, v))}" for k, v in sets.items()))
     # A wrong beat is followed by a right beat with the same focus before the next focus or the recap.
     order = [s["n"] for s in plan["scenes"]]
     recap = next((s["n"] for s in plan["scenes"] if "recap" in s["name"].lower()), None)
