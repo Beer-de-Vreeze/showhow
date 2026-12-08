@@ -1,9 +1,16 @@
 """Self-check for prop.py. Run: uv run --project <skill-dir>/scripts python <skill-dir>/scripts/test_prop.py"""
+import importlib.util
 import re
 import tempfile
 from pathlib import Path
 
-from prop import LIBRARY, inject, main
+from prop import LIBRARY, SETS, inject, load, load_set, main
+
+# the office props and their states, from the spec ("Props" in #74); single-state props have the state "default"
+SPEC = {"desk": ["default"], "monitor": ["unlocked", "locked"], "laptop": ["open", "closed"], "sticky-note": ["default"],
+        "papers": ["loose", "stacked"], "drawer": ["open", "closed", "locked"], "phone": ["default"], "badge": ["default"],
+        "printer": ["empty", "page-left"], "shredder-bin": ["default"], "whiteboard": ["written", "wiped"],
+        "door": ["open", "closed"]}
 
 
 def check_cli(folder: Path) -> tuple[int, list[str]]:
@@ -17,8 +24,25 @@ def check_cli(folder: Path) -> tuple[int, list[str]]:
 
 
 def run() -> None:
-    # the shipped monitor meets the prop contract
-    assert check_cli(LIBRARY / "monitor") == (0, ["PASS"]), check_cli(LIBRARY / "monitor")
+    # the office library holds the spec's 12 props, each with the spec's states ("Props" in #74), and each passes the check
+    for name, states in SPEC.items():
+        assert check_cli(LIBRARY / name) == (0, ["PASS"]), (name, check_cli(LIBRARY / name))
+        assert load(LIBRARY / name)[2]["states"] == states, (name, load(LIBRARY / name)[2]["states"])
+    assert sorted(load_set("office")[2]["props"]) == sorted(SPEC)
+
+    # the committed props and set are exactly what make_props.py builds: no hand edits
+    spec = importlib.util.spec_from_file_location("make_props", LIBRARY / "make_props.py")
+    make_props = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(make_props)
+    with tempfile.TemporaryDirectory() as t:
+        built = make_props.build_all(Path(t) / "props", Path(t) / "sets")
+        assert sorted(d.name for d in built) == sorted([*SPEC, "office"]), [d.name for d in built]
+        for d in built:
+            home = SETS if d.parent.name == "sets" else LIBRARY
+            for f in d.iterdir():
+                committed = home / d.name / f.name
+                assert committed.is_file() and f.read_text(encoding="utf-8") == committed.read_text(encoding="utf-8"), \
+                    f"{committed} differs from make_props.py; re-run it"
 
     with tempfile.TemporaryDirectory() as t:
         root = Path(t)

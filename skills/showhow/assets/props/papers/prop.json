@@ -1,0 +1,19 @@
+{
+  "name": "papers",
+  "states": [
+    "loose",
+    "stacked"
+  ],
+  "anchors": {
+    "rest": [
+      125.0,
+      68
+    ],
+    "hold": [
+      125.0,
+      40
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

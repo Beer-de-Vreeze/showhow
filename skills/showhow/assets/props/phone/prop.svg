@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 57.6 100.8">
+<g transform="scale(0.72)">
+<g id="shadow"><ellipse cx="40" cy="132" rx="36" ry="5" style="fill:var(--ink);stroke:none" opacity="0.06"/><ellipse cx="40" cy="132" rx="28.8" ry="4" style="fill:var(--ink);stroke:none" opacity="0.07"/><ellipse cx="40" cy="132" rx="20.9" ry="2.9" style="fill:var(--ink);stroke:none" opacity="0.09"/></g>
+<g id="state-default">
+<g transform="rotate(-6 40 132)">
+<rect x="65" y="40" width="5" height="18" rx="2" style="fill:color-mix(in srgb, var(--ink) 88%, var(--muted));stroke:none"/>
+<rect x="13" y="14" width="54" height="118" rx="11" style="fill:color-mix(in srgb, var(--ink) 88%, var(--muted));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="18" y="24" width="44" height="98" rx="5" style="fill:color-mix(in srgb, var(--accent) 34%, var(--paper));stroke:none"/>
+<rect x="18" y="62" width="44" height="60" rx="5" style="fill:color-mix(in srgb, var(--accent) 16%, var(--paper));stroke:none"/>
+<rect x="31" y="17.5" width="18" height="4" rx="2" style="fill:var(--ink);stroke:none"/>
+<rect x="26" y="32" width="28" height="9" rx="3" style="fill:var(--paper);stroke:none"/>
+<rect x="31" y="45" width="18" height="3" rx="1.5" style="fill:var(--paper);stroke:none"/>
+<rect x="21" y="68" width="38" height="22" rx="4" style="fill:var(--paper);stroke:none"/>
+<ellipse cx="28" cy="79" rx="4" ry="4" style="fill:var(--accent);stroke:none"/>
+<rect x="35" y="74" width="20" height="3" rx="1.5" style="fill:var(--ink);stroke:none"/>
+<rect x="35" y="81" width="16" height="3" rx="1.5" style="fill:color-mix(in srgb, var(--muted) 45%, var(--paper));stroke:none"/>
+<rect x="22" y="98" width="8" height="8" rx="2" style="fill:var(--accent);stroke:none"/>
+<rect x="34" y="98" width="8" height="8" rx="2" style="fill:color-mix(in srgb, var(--accent) 60%, var(--paper));stroke:none"/>
+<rect x="46" y="98" width="8" height="8" rx="2" style="fill:var(--paper);stroke:none"/>
+<rect x="22" y="109" width="8" height="8" rx="2" style="fill:color-mix(in srgb, var(--accent) 60%, var(--paper));stroke:none"/>
+<rect x="34" y="109" width="8" height="8" rx="2" style="fill:var(--paper);stroke:none"/>
+<rect x="46" y="109" width="8" height="8" rx="2" style="fill:var(--accent);stroke:none"/>
+<rect x="30" y="117" width="20" height="2.5" rx="1.2" style="fill:var(--ink);stroke:none"/>
+<path d="M40.9 24 H47.9 L36.7 122 H29.6 z" style="fill:var(--paper);stroke:none" opacity="0.16"/>
+</g></g>
+</g>
+</svg>

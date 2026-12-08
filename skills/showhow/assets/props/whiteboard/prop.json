@@ -1,0 +1,15 @@
+{
+  "name": "whiteboard",
+  "states": [
+    "written",
+    "wiped"
+  ],
+  "anchors": {
+    "rest": [
+      235.0,
+      288
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}
