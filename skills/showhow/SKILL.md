@@ -24,7 +24,8 @@ Options (flags or plain language):
 | `--audience <who>` | inferred |
 | `--theme <frame preset>` (`assets/frame-presets/` here, then `../hyperframes/assets/frame-presets/`) | follows the source: `codebase` the product's own theme, `general` the preset that fits the topic; an explainer `showhow` |
 | `--brand <name>` (a local brand kit in `~/.showhow/brands/<name>/`; `references/brand-kits.md`) | none |
-| `--cast <name>[,<name>]` (2D characters from local cast kits in `~/.showhow/cast/<name>/`; `references/characters.md`) | none |
+| `--cast <name>[,<name>]` (2D characters from local cast kits in `~/.showhow/cast/<name>/`; `references/characters.md`); a house-style `cast:` default is allowed | none; an explainer with `scenario` scenes gets two starter people (cast lookup below) |
+| `--no-cast` | off; an explainer whose topic is a behaviour or a policy uses `scenario` for its point scenes (`references/explainer.md`, "Scenario"); `--no-cast` turns that off and the video uses the other visual types |
 | `--voice <Kokoro id>` (`npx hyperframes tts --list`) | `af_heart` |
 | `--title <text>` | inferred |
 | `--duration <seconds>` | none: the narration sets the length; a typed value is the target the script is written to, within the limits below |
@@ -42,11 +43,21 @@ The first line that applies wins.
 4. The source default: the product's own theme for `--source codebase`; the preset that fits the topic for `--source general`.
 5. The type default: `showhow` for an explainer, over the source default.
 
+**Cast lookup order.**
+Applies to `scenario` scenes (`references/explainer.md`); the first line that applies wins.
+
+1. `--no-cast`: no people, and no `scenario` scenes.
+2. Typed `--cast <name>[,<name>]`: those kits, the doer first.
+3. House-style default: `cast: <name>[,<name>]` under `## Defaults` in `~/.showhow/verdicts.md`.
+4. The starter pair: `person` (the doer) and `librarian` (the passer-by), both `geo` style with different silhouettes (`references/characters.md`, "Starter cast").
+
+Mascots appear only when named in `--cast` or `cast:`.
+
 **Other inputs.**
 `brand <name> <repo path or URL>`: make no video; create a brand kit (`references/brand-kits.md`) and stop.
 `cast <name> <character sheet or role>`: make no video; draw a 2D cast kit from the sheet, or build a person for a role with `scripts/person.py` (`references/characters.md`, "People"), show it for approval and stop.
 `install`: on Windows run `powershell -NoProfile -ExecutionPolicy Bypass -File <skill-dir>/scripts/install.ps1`, report the result, tell the user to restart their agent app (a running session keeps its old PATH), and stop; elsewhere say the installer is Windows-only, list what README.md "Install" lists, and stop.
-`options`: list the types (`--mode howto|update|explainer|promo`; `--mode general` is gone, use `--mode howto --source general`, or `--mode explainer --source general` for a topic; `--mode promo-general` is now `--mode promo --source general`), the sources (`--source codebase|general`, each type takes either), which types take a teaser (promo: on by default, `--no-teaser` turns it off; update: off by default, `--teaser` turns it on; howto and explainer: never), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe`, `hero-number` and `custom`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the cast kits in `~/.showhow/cast/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
+`options`: list the types (`--mode howto|update|explainer|promo`; `--mode general` is gone, use `--mode howto --source general`, or `--mode explainer --source general` for a topic; `--mode promo-general` is now `--mode promo --source general`), the sources (`--source codebase|general`, each type takes either), which types take a teaser (promo: on by default, `--no-teaser` turns it off; update: off by default, `--teaser` turns it on; howto and explainer: never), the styles (`clean`, `friendly`, `release`, `quick-tip`, `hype`), the explainer visual types (the Visual menu in `references/explainer.md`, with the `scene3d` kinds `machine`, `globe`, `hero-number` and `custom`, and `scenario` with the sets in `assets/sets/` and `--no-cast`), the themes (folder names in `assets/frame-presets/` here, `showhow` first, then those in `../hyperframes/assets/frame-presets/`), the brand kits in `~/.showhow/brands/`, the cast kits in `~/.showhow/cast/`, the voices and the formats (`landscape`, `vertical`, `square`, `feed`), each with its flag, and stop.
 `learn <output-dir>`: make no video; record lessons from that run (`references/house-style.md`, "`/showhow learn`") and stop.
 
 `<skill-dir>` is the folder holding this file (Claude Code prints it as "Base directory for this skill"); bundled files are in `assets/` and `scripts/`.
