@@ -3,9 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <script src="assets/gsap/gsap.min.js"></script><!-- local GSAP, staged by stage.py -->
+    <style>
+      /* Each format places and scales the set (1920x1080 set pixels) for its frame; never a crop of the landscape render.
+         The library scenes show the whole set, fitted to the width. */
+      #root[data-format="vertical"] :is(#sd-set, #op-set, #cs-set) { transform-origin: 0 0; transform: translate(0, 656px) scale(0.5625); }
+      #root[data-format="square"] :is(#sd-set, #op-set, #cs-set) { transform-origin: 0 0; transform: translate(0, 236px) scale(0.5625); }
+      /* The scenario beats fill the frame with the focus (the note on the monitor, then the drawer) and the doer:
+         set pixels x 549-1920, y 200-971 in landscape; x 1050-1770, the whole height under a band for the label, in
+         vertical; x 935-1803, y 100-968 in square (the clock just out of frame). */
+      #root[data-format="landscape"] :is(#wr-set, #rt-set) { transform: translate(-768.6px, -280px) scale(1.4); }
+      #root[data-format="vertical"] :is(#wr-set, #rt-set) { transform: translate(-1575px, 300px) scale(1.5); }
+      #root[data-format="square"] :is(#wr-set, #rt-set) { transform: translate(-1163.1px, -124.4px) scale(1.244); }
+      #root[data-format="vertical"] .sc-label { left: 72px; top: 280px; right: 72px; } /* inside the vertical safe zone (design-floor.md) */
+      #root[data-format="square"] .sc-label { left: 40px; top: 40px; }
+    </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38" data-width="1920" data-height="1080" data-format="landscape">
       <div
         id="demo"
         data-composition-id="demo"
@@ -34,6 +48,28 @@
         data-composition-src="compositions/carry.html"
         data-start="12"
         data-duration="8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="wrong"
+        data-composition-id="wrong"
+        data-composition-src="compositions/wrong.html"
+        data-start="20"
+        data-duration="9"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="right"
+        data-composition-id="right"
+        data-composition-src="compositions/right.html"
+        data-start="29"
+        data-duration="9"
         data-track-index="1"
         data-track-kind="graphics"
         data-width="1920"

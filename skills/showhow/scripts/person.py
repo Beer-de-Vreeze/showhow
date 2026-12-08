@@ -251,13 +251,16 @@ def build(style: str = "geo", role: str = "plain", skin: int = 2, hair_colour: s
         (sx, sy), (ex, ey), (wx, wy) = pts
         if sleeve:
             arm = limb(pts, f["aw"], sleeve, w)
-        else:  # a short sleeve over the upper arm, skin below it
+        else:  # a short sleeve over the upper arm, skin below it: a round cap on the shoulder joint, so a raised arm turns
+            # inside it instead of swinging a square end out of the shoulder; outlines first, fills over them, no inner seam
             ux, uy, half = ex - sx, ey - sy, f["aw"] * 0.5 + 4 * f["k"]
             size = (ux * ux + uy * uy) ** 0.5
             px, py = -uy / size * half, ux / size * half
-            a, b = (sx - ux * 0.2, sy - uy * 0.2), (sx + ux * 0.55, sy + uy * 0.55)
-            arm = limb(pts, f["aw"], sk, w) + poly([(a[0] + px, a[1] + py), (b[0] + px, b[1] + py), (b[0] - px, b[1] - py), (a[0] - px, a[1] - py)],
-                                                   st(body_colour, w))
+            b = (sx + ux * 0.55, sy + uy * 0.55)
+            quad = [(sx + px, sy + py), (b[0] + px, b[1] + py), (b[0] - px, b[1] - py), (sx - px, sy - py)]
+            cap = f'<circle cx="{n(sx)}" cy="{n(sy)}" r="{n(half)}" '
+            arm = (limb(pts, f["aw"], sk, w) + cap + st(body_colour, 2 * w) + "/>" + poly(quad, st(body_colour, 2 * w))
+                   + cap + nf(body_colour) + "/>" + poly(quad, nf(body_colour)))
         hx, hy = wx, wy + f["aw"] * 0.3
         held = prop(r["prop"], hx, hy, w, f["k"]) if side == "l" else ""
         out.append(f'<g id="arm-{side}">{arm}{held}<circle cx="{n(hx)}" cy="{n(hy)}" r="{n(f["aw"] * 0.58)}" {st(sk, w)}/></g>')

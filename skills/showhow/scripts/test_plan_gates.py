@@ -203,7 +203,8 @@ def main() -> None:
     assert not ok and "is not an ISO" in msg, msg
 
     # scenario (spec #74, ticket #78): the Params checks sit in P-params; the library is whatever prop.py loads, plus the
-    # composition's own props/<name>/ folder. Only desk, monitor (unlocked, locked) and sticky-note ship for these tests.
+    # composition's own props/<name>/ folder. The office set ships 12 props; these tests use desk, monitor (unlocked, locked)
+    # and sticky-note, and "stapler" stands for a prop no library has.
     def sp(beat="wrong", focus="sticky-note", set_="office", who='["Ana", "Ben"]', props='{"desk": "default", "monitor": "unlocked", "sticky-note": "default"}') -> str:
         return f'{{"set": "{set_}", "beat": "{beat}", "who": {who}, "props": {props}, "focus": "{focus}"}}'
 

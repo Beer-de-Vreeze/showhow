@@ -1,0 +1,6 @@
+{
+  "assertions": [
+    { "kind": "staysInFrame", "selector": "#wr-note" },
+    { "kind": "staysInFrame", "selector": "#rt-note" }
+  ]
+}

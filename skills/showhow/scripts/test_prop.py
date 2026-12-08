@@ -79,6 +79,20 @@ def run() -> None:
         html = scene.read_text(encoding="utf-8")
         assert re.search(r'<g id="s1m-state-locked">', html), html[:400]
         assert re.search(r'<g id="s1m-state-unlocked" opacity="0">', html), html[:400]
+
+        # inject finds a per-video prop in <composition>/props/<name>/, as the plan gate does; a library prop of that name wins
+        own = comp / "props"
+        (own / "stapler").mkdir(parents=True)
+        (own / "stapler" / "prop.svg").write_text(good, encoding="utf-8")
+        (own / "stapler" / "prop.json").write_text(meta.replace('"monitor"', '"stapler"'), encoding="utf-8")
+        (own / "desk").mkdir()
+        (own / "desk" / "prop.svg").write_text(good, encoding="utf-8")
+        (own / "desk" / "prop.json").write_text(meta.replace('"monitor"', '"desk"'), encoding="utf-8")
+        scene.write_text('<template><svg id="s1s" data-prop="stapler" data-state="locked"></svg><svg id="s1d" data-prop="desk"></svg></template>', encoding="utf-8")
+        assert inject(comp) == 2
+        html = scene.read_text(encoding="utf-8")
+        assert re.search(r'<g id="s1s-state-locked">', html), html[:400]
+        assert 'data-states="default"' in html and "s1d-state-unlocked" not in html, html[-600:]
     print("ok")
 
 
