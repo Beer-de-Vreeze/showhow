@@ -2,9 +2,9 @@
   "name": "librarian",
   "style": "geo",
   "role": "librarian",
-  "skin": 2,
-  "hair": "brown",
-  "concept": "Cardigan, glasses and a stack of books.",
+  "skin": 1,
+  "hair": "grey",
+  "concept": "Cardigan, skirt, glasses and a stack of books.",
   "pivots": {
     "head": "50% 95%",
     "hair": "50% 100%",

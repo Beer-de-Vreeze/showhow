@@ -28,6 +28,7 @@ Write a `Spoken:` line for any figure, symbol or abbreviation a voice could misr
 Each scene's length must be at least its clip plus 0.8s (0.3s before the voice starts, 0.5s after it ends); `narrate.py` lengthens a shorter scene in `showhow-plan.md` and prints which, and never shortens one.
 After lengthening it re-runs the plan gates and exits non-zero naming any gate the longer scenes broke (P-time over the hard limit, say); trim words, never steps, and narrate again.
 Lengthen by hand where the plan asks for more: up to `clip length + 1.0s` after a step's result, and `clip length + about 2s` for a scene that ends a subtask (marked in the plan).
+Write every length change into the scene's plan heading too: the composition's scene times are the plan's, and `video_gates.py --plan` times the `Hold: yes` scenes from it.
 Start each clip about 0.3s after its scene starts, so the voice doesn't collide with the transition.
 Each clip is an `<audio id="voice-NN" data-start data-duration data-track-index data-volume src>` in the composition; an `<audio>` without an `id` renders silent, and `check` fails it as `media_missing_id`.
 
@@ -60,9 +61,17 @@ Keep the phrase list with timings; Step 4 writes it to `captions.srt`.
 
 With `--no-voice`, time the captions by reading speed (about 0.35s per word, min 1.5s per phrase) and let that set scene durations.
 
+## Caption style
+
+Promo and update captions are grey-to-ink karaoke, built with the kit's `kit.karaoke(0, "#captions", cues)` on an empty `<div id="captions">` in `index.html` (the cues are the phrase list above as `{ start, end, text }`, with `\n` at a two-line break; `scripts/fixtures/captions-karaoke` shows it).
+Every word of a cue is visible from its start in grey, the lightest mix of ink into the plate that still has 4.5:1 on it, and turns ink in reading order across the first 70% of the cue.
+The kit places the plate in the caption band of each format, marks it `data-keep-clear`, and throws when the theme's ink or grey falls under 4.5:1 on the plate.
+How-to and explainer captions keep their own style: one phrase at a time on a high contrast plate, built per the composition brief below.
+render.py refuses a how-to or explainer composition that calls `kit.karaoke`.
+
 ## Create the composition brief
 
-Effects, layouts, transitions and caption styles come from ready-made blocks first: `references/motion-blocks.md` lists them by job and says how to search and install more.
+Effects, layouts, transitions and caption styles come from ready-made blocks first: `references/motion-blocks.md` lists them by job, says how to search and install more, and has the layout recipes (a tested scene per layout) and how to fill one.
 
 Write `<output-dir>/composition-brief.md` before creating the composition.
 
@@ -116,7 +125,7 @@ Scene summary:
 - Step counter: [position, format "Step 2 of 4" / "Change 2 of 3"], same place in every step scene; none in a quick-tip or an explainer
 - Highlight: [ring / spotlight / zoom], accent color [value], one target at a time; explainer: none, the scene's `Visual:` carries it
 - Cursor: [system-like arrow], smooth 0.5-0.8s moves, rests 0.2-0.3s on the target before it clicks, a quick press (the kit's `ripple`: a 2-frame squash, a 3-frame spring back), and the target answers (pressed state, menu opening) a frame after the press; explainer: none
-- Captions: [band position], within the "Captions match the voice" law in SKILL.md, high contrast plate, never over the highlight
+- Captions: [band position], within the "Captions match the voice" law in SKILL.md, high contrast plate, never over the highlight; promo and update: `kit.karaoke` ("Caption style")
 - Title and outro cards: [text]
 - Credit line: [the short credits from `credits.txt`, or none]
 
@@ -230,6 +239,7 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
 
 `kit.R(sel, pad)` returns a target's `[x, y, w, h]` in root pixels for anything else you place by element; `move` takes `{ tip: [x, y] }` for the arrow tip's offset.
 `scripts/fixtures/kit-demo/` is a working example; render it after changing the kit or upgrading HyperFrames.
+Before calling a kit or cast change done, also run `node <skill-dir>/scripts/test_kit.mjs`, `test_cast.mjs` and `test_scene3d.mjs` (all three must print `ok`); CI runs them with every Python self-check.
 
 - Measure eagerly, once, inside `document.fonts.ready` before building the timeline - never with function values (`x: () => ...`). `check` flags those as `gsap_function_value_hazard`: each render worker initializes tweens on its own and gets a different answer once layout animates.
   The kit measures when you call it, so call it there.

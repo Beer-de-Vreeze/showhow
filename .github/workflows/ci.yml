@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  # push only on main: a PR branch already runs through pull_request, so it would run twice.
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # test_narrate.py and test_suno_music.py run real ffmpeg; the music group is for the cue analysis.
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Python self-checks
+        working-directory: skills/showhow/scripts
+        # The test files are plain scripts (a main() that asserts), not pytest functions, so each runs as a script.
+        run: |
+          for f in test_*.py; do
+            echo "== $f"
+            uv run --group music python "$f"
+          done
+      - name: Node self-checks
+        working-directory: skills/showhow/scripts
+        run: |
+          for f in test_kit.mjs test_cast.mjs test_scene3d.mjs; do
+            echo "== $f"
+            node "$f"
+          done

@@ -73,6 +73,13 @@ ATTEMPTS = 2
 TAIL_LINES = 20
 TARGET = "I=-16:TP=-1:LRA=11"
 MEASURED = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
+KARAOKE_MODES = ("promo", "update")  # step-3-compose.md, "Caption style"
+
+
+def uses_karaoke(composition: Path) -> bool:
+    """Whether index.html or a compositions/*.html calls kit.karaoke."""
+    files = [composition / "index.html", *sorted((composition / "compositions").glob("*.html"))]
+    return any(re.search(r"\.karaoke\(", f.read_text(encoding="utf-8")) for f in files if f.is_file())
 
 
 
@@ -388,6 +395,9 @@ def render_one(a: argparse.Namespace, extra: list[str], run: Callable[[list[str]
         raise SystemExit(f"{a.plan} does not parse (P-parse); fix it before rendering:\n" + "\n".join(plan["errors"]))
     if a.stills and not plan:
         raise SystemExit("--stills needs --plan: the scene times come from the plan")
+    if plan and plan["mode"] not in KARAOKE_MODES and uses_karaoke(a.composition):
+        raise SystemExit(f"{a.composition} builds kit.karaoke captions in a {plan['mode']}; grey-to-ink karaoke is for promo and update only "
+                         "(step-3-compose.md, \"Caption style\"): use the high contrast phrase plate")
     formats = parse_formats(a.format) if a.format else plan["formats"] if plan else None
     poster_at, times = a.poster_at, None
     if plan and poster_at is None and plan["mode"] == "promo":

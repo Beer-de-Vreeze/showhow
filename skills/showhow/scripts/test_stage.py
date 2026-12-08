@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 import stage
+from PIL import ImageColor
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
@@ -74,6 +75,7 @@ def main() -> None:
     # A repo checkout has no sibling hyperframes skill: stock presets come from the installed Claude or Codex skills folder too.
     assert Path.home() / ".claude" / "skills" / "hyperframes" / "assets" / "frame-presets" in stage.PRESETS
     assert Path.home() / ".agents" / "skills" / "hyperframes" / "assets" / "frame-presets" in stage.PRESETS
+    kit = (SKILL / "assets" / "kit" / "showhow-kit.css").read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
         fetch, asked = fake_cache(tmp / "cache")
@@ -82,7 +84,7 @@ def main() -> None:
         comp = composition(tmp / "comp")
         stage.stage(comp, PRESET, fetch=fetch)
         a = comp / "assets"
-        for f in ("kit/showhow-kit.js", "kit/showhow-kit.css", "scene3d/scene3d.js", "scene3d/hero-number.js",
+        for f in ("kit/showhow-kit.js", "kit/showhow-kit.css", "recipes/rail-window.html", "recipes/slam.html", "recipes/hook-type.html", "recipes/northwind.png", "scene3d/scene3d.js", "scene3d/hero-number.js",
                   "scene3d/data/ne_110m_admin_0_countries.min.geojson", "three/build/three.module.js",
                   "three/build/three.core.js", "three/examples/jsm/loaders/FontLoader.js",
                   "three/examples/fonts/helvetiker_bold.typeface.json", "three/LICENSE",
@@ -140,6 +142,47 @@ def main() -> None:
             assert decl in css, f"missing {decl} in stock-blue-professional theme.css:\n{css}"
         assert "@font-face" not in css, css
 
+        # Each of the 13 stock presets has an explicit row: its folder in a PRESETS root stages from the row alone, even
+        # with a FRAME.md the alias rule could not map (no colours, no fonts), every slot filled and the accent over 3:1.
+        assert len(stage.STOCK) == 13, sorted(stage.STOCK)
+        stage.PRESETS = (*stage.PRESETS, tmp / "stock")
+        for name, (paper, ink, accent, muted, display, body) in stage.STOCK.items():
+            assert stage.contrast(accent, paper) >= stage.MIN_ACCENT_CONTRAST, f"{name}: accent under 3:1"
+            bare = tmp / "stock" / name
+            bare.mkdir(parents=True)
+            (bare / "FRAME.md").write_text('---\ncolors:\n  sun: "#F1EE2E"\n---\n', encoding="utf-8")
+            comp = composition(tmp / f"row-{name}")
+            stage.stage(comp, bare, fetch=fetch)
+            css = (comp / "assets" / "theme.css").read_text(encoding="utf-8")
+            for decl in (f"--paper: {paper};", f"--ink: {ink};", f"--accent: {accent};", f"--muted: {muted};",
+                         f'--font-display: "{display}", {sys_stack}', f'--font-body: "{body}", {sys_stack}'):
+                assert decl in css, f"{name}: missing {decl} in theme.css:\n{css}"
+
+        # An own theme folder or brand kit named like a stock preset keeps its own colours: a row is never applied by name alone.
+        own = tmp / "own" / "coral"
+        shutil.copytree(BRAND, own)
+        comp = composition(tmp / "own-coral")
+        stage.stage(comp, own, fetch=fetch)
+        css = (comp / "assets" / "theme.css").read_text(encoding="utf-8")
+        assert "--paper: #EEF3F5;" in css and "#F5F0E8" not in css, css
+
+        # The chip (kit.chip) is a light surface mixed from paper; its text is mixed from that surface toward black
+        # (design-floor.md: secondary text tinted from its surface) and holds 4.5:1 on every stock row.
+        chip = re.search(r"\.sh-chip \{([^}]*)\}", kit).group(1)
+        paper_pct, white = re.search(r"--sh-chip-surface: color-mix\(in srgb, var\(--paper\) (\d+)%, (#fff)\)", chip).groups()
+        black_pct = re.search(r"color: color-mix\(in srgb, var\(--sh-chip-surface\), #000 (\d+)%\)", chip).group(1)
+
+        def mix(a: str, b: str, pct_b: float) -> tuple:
+            ca, cb = ImageColor.getrgb(a), ImageColor.getrgb(b)
+            return tuple(round(x + (y - x) * pct_b / 100) for x, y in zip(ca, cb))
+        for name, (paper, *_rest) in stage.STOCK.items():
+            surface = mix(paper, white, 100 - int(paper_pct))
+            text = mix("#%02x%02x%02x" % surface, "#000", int(black_pct))
+            assert stage.contrast(text, surface) >= 4.5, f"{name}: chip text {text} on {surface} is {stage.contrast(text, surface):.2f}:1"
+
+        # A preset outside the table still maps by the alias rule (the fixtures are not named like a stock preset).
+        assert "stock-blue-professional" not in stage.STOCK and "stock-capsule" not in stage.STOCK
+
         # A preset with no accent key is not guessed (capsule's colours are named cream, coral, lime): it fails and
         # names the work/theme path, where the agent picks the accent with judgment.
         fails(lambda: stage.stage(composition(tmp / "c0"), HERE / "fixtures" / "stock-capsule", fetch=fetch), "work/theme")
@@ -191,8 +234,7 @@ def main() -> None:
                 assert old not in text, f"{old} still in {p}"
     s3d = (SKILL / "assets" / "scene3d" / "scene3d.js").read_text(encoding="utf-8")
     assert not re.search(r"#[0-9A-Fa-f]{6}", s3d), "scene3d.js must take every colour from the theme"
-    kit = (SKILL / "assets" / "kit" / "showhow-kit.css").read_text(encoding="utf-8")
-    assert kit.count("var(--accent)") == 2, "rings and ripples use --accent with no fallback"
+    assert kit.count("var(--accent)") >= 2 and "var(--accent," not in kit, "rings, ripples and the slam ring use --accent with no fallback"
     print("ok")
 
 

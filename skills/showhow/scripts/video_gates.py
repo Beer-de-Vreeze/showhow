@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Measure two gates on the rendered mp4 and print PASS or FAIL for each.
+"""Measure the gates on the rendered mp4 and print PASS or FAIL for each.
 
-  uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py video.mp4 [--srt captions.srt]
+  uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py video.mp4 [--srt captions.srt] [--plan showhow-plan.md]
 
 G-blank: no run of more than 3 consecutive blank frames (one flat colour: an empty ground,
          a black or white flash). Catches dead frames and flash frames the eye skims past.
@@ -10,11 +10,17 @@ G-end:   the video ends no more than 1.4s after the last caption (needs --srt); 
          credits.txt sits next to the srt, because the outro credit line needs 2.5s with no caption
          over it. Under 0.5s is a note: the result may cut off before the viewer has read it.
 
-G-captions: every srt cue has lines of at most 37 characters (BBC), at most 2 lines (3 in a video taller than wide,
-         read from the mp4), and stays on screen at least 0.3s per word (needs --srt).
+G-still: no run longer than 3s where the picture above the caption band barely changes (a dead stretch:
+         nothing moves; film grain does not count as moving). The caption band is cropped off
+         first (KEEP_ABOVE_CAPTIONS). Exempt: everything after the last caption (needs --srt) and scenes the plan marks
+         `Hold: yes` (needs --plan), timed from the plan's scene lengths, which the composition follows (step-3-compose.md).
+         Tuned on two local reference promos, see STILL_CHANGE.
+
+G-captions: every srt cue has lines of at most 37 characters (BBC), at most 2 lines in every format (a third line
+         lifts the plate into the content on feed and vertical), and stays on screen at least 0.3s per word (needs --srt).
 
 Adapted from motionmaxxing's G2 and G3 gates (github.com/Tejashmakwana/motionmaxxing, Apache-2.0).
-Mid-video holds are not gated: showhow holds results on purpose.
+A mid-video hold over 3s fails G-still unless its scene is marked `Hold: yes`: showhow holds results on purpose, never by accident.
 Exit code 1 when a gate fails.
 """
 
@@ -37,6 +43,29 @@ END_TAIL_MAX_CREDITS = 3.5  # 2.5s credit line + the outro's entrance + a short 
 END_TAIL_MIN = 0.5
 CAPTION_LINE_MAX = 37  # characters, BBC subtitle guidelines
 CAPTION_SECONDS_PER_WORD = 0.3
+CAPTION_LINES_MAX = 2  # every format: on feed and vertical a third line lifts the plate into the content
+# G-still. A frame is compared with the one STILL_LAG frames earlier (so slow drift adds up), after both are averaged
+# down to STILL_SIZE (so film grain averages out) and with differences under STILL_DEADBAND gray levels ignored (so
+# what grain is left, and encoder noise, read as zero). STILL_CHANGE is the mean remaining change, in percent of full
+# scale. Measured on the two local reference promos (landscape, caption band cropped): the HyperFrames original's dead
+# stretches read 0.000-0.001, a frozen frame under strong synthetic grain reads 0.008-0.010, the Remotion reference's
+# quiet stretches read 0.02 or more
+# (the end card, partly exempt) (its median is 0.23). The 0.5% of the spec would fail the Remotion reference too.
+# Margin, re-measured 2026-12-07 as the lowest threshold that would flag a run (with each video's srt): the 3.3.0 round-2
+# promo flags at 0.106-0.116 (6.6-7.3x the gate, all three formats), the Remotion reference at 0.024 (1.5x: its CTA
+# hold), the first HyperFrames promo flags at 0.000 (six truly frozen stretches of 3.1-8.2s, in all three formats).
+# No verdict flips, so no retune; the thin side is a deliberate CTA hold under its caption, near 3s long.
+# shortcut: a flicker larger than the deadband (a blinking cursor, a spinner) counts as motion; upgrade to a
+# region-based measure if a real render shows it.
+STILL_CHANGE = 0.016  # between the grain reading (0.013 at most) and the Remotion reference's quietest (0.02)
+STILL_LAG = 15  # frames
+STILL_DEADBAND = 1  # gray levels (of 255), after averaging
+STILL_SIZE = (80, 45)
+STILL_MAX_RUN = 3.0  # seconds
+# The share of the frame above the caption band, kept by G-still. A two-line karaoke plate (kit.karaoke) stays under the
+# line in every format, feed the tightest; test_video_gates.py checks it against the kit's CSS and offsets. Other
+# caption blocks sit lower (bottom 70px landscape, about 59% down on vertical and feed).
+KEEP_ABOVE_CAPTIONS = {"landscape": 0.78, "portrait": 0.55}
 
 
 def blank_runs(frames: list[tuple[float, int]]) -> list[tuple[float, int]]:
@@ -64,9 +93,8 @@ def last_caption_end(srt: Path) -> float:
     return int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000
 
 
-def caption_problems(srt_text: str, vertical: bool) -> list[str]:
+def caption_problems(srt_text: str) -> list[str]:
     """One message per broken rule per cue; empty means G-captions passes."""
-    max_lines = 3 if vertical else 2
     problems = []
     for block in re.split(r"\r?\n\s*\r?\n", srt_text.strip()):
         rows = block.splitlines()
@@ -83,8 +111,8 @@ def caption_problems(srt_text: str, vertical: bool) -> list[str]:
         for line in lines:
             if len(line) > CAPTION_LINE_MAX:
                 problems.append(f"{where}: a line has {len(line)} characters (max {CAPTION_LINE_MAX})")
-        if len(lines) > max_lines:
-            problems.append(f"{where}: {len(lines)} lines (max {max_lines})")
+        if len(lines) > CAPTION_LINES_MAX:
+            problems.append(f"{where}: {len(lines)} lines (max {CAPTION_LINES_MAX})")
         need = CAPTION_SECONDS_PER_WORD * len(" ".join(lines).split())
         if end - start < need - 1e-9:
             problems.append(f"{where}: on screen {end - start:.1f}s, needs {need:.1f}s at {CAPTION_SECONDS_PER_WORD}s per word")
@@ -143,6 +171,43 @@ def measure(video: Path) -> tuple[list[tuple[float, int]], float]:
 FPS = 30
 
 
+def still_runs(motion: list[tuple[float, float]], exempt: list[tuple[float, float]] = (), fps: int = FPS) -> list[tuple[float, float]]:
+    """motion: (time, % change against the frame STILL_LAG frames earlier). Returns (start, seconds) of runs under
+    STILL_CHANGE longer than STILL_MAX_RUN. A reading under the threshold means the picture was still for the whole lag
+    before it, so a run lasts count + STILL_LAG frames. A frame inside an exempt (start, end) window breaks the run, so a
+    hold is never counted."""
+    runs, start, count = [], None, 0
+    for t, change in list(motion) + [(0.0, 99.0)]:  # the sentinel closes a trailing run
+        if change < STILL_CHANGE and not any(a <= t < b for a, b in exempt):
+            start, count = (t, 1) if start is None else (start, count + 1)
+            continue
+        if start is not None and (count + STILL_LAG) / fps > STILL_MAX_RUN:
+            runs.append((start - STILL_LAG / fps, (count + STILL_LAG) / fps))
+        start = None
+    return runs
+
+
+def measure_motion(video: Path) -> list[tuple[float, float]]:
+    """Per frame from the STILL_LAG-th on: how far the picture above the caption band moved against the frame STILL_LAG
+    frames earlier, in percent of full scale. Each frame is averaged down to STILL_SIZE first and differences inside
+    STILL_DEADBAND levels count as zero, so film grain and encoder noise read as nothing and slow drift still builds up."""
+    width, height = frame_size(video)
+    keep = KEEP_ABOVE_CAPTIONS["landscape" if width >= height else "portrait"]
+    w, h = STILL_SIZE
+    vf = f"crop=iw:trunc(ih*{keep}/2)*2:0:0,scale={w}:{h}:flags=area,format=gray"
+    result = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", vf, "-f", "rawvideo", "-"],
+                            capture_output=True, check=False)
+    if result.returncode != 0:
+        raise SystemExit(f"ffmpeg failed on {video}: {result.stderr.decode('utf-8', 'replace').strip()[-500:]}")
+    size = w * h
+    frames = [result.stdout[i:i + size] for i in range(0, len(result.stdout) - size + 1, size)]
+    if not frames:
+        raise SystemExit(f"no frames measured in {video}")
+    # Pure Python, about 3600 values per frame: a minute of 30fps video takes a few seconds.
+    return [(i / FPS, sum(max(0, abs(a - b) - STILL_DEADBAND) for a, b in zip(frames[i], frames[i - STILL_LAG])) / size / 255 * 100)
+            for i in range(STILL_LAG, len(frames))]
+
+
 def frames_problem(count: int, duration: float, fps: int = FPS) -> str:
     """G-frames: a render can exit cleanly and still drop frames (brag-slim, step 3); the count must be duration x fps, within one."""
     want = round(duration * fps)
@@ -157,6 +222,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("video", type=Path)
     parser.add_argument("--srt", type=Path, help="captions.srt, to time the end hold and check caption limits")
+    parser.add_argument("--plan", type=Path, help="showhow-plan.md, to skip scenes marked 'Hold: yes' in G-still")
     args = parser.parse_args()
 
     frames, duration = measure(args.video)
@@ -176,9 +242,22 @@ def main() -> int:
     else:
         print(f"G-frames PASS: {len(frames)} frames for {duration:.2f}s")
 
+    exempt = []
+    if args.plan:
+        from plan_gates import parse_plan  # here, not at the top: plan_gates imports this module
+        exempt = [(sc["start"], sc["start"] + sc["secs"]) for sc in parse_plan(args.plan.read_text(encoding="utf-8"))["scenes"] if sc["hold"]]
     if args.srt:
-        width, height = frame_size(args.video)
-        problems = caption_problems(args.srt.read_text(encoding="utf-8"), vertical=width < height)
+        exempt.append((last_caption_end(args.srt), float("inf")))
+    dead = still_runs(measure_motion(args.video), exempt)
+    if dead:
+        failed = True
+        where = ", ".join(f"{s:.1f}s-{s + n:.1f}s" for s, n in dead)
+        print(f"G-still FAIL: nothing moves above the captions at {where}; add motion or cut")
+    else:
+        print(f"G-still PASS: no run over {STILL_MAX_RUN:.0f}s under {STILL_CHANGE}% change per frame")
+
+    if args.srt:
+        problems = caption_problems(args.srt.read_text(encoding="utf-8"))
         if problems:
             failed = True
             print("G-captions FAIL: " + "; ".join(problems))

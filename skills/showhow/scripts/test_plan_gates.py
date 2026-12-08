@@ -5,13 +5,14 @@
 import re
 from pathlib import Path
 
-from plan_gates import FIELDS, SCENE3D_KINDS, VISUALS, check_plan, check_render, has_teaser, parse_chapters, parse_plan
+from plan_gates import FIELDS, LAYOUTS, SCENE3D_KINDS, VISUALS, check_plan, check_render, has_teaser, parse_chapters, parse_plan
 
 SKILL = Path(__file__).resolve().parent.parent
 
 
-def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "") -> str:
-    extra = (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "")
+def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "", layout: str | None = "auto") -> str:
+    layout = f"L{(n - 1) % 12 + 1}" if layout == "auto" else layout  # varied, one L3 at most, so promo and update plans pass P-layout
+    extra = (f"Layout: {layout}\n" if layout else "") + (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "")
     return f"### Scene {n} - {name} - {secs}s\nCounter: {counter}\nAction: {action}\nResult: x\n{extra}\n"
 
 
@@ -48,7 +49,7 @@ def main() -> None:
     # update: 2-5 changes of 10s+, counters written "1 of 2" or "Change 1 of 2".
     upd = plan("update", scene(1, "Hook", 4) + scene(2, "Search", 12, "Change 1 of 2", "type \"invoice\"")
                + scene(3, "Export", 6, "2 of 2", "click **Export**") + scene(4, "Get it", 4), preset="release")
-    assert verdicts(upd) == {"P-steps": True, "P-action": True, "P-time": False}, verdicts(upd)
+    assert verdicts(upd) == {"P-steps": True, "P-action": True, "P-time": False, "P-layout": True}, verdicts(upd)
 
     # A credits outro after "Now try it" is fine.
     outro = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**")
@@ -174,6 +175,13 @@ def main() -> None:
     assert said("A gap of 0.00001 metres.", '{"kind": "hero-number", "value": 1e-05}')[0]
     assert said("A gearbox.", '{"model": "gear-v2.glb"}')[0]
 
+    # custom kind (spec #59): a one-off module on the scaffold; the every-number-spoken rule still holds, the module's file name is no figure.
+    assert said("The helix turns once every 10 base pairs.", '{"kind": "custom", "module": "helix2.js", "pairs": 10}')[0]
+    ok, msg = said("The helix turns once every 10 base pairs.", '{"kind": "custom", "module": "helix2.js", "pairs": 10, "turns": 47}')
+    assert not ok and "47" in msg and "10" not in msg, msg
+    ok, msg = said("A helix.", '{"kind": "custom"}')
+    assert not ok and "module" in msg, msg
+
     # globe kind needs a country or a route of 2+ places (spec #14); route coordinates are not narration numbers.
     def p_params(params: str) -> tuple[bool, str]:
         return [r for r in check_plan(parse_plan(s3d(params))) if r[0] == "P-params"][0][1:]
@@ -285,10 +293,35 @@ def main() -> None:
     def pv(text: str) -> dict:
         return {n: (ok, msg) for n, ok, msg in check_plan(parse_plan(text)) if n != "P-audio"}
     good_p = promo()
-    assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words"}, pv(good_p)
+    assert all(ok for ok, _ in pv(good_p).values()) and set(pv(good_p)) == {"P-need", "P-shape", "P-hook", "P-time", "P-teaser", "P-described", "P-words", "P-layout"}, pv(good_p)
     assert parse_plan(good_p)["formats"] == ["landscape", "feed", "vertical"]
     # a promo has no step chapters: P-render passes on role chapters instead of crashing
     assert check_render(parse_plan(good_p), parse_chapters("00:00 Hook\n00:03 Promise\n00:09 Benefits\n00:35 Try it\n", 45))[1]
+    # P-layout: a layout per voiced body scene, none repeated in a row, one slam at most.
+    def lay(*layouts: str) -> tuple[bool, str]:  # "" drops the line; scene i gets layouts[i-1]
+        text = promo()
+        for i, l in enumerate(layouts, 1):
+            new = f"Layout: {l}\n" if l else ""
+            text = re.sub(rf"(### Scene {i} - (?:[^\n]*\n)*?)Layout: [^\n]*\n", lambda m: m.group(1) + new, text)
+        return pv(text)["P-layout"]
+    assert lay("L6", "Device hero", "L8 Zoomed detail", "L2", "l9")[0]
+    ok, msg = lay("L6", "L4", "", "L2", "L9")
+    assert not ok and "scene 3 has no Layout" in msg, msg
+    ok, msg = lay("L6", "L4", "L99", "L2", "L9")
+    assert not ok and "scene 3" in msg and "L99" in msg, msg
+    ok, msg = lay("L6", "L4", "L8", "L8 Zoomed detail", "L9")
+    assert not ok and "scenes 3 and 4 both use L8 Zoomed detail" in msg, msg
+    ok, msg = lay("L6", "L3", "L8", "L3", "L9")
+    assert not ok and "at most one slam" in msg and "scenes 2 and 4" in msg, msg
+    ok, msg = lay("L6", "L4", "L8, L2", "L7", "L9")
+    assert not ok and "scene 3" in msg, msg
+    # A silent scene between two voiced scenes does not break the run: L8, a silent L2 beat, L8 still fails.
+    ok, msg = pv(promo().replace("Layout: L3\n", "Layout: L8\n").replace("### Scene 4 -", "### Scene 9 - Beat - 2s\nCounter: none\nAction: none\nResult: x\nLayout: L2\n\n### Scene 4 -").replace("Layout: L4\n", "Layout: L8\n"))["P-layout"]
+    assert not ok and "both use L8" in msg, msg
+    # An outro or an unvoiced scene needs no layout; how-to and explainer plans get no P-layout line.
+    outro = promo([("Hook", 3), ("Promise", 6), ("Benefit 1", 13), ("Benefit 2", 13), ("CTA", 10), ("Outro", 3)]).replace("Layout: L6\n", "Layout: L99\n")
+    assert pv(outro)["P-layout"][0]
+    assert "P-layout" not in verdicts(re.sub(r"Layout: .*\n", "", good)) and "P-layout" not in verdicts(good) and "P-layout" not in verdicts(expl())
     # promo-general is gone: P-parse FAIL naming the replacement.
     gen_p = good_p.replace("## Mode\npromo -", "## Mode\npromo-general -")
     ok, msg = pv(gen_p)["P-parse"]
@@ -388,11 +421,11 @@ def main() -> None:
     # P-partner: a "## Partner" section turns on the partner rules (docs/research/commercial-video.md section 4).
     ms_card = "Microsoft and Teams are trademarks of the Microsoft group of companies. Used with permission from Microsoft."
 
-    def partner(status: str = "", end: str = ms_card, hl: str = "none", tr: str = "cut", narr: str = "You see the Teams admin screen.") -> str:
+    def partner(status: str = "", end: str = ms_card, hl: str = "none", tr: str = "cut", narr: str = "You see the Teams admin screen.", lay3: str = "L7") -> str:
         sec = "## Partner\n- partner: Microsoft\n- products: Microsoft Teams\n" + (f"- status: {status}\n" if status else "") + "\n"
         body = (scene(1, "Hook", 3, on_screen="Still copying data by hand?", narration="Still copying data by hand?")
                 + scene(2, "Promise", 6, narration="AI Workbench answers from your files.")
-                + scene(3, "Benefit 1", 13, narration=narr).replace("Result: x", f"Source: partner\nHighlight: {hl}\nResult: x\nTransition: {tr} -> Scene 4")
+                + scene(3, "Benefit 1", 13, narration=narr, layout=lay3).replace("Result: x", f"Source: partner\nHighlight: {hl}\nResult: x\nTransition: {tr} -> Scene 4")
                 + scene(4, "Benefit 2", 13, narration="Line 4.")
                 + scene(5, "CTA", 10, narration="Book a demo.")
                 + scene(6, "Outro", 4, on_screen=end))
@@ -407,6 +440,11 @@ def main() -> None:
     assert not pv(partner(narr="We are a Microsoft partner."))["P-partner"][0]
     assert pv(partner(status="Microsoft Solutions Partner for Security", narr="We are a Microsoft partner."))["P-partner"][0]
     assert not pv(partner(end=ms_card + " Not affiliated."))["P-partner"][0]
+    # A partner screen is shown at 1x: P-layout fails it on a layout that zooms the page (slam, lean-scroll, rail, deal, pull-back).
+    for zoom in ("L3", "L4", "L8", "L9", "L11 Pull-back"):
+        ok, msg = pv(partner(lay3=zoom))["P-layout"]
+        assert not ok and "scene 3 is a partner screen" in msg, (zoom, msg)
+    assert pv(partner(lay3="L1"))["P-layout"][0] and pv(partner(lay3="L5"))["P-layout"][0]
 
     # ## Source (ticket #41): every type parses with both sources and returns it; missing or unknown is P-parse.
     def typed(mode: str, source: str) -> str:
@@ -500,6 +538,8 @@ def main() -> None:
         return tuple(re.findall(r"^\| `([\w-]+)` \|", section, re.M))
     assert table("explainer.md", "## Visual menu") == VISUALS, table("explainer.md", "## Visual menu")
     assert table("3d-scenes.md", "## Kinds") == SCENE3D_KINDS, table("3d-scenes.md", "## Kinds")
+    menu = (SKILL / "references" / "motion-blocks.md").read_text(encoding="utf-8").split("## Layout menu")[1].split("\n## ")[0]
+    assert tuple(re.findall(r"^\| L\d+ (.+?) \|", menu, re.M)) == LAYOUTS
     print("ok")
 
 

@@ -118,9 +118,10 @@ def fill(html: str, cast_dirs: list[Path], where: str) -> tuple[str, int]:
         body = re.sub(r'\bid="([\w-]+)"', lambda i: f'id="{prefix}-{i.group(1)}"', body)
         body = re.sub(r'url\(#([\w-]+)\)', lambda u: f"url(#{prefix}-{u.group(1)})", body)
         body = re.sub(r"""(href\s*=\s*["'])#([\w-]+)""", lambda h: f"{h.group(1)}#{prefix}-{h.group(2)}", body)
-        tag = re.sub(r'\s(viewBox|data-pivots)=("[^"]*"|\'[^\']*\')', "", open_tag)
+        tag = re.sub(r'\s(viewBox|data-pivots|overflow)=("[^"]*"|\'[^\']*\')', "", open_tag)
         pivots = json.dumps(meta.get("pivots") or {}).replace("'", "&#39;")
-        tag = tag[:-1] + f' viewBox="{vb}" data-pivots=\'{pivots}\'>'
+        # overflow visible: a raised arm swings out of the viewBox and must not be clipped at the svg's box.
+        tag = tag[:-1] + f' viewBox="{vb}" data-pivots=\'{pivots}\' overflow="visible">'
         return f"{tag}{body}{close}"
 
     new, n = PLACEHOLDER.subn(one, html)

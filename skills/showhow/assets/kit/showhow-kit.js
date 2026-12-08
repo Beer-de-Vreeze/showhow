@@ -16,6 +16,22 @@
 //   kit.morph(1.0, "#shape", "M0 0L9 9", 0.8);       // MorphSVG: the path becomes the given path
 //   kit.along(1.0, "#dot", "#route", 2);             // MotionPath: the element travels along the path
 //   kit.rise(1.0, ["#a", "#b", "#c"]);               // flat scenes: each element settles up 24px, 0.15s apart
+// Promo look; the layout recipes in assets/recipes use these (motion-blocks.md, Layout menu):
+//   kit.cam(0, "#vp", [{ t: 0, cx: 720, cy: 420, z: 0.8 }, { t: 1.3, cx: 751, cy: 220, z: 2.1, ry: -12 }]);
+//                                                    // page camera: .sh-cam viewport, .sh-cam-page inside; keys in page
+//                                                    // pixels, in-out eased; z is CSS zoom; rx ry rz tilt in degrees
+//                                                    // about (cx, cy), which sits at the viewport centre plus (ox, oy)
+//   kit.dim(1.7, "#vp", [659, 125, 185, 154], 5);    // spotlight: outside the page rect darkens 0.3s, holds 5s, lifts;
+//                                                    // throws if the rect shows under a [data-keep-clear] element or the captions
+//   kit.chip("#mark", "mark");                       // logo chip top left; "example" = the Example data chip top right
+//   kit.grain("#grain", 10);                         // seeded film grain, stepped each frame for 10s
+//   kit.whip(0, "#scene", "in");                     // the scene slides in 380px from the right, blurred; "out" leaves left in 0.23s
+//   kit.slam(2.8, "#hero");                          // hero number lands at 2.8s on a near-black scrim, ring and shake
+//   kit.karaoke(0, "#captions", [{ start: 0.3, end: 3.2, text: "You find it\nin your own files" }]);
+//                                                    // promo and update captions: grey words turn ink as they are spoken
+//   kit.ease.expo, kit.ease.inOut, kit.ease.in, kit.bez(x1, y1, x2, y2)  // entrance, camera and exit eases, any cubic-bezier
+//   kit.spring(14, 260, 1)                           // a damped spring (damping, stiffness, tween seconds) as an ease
+//   kit.grey(ink, plate)                             // the lightest ink-on-plate grey with 4.5:1, for unspoken words
 (function () {
   window.showhowKit = function (tl, opts) {
     // tip: offset from the cursor element's top-left to its arrow tip, shared by move and the press.
@@ -161,12 +177,263 @@
     }
 
     // One fromTo per element, not a stagger, so each element keeps its own tween.
-    function rise(t, sels, { gap = 0.15, dy = 24, duration = 0.33 } = {}) {
+    // blur (px): the words also come into focus, the kinetic-type entrance of the hook-type recipe.
+    function rise(t, sels, { gap = 0.15, dy = 24, duration = 0.33, blur = 0 } = {}) {
+      const f = blur ? [{ filter: `blur(${blur}px)` }, { filter: "blur(0px)" }] : [{}, {}];
       sels.forEach((sel, i) => {
-        tl.fromTo(el(sel), { y: dy, opacity: 0 }, { y: 0, opacity: 1, duration, ease: "power3.out", immediateRender: false }, t + i * gap);
+        tl.fromTo(el(sel), { y: dy, opacity: 0, ...f[0] }, { y: 0, opacity: 1, ...f[1], duration, ease: "power3.out", immediateRender: false }, t + i * gap);
       });
     }
 
-    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise };
+    // Promo look (layout recipes in assets/recipes). The eases are cubic-beziers solved here, so no CustomEase plugin is needed.
+    function bez(x1, y1, x2, y2) {
+      const c = (a, b, s) => 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
+      return (p) => {
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (c(x1, x2, m) < p) lo = m; else hi = m; }
+        return c(y1, y2, (lo + hi) / 2);
+      };
+    }
+    const ease = { expo: bez(0.16, 1, 0.3, 1), inOut: bez(0.65, 0, 0.35, 1), in: bez(0.55, 0, 1, 0.45), whipIn: bez(0.1, 0.9, 0.2, 1) };
+
+    // Page camera: the camera's 8 numbers are CSS custom properties on the viewport, and showhow-kit.css turns them
+    // into zoom (re-rasterised, so text stays sharp) plus translate and tilt about the point looked at.
+    const CAM = ["cx", "cy", "z", "rx", "ry", "rz", "ox", "oy"];
+    const pages = new Map(), shots = new Map();
+    // cover: true moves each key only as far as needed so the page covers the whole viewport (zoom raised to the
+    // least that covers, the look point pulled in from the page edge), for full-bleed screens on feed and vertical.
+    // coverTop: the px at the viewport's top that an opaque scrim hides, so the page's top edge may sit under it.
+    function cam(t, viewport, keys, { cover = false, coverTop = 0 } = {}) {
+      const vp = el(viewport);
+      const page = vp.querySelector(".sh-cam-page");
+      if (!page) throw new Error(`showhowKit: cam ${viewport} has no .sh-cam-page inside`);
+      if (!keys.length) throw new Error(`showhowKit: cam ${viewport} needs at least one key`);
+      keys.forEach((k, i) => {
+        if (!(k.t >= (i ? keys[i - 1].t : 0))) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} (t ${k.t}) is before the key ahead of it; keys go in time order from 0`);
+        if (!(k.z > 0)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} needs a zoom z above 0`);
+      });
+      // Measured before the keys set --z (kit.css starts it at 1), so the sizes are page pixels; a second cam on the
+      // same viewport reuses the first size, since the page is zoomed by then.
+      const [pw, ph] = pages.get(vp) ?? R(page, 0).slice(2), [, , vw, vh] = R(vp, 0);
+      if (cover) keys = keys.map((k) => coverKey(k, [vw, vh], [pw, ph], coverTop));
+      keys.forEach((k, i) => {
+        if (!(k.cx >= 0 && k.cx <= pw && k.cy >= 0 && k.cy <= ph)) throw new Error(`showhowKit: cam ${viewport} key ${i + 1} looks at ${k.cx},${k.cy}, outside the ${pw}x${ph} page`);
+      });
+      pages.set(vp, [pw, ph]);
+      shots.set(vp, [...(shots.get(vp) ?? []), { t, keys, box: R(vp, 0) }]);
+      const at = (k) => Object.fromEntries(CAM.map((p) => [`--${p}`, k[p] ?? 0])); // a missing value is 0, never inherited
+      vp.style.setProperty("--vw", vw);
+      vp.style.setProperty("--vh", vh);
+      for (const [p, v] of Object.entries(at(keys[0]))) vp.style.setProperty(p, v);
+      keys.slice(1).forEach((b, i) => {
+        const a = keys[i];
+        if (CAM.every((p) => (a[p] ?? 0) === (b[p] ?? 0))) return; // a hold
+        tl.fromTo(vp, at(a), { ...at(b), duration: b.t - a.t, ease: ease.inOut, immediateRender: false }, t + a.t);
+      });
+    }
+
+    // The key moved the least so a flat page covers the viewport: z at least the cover zoom, then (cx, cy) clamped so
+    // no page edge comes inside. The point looked at sits at the viewport centre plus (ox, oy).
+    // An overhang on every side absorbs tilt: 3% flat (rail-tilt feed showed a corner at ry -2) plus 0.6% per degree
+    // of the key's steepest angle, since a tilted page swings its far corners in.
+    // shortcut: the in-between frames of a segment are not checked (z and cx mix linearly, their product does not);
+    // raise the pad if a still shows a sliver of page edge.
+    function coverKey(k, [vw, vh], [pw, ph], top = 0) {
+      const pad = 0.03 + 0.006 * Math.max(...["rx", "ry", "rz"].map((a) => Math.abs(k[a] ?? 0)));
+      const mx = vw * pad, my = vh * pad, ox = k.ox ?? 0, oy = k.oy ?? 0;
+      const z = Math.max(k.z, (vw + 2 * mx) / pw, (vh - top + 2 * my) / ph);
+      const clamp = (c, lo, hi) => Math.min(Math.max(c, lo), hi);
+      return { ...k, z, cx: clamp(k.cx, (vw / 2 + ox + mx) / z, pw - (vw / 2 - ox + mx) / z), cy: clamp(k.cy, (vh / 2 + oy - top + my) / z, ph - (vh / 2 - oy + my) / z) };
+    }
+
+    // Where page point (px, py) shows in root pixels at time s, flat: tilt is ignored, keys are flat once the voice reads.
+    function onScreen(vp, s, px, py) {
+      const all = shots.get(vp), { t, keys, box } = all.filter((c) => c.t <= s).at(-1) ?? all[0];
+      const i = keys.findIndex((k) => k.t > s - t), a = keys[Math.max(i < 0 ? keys.length - 1 : i - 1, 0)], b = i > 0 ? keys[i] : a;
+      const p = b === a ? 0 : ease.inOut((s - t - a.t) / (b.t - a.t)), at = (n, d = 0) => (a[n] ?? d) + ((b[n] ?? d) - (a[n] ?? d)) * p;
+      const z = at("z", 1);
+      return [box[0] + box[2] / 2 + at("ox") + (px - at("cx")) * z, box[1] + box[3] / 2 + at("oy") + (py - at("cy")) * z];
+    }
+
+    // Spotlight: everything outside rect ([x, y, w, h] in page pixels) darkens, holds for d and lifts.
+    // The dim lives in the page layer, so it pans, zooms and tilts with the camera; call cam on the viewport first.
+    function dim(t, viewport, rect, d, { fadeIn = 0.3, fadeOut = 0.3 } = {}) {
+      const vp = el(viewport);
+      if (!pages.has(vp)) throw new Error(`showhowKit: dim ${viewport}: call cam on it first`);
+      const [pw, ph] = pages.get(vp), [x, y, w, h] = rect;
+      if (!(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= pw && y + h <= ph)) throw new Error(`showhowKit: dim rect ${rect} on ${viewport} is outside the ${pw}x${ph} page`);
+      // The lit region must show while it holds: never under a [data-keep-clear] element of the root (a recipe's rail and
+      // its scrim, KEEP_CLEAR_PAD larger) or the caption plate's band, at any tenth of a second of the hold.
+      const [, , fw, fh] = R(o.root, 0), bottom = fh - karaBottom(fw, fh), plate = KARA_TWO_LINES[fh > fw ? "tall" : "wide"];
+      const clear = [...el(o.root).querySelectorAll("[data-keep-clear]")].filter((n) => !n.classList.contains("sh-karaoke"))
+        .map((n) => [n.id ? `#${n.id}` : `.${n.className}`, R(n, KEEP_CLEAR_PAD)]).concat([["the caption plate", [0, bottom - plate, fw, plate]]]);
+      const steps = Math.max(1, Math.ceil(d * 10));
+      for (let j = 0; j <= steps; j++) {
+        const s = t + fadeIn + (d * j) / steps, [x0, y0] = onScreen(vp, s, x, y), [x1, y1] = onScreen(vp, s, x + w, y + h);
+        for (const [name, [bx, by, bw, bh]] of clear)
+          if (x0 < bx + bw && x1 > bx && y0 < by + bh && y1 > by)
+            throw new Error(`showhowKit: dim rect ${rect} on ${viewport} shows under ${name} at ${s.toFixed(1)}s (${Math.round(y0)}-${Math.round(y1)}px down); raise z or move cy so it lands clear`);
+      }
+      const e = document.createElement("div");
+      e.className = "sh-dim";
+      e.setAttribute("data-layout-ignore", "");
+      place(e, x, y, w, h);
+      vp.querySelector(".sh-cam-page").appendChild(e);
+      tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: fadeIn, ease: ease.expo, immediateRender: false }, t);
+      tl.fromTo(e, { opacity: 1 }, { opacity: 0, duration: fadeOut, ease: "power2.in", immediateRender: false }, t + fadeIn + d);
+    }
+
+    // Chips: placement only. mark = the logo chip top left, example = "Example data" top right, inside the safe zone
+    // (sides 6% and top 14% on a frame taller than wide, design-floor.md; 5% and 6% on landscape), on the 4px grid.
+    const CHIPS = { mark: "left", example: "right" };
+    function chip(sel, kind) {
+      if (!Object.hasOwn(CHIPS, kind)) throw new Error(`showhowKit: chip kind ${kind}; use mark or example`);
+      const e = el(sel);
+      const [, , w, h] = R(o.root, 0), tall = h > w, g = (v) => Math.round(v / 4) * 4;
+      e.classList.add("sh-chip", `sh-chip-${kind}`);
+      Object.assign(e.style, { top: `${g(h * (tall ? 0.14 : 0.06))}px`, [CHIPS[kind]]: `${g(w * (tall ? 0.06 : 0.05))}px` });
+    }
+
+    // Film grain: the element holds an SVG with one feTurbulence (see showhow-kit.css). Its seed steps once a frame
+    // for d seconds from 0, one stepped tween, so the grain is a function of timeline time.
+    function grain(sel, d, { fps = 30 } = {}) {
+      const turb = el(sel).getElementsByTagName("feTurbulence")[0];
+      if (!turb) throw new Error(`showhowKit: grain ${sel} has no feTurbulence inside`);
+      if (!(d > 0)) throw new Error(`showhowKit: grain ${sel} needs a length d above 0`);
+      const n = Math.round(d * fps);
+      tl.fromTo(turb, { attr: { seed: 0 } }, { attr: { seed: n }, duration: d, ease: `steps(${n})`, immediateRender: false }, 0);
+    }
+
+    // Whip: the whole scene slides and blurs, it never fades. "in" arrives from 380px right in 0.3s; "out" leaves
+    // 380px left in 0.23s, so call it 0.23s before the scene ends and start the next scene's "in" on that end.
+    const WHIP = { in: [380, 0, 0.3, ease.whipIn], out: [0, -380, 0.23, ease.in] };
+    function whip(t, sel, dir) {
+      if (!Object.hasOwn(WHIP, dir)) throw new Error(`showhowKit: whip direction ${dir}; use in or out`);
+      const e = el(sel), [x0, x1, d, ez] = WHIP[dir], blur = (x) => `blur(${x ? 22 : 0}px)`;
+      tl.fromTo(e, { x: x0, filter: blur(x0) }, { x: x1, filter: blur(x1), duration: d, ease: ez, immediateRender: false }, t);
+    }
+
+    // Slam: the hero number drops from 2.6x to 0.96x in 0.23s and lands at t (put t on its spoken word), then springs
+    // to rest; a near-black scrim drops with it to 82% and stays, so the dimmed page shows faintly through, an accent
+    // ring pulses out from the number and the frame shakes for 5 frames. The video's one visible spring. el sits in a
+    // full-frame layer that starts at the root's top left; the kit adds the scrim and the ring to that layer, under el.
+    // Hide el in CSS (opacity 0). An optional sub-label inside el takes class sh-slam-sub. el's colour and the
+    // sub-label's must hold 4.5:1 over the scrim with a white or a black page under it, or slam throws.
+    const SLAM_SCRIM = 0.82;
+    function slam(t, sel) {
+      const [x, y, w, h] = R(sel, 0), e = el(sel), layer = e.parentElement, [, , fw, fh] = R(o.root, 0);
+      if (!(t >= 0.25)) throw new Error(`showhowKit: slam ${sel} at ${t}s; the drop starts 0.23s before the impact, so t must be 0.25 or later`);
+      const sub = e.querySelector(".sh-slam-sub"), [rx, ry, rw, rh] = sub ? R(sub.previousElementSibling || e, 0) : [x, y, w, h];
+      e.insertAdjacentHTML("beforebegin", `<div class="sh-slam-scrim" data-layout-ignore></div><svg class="sh-slam-ring" data-layout-ignore><circle cx="${rx + rw / 2}" cy="${ry + rh / 2}" r="80" /></svg>`);
+      const ring = e.previousElementSibling, scrim = ring.previousElementSibling, t0 = t - 0.23;
+      const under = getComputedStyle(scrim).backgroundColor;
+      for (const n of sub ? [e, sub] : [e]) {
+        const c = getComputedStyle(n).color, r = onScrim(c, under, SLAM_SCRIM);
+        if (!(r >= 4.5)) throw new Error(`showhowKit: slam ${sel}: text ${c} is ${r.toFixed(2)}:1 over the scrim, under 4.5:1`);
+      }
+      tl.fromTo(scrim, { opacity: 0 }, { opacity: SLAM_SCRIM, duration: 0.23, ease: ease.in, immediateRender: false }, t0);
+      tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 1 / 30, ease: "none", immediateRender: false }, t0);
+      tl.fromTo(e, { scale: 2.6 }, { scale: 0.96, duration: 0.23, ease: ease.in, immediateRender: false }, t0);
+      tl.fromTo(e, { scale: 0.96 }, { scale: 1, duration: 1, ease: spring(14, 260, 1), immediateRender: false }, t);
+      tl.fromTo(ring.querySelector("circle"), { attr: { r: 80, "stroke-width": 10 } },
+        { attr: { r: 0.47 * Math.max(fw, fh), "stroke-width": 1.5 }, duration: 0.53, ease: bez(0.2, 0.9, 0.3, 1), immediateRender: false }, t);
+      tl.fromTo(ring, { opacity: 1 }, { opacity: 0, duration: 0.53, ease: "none", immediateRender: false }, t);
+      // A decaying shake in discrete frame steps, scaled to the frame width (16px at 1920).
+      const steps = [1, -0.449, 0.202, -0.091, 0.041];
+      tl.fromTo(layer, { y: 0 }, { y: (16 * fw) / 1920, duration: 5 / 30, ease: (p) => steps[Math.floor(p * 5)] ?? 0, immediateRender: false }, t);
+    }
+
+    // A damped spring (mass 1) as a closed-form ease over a tween of T seconds; never back or elastic, which change the curve.
+    // Underdamped only (damping under 2 * sqrt(stiffness)): that is the form with a visible overshoot.
+    function spring(damping, stiffness, T) {
+      const w = Math.sqrt(stiffness), z = damping / (2 * w), wd = w * Math.sqrt(1 - z * z);
+      if (!(stiffness > 0 && damping > 0 && z < 1 && T > 0)) throw new Error(`showhowKit: spring(${damping}, ${stiffness}, ${T}) needs stiffness, damping and T above 0 and damping under 2 * sqrt(stiffness)`);
+      return (p) => (p >= 1 ? 1 : 1 - Math.exp(-z * w * p * T) * (Math.cos(wd * p * T) + ((z * w) / wd) * Math.sin(wd * p * T)));
+    }
+
+    // Grey-to-ink karaoke captions, for promo and update (step-3-compose.md, "Caption style"). sel is an empty caption
+    // layer inside the root; cues are { start, end, text } in seconds from t, "\n" at a two-line cue's break, in time
+    // order. One cue shows at a time on a paper plate; every word is visible from the cue's start in grey and turns
+    // ink in reading order across the first 70% of the cue (evenly per word: the cue has no word times).
+    const KARAOKE_SPAN = 0.7;
+    // The plate's bottom offset (landscape 80px; taller than wide, 35% up) and two lines of .sh-kara-cue in
+    // showhow-kit.css (test_video_gates.py checks both against the G-still crop). dim keeps clear of that band.
+    const karaBottom = (w, h) => Math.round((h > w ? h * 0.35 : 80) / 4) * 4;
+    const KARA_TWO_LINES = { wide: 144, tall: 119 };
+    const KEEP_CLEAR_PAD = 48; // about the scrim's fade beyond a recipe's rail
+    function karaoke(t, sel, cues) {
+      const layer = el(sel);
+      cues.forEach((c, i) => {
+        if (!(c.end - c.start >= 0.3 && c.start >= (i ? cues[i - 1].end : 0))) throw new Error(`showhowKit: karaoke cue ${i + 1} (${c.start}-${c.end}s) must last 0.3s or more and start at or after the cue ahead of it ends`);
+        // A third line lifts the plate into the content on feed and vertical (G-captions, video_gates.py).
+        if (c.text.split("\n").length > 2) throw new Error(`showhowKit: karaoke cue ${i + 1} has ${c.text.split("\n").length} lines; split it, 2 at most`);
+      });
+      const [, , w, h] = R(o.root, 0), tall = h > w;
+      // Landscape: 80px from the bottom. Taller than wide: the bottom edge at 35% up, the lowest the safe zone allows.
+      // The plate floats over the scene, a full-bleed screen included; recipes keep their text and focus above it.
+      layer.classList.add("sh-karaoke");
+      layer.classList.toggle("sh-karaoke-tall", tall);
+      layer.setAttribute("data-keep-clear", "");
+      layer.style.bottom = `${karaBottom(w, h)}px`;
+      const groups = cues.map((c) => {
+        const p = document.createElement("p");
+        p.className = "sh-kara-cue";
+        const spans = [];
+        c.text.split("\n").forEach((line, li) => {
+          if (li) p.appendChild(document.createElement("br"));
+          line.trim().split(/\s+/).filter(Boolean).forEach((word, wi) => {
+            if (wi) p.appendChild(document.createTextNode(" "));
+            const s = document.createElement("span");
+            s.textContent = word;
+            spans.push(p.appendChild(s));
+          });
+        });
+        layer.appendChild(p);
+        return [c, p, spans];
+      });
+      if (!groups.length) return;
+      const cs = getComputedStyle(groups[0][1]), ink = cs.color, gr = grey(ink, cs.backgroundColor);
+      layer.style.setProperty("--sh-kara-grey", gr);
+      for (const [c, p, spans] of groups) {
+        const a = t + c.start, b = t + c.end, slot = (KARAOKE_SPAN * (c.end - c.start)) / spans.length;
+        tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none", immediateRender: false }, a);
+        tl.fromTo(p, { opacity: 1 }, { opacity: 0, duration: 0.1, ease: "power2.in", immediateRender: false }, b - 0.1);
+        spans.forEach((s, i) => {
+          tl.fromTo(s, { color: gr }, { color: ink, duration: Math.min(slot, 0.2), ease: "none", immediateRender: false }, a + i * slot);
+        });
+      }
+    }
+
+    // The lightest mix of ink into the plate whose text still has 4.5:1 on the plate (WCAG, design-floor.md), as rgb().
+    // Takes computed colours: rgb()/rgba() or color(srgb ...). Throws when the ink itself fails, or the plate is see-through.
+    function grey(ink, plate) {
+      const [i, ia] = rgb(ink), [p, pa] = rgb(plate);
+      if (ia < 1 || pa < 1) throw new Error(`showhowKit: karaoke needs an opaque plate and ink, got ${plate} and ${ink}`);
+      const ratio = (a) => contrast(a, p);
+      if (!(ratio(i) >= 4.5)) throw new Error(`showhowKit: karaoke ink ${ink} is ${ratio(i).toFixed(2)}:1 on its plate ${plate}, under 4.5:1`);
+      for (let k = 0; k <= 100; k++) {
+        const m = p.map((v, j) => Math.round(v + ((i[j] - v) * k) / 100));
+        if (ratio(m) >= 4.5) return `rgb(${m.join(", ")})`;
+      }
+    }
+
+    // The worst contrast of opaque text over a scrim of colour `scrim` at `alpha`, with a white or a black page under it.
+    function onScrim(text, scrim, alpha) {
+      const [t, ta] = rgb(text), [s] = rgb(scrim);
+      if (ta < 1) throw new Error(`showhowKit: text over a scrim needs an opaque colour, got ${text}`);
+      return Math.min(...[0, 255].map((page) => contrast(t, s.map((v) => v * alpha + page * (1 - alpha)))));
+    }
+    // Computed colours, rgb()/rgba() or color(srgb ...), as [[r, g, b], alpha]; WCAG contrast of two [r, g, b].
+    function rgb(c) {
+      const n = c.match(/[\d.]+/g).map(Number), f = c.startsWith("color(") ? 255 : 1;
+      return [n.slice(0, 3).map((v) => v * f), n[3] ?? 1];
+    }
+    function contrast(a, b) {
+      const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, k) => s + v * [0.2126, 0.7152, 0.0722][k], 0);
+      const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    }
+
+    return { R, ring, move, ripple, counter, draw, words, count, bar, morph, along, rise, cam, dim, chip, grain, whip, slam, karaoke, grey, spring, bez, ease };
   };
 })();

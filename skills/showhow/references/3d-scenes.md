@@ -14,7 +14,7 @@ Visual: scene3d
 Params: {"kind": "machine", "driver": 12, "idler": 24, "driven": 36}
 ```
 
-- `kind` picks a recipe from the Kinds table.
+- `kind` picks a recipe from the Kinds table, or `custom` for a shape no recipe covers (see Custom).
 - `model` is the escape hatch for anything without a recipe: a glTF (`.gltf` or `.glb`) the user supplies, or one with a clear CC0 or CC BY licence noted in `work/sources.md`.
   It replaces the procedural build; `kind` may then be left out.
 - Every number in `Params:` is spoken somewhere in the narration, so the model never contradicts the voice.
@@ -27,6 +27,7 @@ Params: {"kind": "machine", "driver": 12, "idler": 24, "driven": 36}
 | `machine` | Gears, shafts, discs, springs and blade rows from `Params` numbers, moving by closed-form kinematics | `assets/scene3d/machine.js` |
 | `globe` | Natural Earth globe, highlighted country, great-circle route arcs, zoom to the region, match cut to the flat map | `assets/scene3d/globe.js` |
 | `hero-number` | One key figure as extruded 3D text | `assets/scene3d/hero-number.js` |
+| `custom` | A one-off shape no recipe covers, written for this video on the scaffold | `Params.module` in the composition folder |
 
 A new kind is one row here, one entry in `SCENE3D_KINDS` in `scripts/plan_gates.py`, and one module in `assets/scene3d/` built on `scene3d.js`.
 `scripts/test_plan_gates.py` fails when this table's kinds and `SCENE3D_KINDS` differ.
@@ -153,6 +154,29 @@ A new kind is one row here, one entry in `SCENE3D_KINDS` in `scripts/plan_gates.
 - Use it for one number per scene, 1 to 8 glyphs; longer strings are heavy geometry and unreadable.
 
 Fixtures: `scripts/fixtures/globe-route/` and `scripts/fixtures/hero-number/`; both follow the gear-train recipe for the determinism check.
+
+## Custom
+
+For a shape whose form is the point and that no kind covers (a helix, a lock gate, a bridge), write a one-off module:
+
+```
+Params: {"kind": "custom", "module": "helix.js", "pairs": 10, "turns": 2}
+```
+
+- `module` is a `.js` file in the composition folder, next to `index.html`; it imports `./assets/scene3d/scene3d.js` and exports a build that takes `(stage, P)` and returns `render(t)`, like the recipe modules.
+- The module writes geometry and motion only.
+  Light, camera, toon materials, edges, silhouettes, labels and theme colours come from the scaffold, so it looks like the recipes: fills from `tint(theme.paper, theme.ink, u)`, the narrated part in `theme.accent`, never a hex or a grey `MeshStandardMaterial`.
+  Smooth tubes and spheres take `hull` for their outline (crease edges draw an open tube's end rings), with at least 16 sides so `edgeLines` adds no lengthwise lines.
+- Everything in "Every frame from t" holds; the draw-on and grow-in tricks that keep it pure are a `setDrawRange` and a visibility switch set from `t`, never a geometry rebuilt per frame.
+- `scripts/fixtures/custom-helix/` is the worked example: a DNA double helix that draws on, grows its base pairs and turns.
+
+Guards, each in its usual home:
+
+- P-params: `module` must name a `.js` file, and every other number in `Params` is spoken (the module's file name is exempt, like a model's).
+- Determinism: the seek-away-and-back check in "Check it", on the composition (`npx hyperframes snapshot <dir> --at 3,10,3 --no-end`) or on a fixture with `check_fixture.py`.
+- A still at the plan approval stop (`step-2-plan.md`, "Custom 3D still").
+- At delivery, a custom scene that passed is offered once as a draft recipe in `~/.showhow/scene3d/<name>.js` (`step-4-deliver.md`, "Tell the user").
+  New public kinds are picked from the drafts people reuse; promoting one is a manual pull request that adds its row, its `SCENE3D_KINDS` entry and a fixture.
 
 ## Machine effects: cutaway, exploded view, slow motion, airflow
 

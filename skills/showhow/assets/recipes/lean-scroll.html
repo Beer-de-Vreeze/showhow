@@ -1,0 +1,93 @@
+<!-- Recipe lean-scroll (layout L4 Device hero, references/motion-blocks.md): the whole product page fills the frame,
+     leaning in 3D and scrolling while the title and one line of copy sit on a readability scrim, then settles flat
+     before the voice reads it. Under the scrim the ground is the paper with one soft radial light, never a linear gradient.
+     Landscape: title on the left, the page running off the right. Feed and vertical: title on top, the page under it,
+     the caption pill floating over the page.
+     Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with the Northwind demo screen.
+     Video-level chrome (the mark chip, grain, captions) lives in index.html, not here. -->
+<template>
+  <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
+  <style>
+    .ls {
+      position: absolute; inset: 0; color: var(--ink); font-family: var(--font-body);
+      background: radial-gradient(ellipse 70% 80% at 68% 45%, color-mix(in srgb, var(--paper), #fff 55%) 0%, var(--paper) 70%);
+    }
+    /* Full bleed: the camera's viewport is the frame; the page is bigger than it and runs off the edges. */
+    .ls .sh-cam { inset: 0; }
+    /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
+    .ls .sh-cam-page { width: 1440px; height: 1300px; }
+    .ls .sh-cam-page > img { border-radius: 16px; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.35); }
+    .ls-copy { position: absolute; left: 120px; top: 332px; width: 600px; }
+    .ls-title {
+      margin: 0;
+      font: 700 96px/1.02 var(--font-display);
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+      opacity: 0;
+    }
+    .ls-line { margin: 32px 0 0; font-size: 38px; line-height: 1.3; color: var(--muted); text-wrap: balance; opacity: 0; }
+    /* Feed 4:5 and vertical 9:16: the copy across the top under the chips (top 14%), on a scrim from the top that clears
+       just under it; the page leans in under the copy. */
+    .ls:not([data-shape="wide"]) .sh-scrim { --sh-scrim-dir: 180deg; --sh-scrim-mid: 97%; }
+    .ls:not([data-shape="wide"]) .ls-copy { left: 64px; width: 888px; }
+    .ls[data-shape="tall"] .sh-scrim { --sh-scrim-hold: 34%; --sh-scrim-clear: 40%; }
+    .ls[data-shape="tall"] .ls-copy { top: 372px; }
+    .ls[data-shape="tall"] .ls-title { font-size: 72px; }
+    .ls[data-shape="tall"] .ls-line { margin-top: 20px; font-size: 32px; }
+    .ls[data-shape="feed"] .sh-scrim { --sh-scrim-hold: 30%; --sh-scrim-clear: 37%; }
+    .ls[data-shape="feed"] .ls-copy { top: 264px; }
+    .ls[data-shape="feed"] .ls-title { font-size: 52px; }
+    .ls[data-shape="feed"] .ls-line { margin-top: 12px; font-size: 28px; }
+  </style>
+<!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the ls- ids when a video uses the recipe twice. -->
+  <div id="root" data-composition-id="lean-scroll" data-width="1920" data-height="1080">
+    <div class="ls">
+      <div id="ls-vp" class="sh-cam">
+        <div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div><!-- FILL: the screenshot -->
+      </div>
+      <div class="sh-scrim"></div>
+      <div class="ls-copy">
+        <h2 id="ls-title" class="ls-title">Every store on one page</h2><!-- FILL: the promise, under 7 words -->
+        <p id="ls-line" class="ls-line">Orders, revenue and deliveries for all six regions</p><!-- FILL: one line, under 12 words -->
+      </div>
+      <!-- Invented data on screen: keep the Example data chip. A real product screen with real data: delete it and its kit.chip line. -->
+      <div id="ls-example">Example data</div>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    (() => {
+      const ROOT = '[data-composition-id="lean-scroll"]'; // FILL: the composition id
+      // FILL: camera keys in page pixels for the landscape frame; t in seconds from the scene start. ox 380 keeps the page
+      // right of the title and oy 60 under the chips; every key fills the frame, the page running off at least two edges
+      // (test_recipes.py checks it).
+      // The page leans (ry -24, rx 6) and scrolls down, then settles under 4 degrees by READ on the part the voice reads.
+      // Any tilt (rx, ry, rz) must be under 4 degrees from READ on (test_recipes.py checks it).
+      const KEYS = [
+        { t: 0, cx: 720, cy: 300, z: 0.95, ry: -24, rx: 6, ox: 380, oy: 60 },
+        { t: 3.2, cx: 720, cy: 900, z: 0.95, ry: -18, rx: 4, ox: 380, oy: 60 },
+        { t: 5.0, cx: 720, cy: 760, z: 1.05, ry: -3, ox: 380, oy: 60 },
+        { t: 8.0, cx: 720, cy: 760, z: 1.1, ry: -2, ox: 380, oy: 60 },
+      ];
+      // Feed and vertical: the page centred under the copy (ox, oy from the frame centre), the zoom scaled by z.
+      const PORTRAIT = { feed: { z: 1.3, ox: 0, oy: -20 }, tall: { z: 1.4, ox: 0, oy: -10 } };
+      // FILL: READ is when the camera lands and the voice names what is on the page; the page is flat from here on.
+      // No dim here: its spread would darken the copy on the left too. To point at one part, end on rail-window or rail-tilt.
+      const READ = 5.0;
+
+      const tl = gsap.timeline({ paused: true });
+      const root = document.querySelector(ROOT), img = root.querySelector(".sh-cam-page img"); // plain-string selectors: hyperframes check rejects template literals in them
+      Promise.all([document.fonts.ready, img.decode()]).then(() => {
+        const kit = showhowKit(tl, { root: ROOT });
+        const [, , w, h] = kit.R(ROOT, 0), shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed", f = PORTRAIT[shape];
+        root.querySelector(".ls").dataset.shape = shape;
+        kit.cam(0, "#ls-vp", f ? KEYS.map((k) => ({ ...k, z: k.z * f.z, ox: f.ox, oy: f.oy })) : KEYS, { cover: !!f }); // feed and vertical: the page always covers the frame
+        kit.chip("#ls-example", "example");
+        kit.rise(0.3, ["#ls-title", "#ls-line"]);
+        window.__timelines["lean-scroll"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
+      });
+    })();
+  </script>
+</template>

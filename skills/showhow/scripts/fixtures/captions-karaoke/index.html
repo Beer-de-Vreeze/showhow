@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="assets/gsap/gsap.min.js"></script><!-- local GSAP, staged; never a CDN at render time -->
+    <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
+    <style>
+      /* A plain ground and no grain: check_fixture.py --captions reads the plate, ink and grey from exact pixel colours. */
+      #root { background: var(--paper); overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1920" data-height="1080" data-format="landscape">
+      <!-- The caption layer, empty: kit.karaoke writes one plate per cue into it and marks it keep-clear. -->
+      <div id="captions"></div>
+    </div>
+    <script src="assets/kit/showhow-kit.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // The cues as Step 3 writes them for captions.srt: times from the voice, "\n" at the two-line break.
+      const CUES = [
+        { start: 0.3, end: 3.3, text: "You find the answer\nin your own files" },
+        { start: 3.5, end: 6.3, text: "Every order and return\nin one place" },
+        { start: 6.5, end: 9.5, text: "Try it free today" },
+      ];
+      document.fonts.ready.then(() => {
+        const kit = showhowKit(tl, { root: "#root" });
+        kit.karaoke(0, "#captions", CUES);
+        window.__timelines["main"] = tl;
+      });
+    </script>
+  </body>
+</html>

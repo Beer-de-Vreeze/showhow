@@ -1,11 +1,18 @@
 """Stage a fixture and check it draws every frame from t alone.
 
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/check_fixture.py <fixture> [--theme showhow] [--at 3,10,3]
+      [--format landscape,feed,vertical]
 
 Copies scripts/fixtures/<fixture> to scripts/out/<fixture>/composition, stages it with stage.py, snapshots it
 with the pinned HyperFrames (SwiftShader, --no-browser-gpu) at the given times, and diffs the first and the
 last still, which must be the same time: any changed pixel is hidden state. Prints the count and exits 1 if
 it is not 0. The stills stay in scripts/out/<fixture>/stills for a look.
+A fixture named after a recipe (assets/recipes/<fixture>.html) gets the staged recipe copied to
+compositions/<fixture>.html, the step the agent takes, and must pass `hyperframes check` there (lint, layout,
+contrast), as the agent's composition must before its stills. --format checks resized copies (render.size_copy, as
+render.py makes them) instead, each with `hyperframes check` and its stills in scripts/out/<fixture>/<format>/stills.
+--captions also checks the caption band of the first still, taken mid-cue on a plain ground: the ink and the grey of
+the unspoken words must each have at least 4.5:1 on the plate (design-floor.md), and the grey must not be the ink.
 """
 
 from __future__ import annotations
@@ -19,9 +26,10 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 from cast import inject
-from render import write_stills
-from tools import run_cli
-from stage import resolve, stage
+from render import parse_formats, size_copy, write_stills
+from tools import hyperframes, run_cli
+from video_gates import KEEP_ABOVE_CAPTIONS
+from stage import contrast, resolve, stage
 
 HERE = Path(__file__).resolve().parent
 
@@ -36,6 +44,15 @@ def snapshot_pair(comp: Path, at: str, stills: Path, run=run_cli) -> tuple[Path,
     return stills / "scene-01.png", stills / f"scene-{len(times):02d}.png"
 
 
+def check(comp: Path, run=run_cli) -> bool:
+    """`hyperframes check` on the staged composition, pinned like the render; prints its report when it fails."""
+    code, out = run(hyperframes("check", comp, "--no-browser-gpu"))
+    print(f"{comp.parent.name}: hyperframes check {'passed' if code == 0 else 'FAILED'}")
+    if code:
+        print(out[-4000:])
+    return code == 0
+
+
 def changed_pixels(a: Path, b: Path) -> int:
     with Image.open(a) as x, Image.open(b) as y:
         if x.size != y.size:
@@ -46,11 +63,28 @@ def changed_pixels(a: Path, b: Path) -> int:
     return most.width * most.height - most.histogram()[0]
 
 
+def caption_contrast(still: Path) -> tuple[float, float]:
+    """(ink, grey) contrast on the plate in the caption band of a still on a plain ground: the plate is the band's
+    most common colour, the ink its darkest, the grey the most common colour clearly off the plate that is not the ink
+    (glyph edges spread over many colours, a word's fill is one)."""
+    with Image.open(still) as im:
+        w, h = im.size
+        band = im.convert("RGB").crop((0, int(h * KEEP_ABOVE_CAPTIONS["landscape" if w >= h else "portrait"]), w, h))
+    colours = sorted(band.getcolors(w * h), reverse=True)
+    plate = colours[0][1]
+    ink = min((c for _, c in colours), key=lambda c: -contrast(c, plate))
+    # No caption drawn (the kit threw at build time) leaves only the plate: 1:1, a failure, not a crash.
+    grey = next((c for _, c in colours if c != ink and contrast(c, plate) >= 1.5), plate)
+    return contrast(ink, plate), contrast(grey, plate)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("fixture", help="a folder name in scripts/fixtures")
     p.add_argument("--theme", default="showhow")
     p.add_argument("--at", default="3,10,3", help="snapshot times; the first and last must match")
+    p.add_argument("--format", help="a comma list of formats to check as resized copies, as render.py makes them")
+    p.add_argument("--captions", action="store_true", help="also check the ink and grey caption contrast on the first still")
     args = p.parse_args(argv)
     src = HERE / "fixtures" / args.fixture
     if not (src / "index.html").is_file():
@@ -62,10 +96,26 @@ def main(argv: list[str] | None = None) -> int:
     stage(comp, resolve(theme=args.theme))
     # every fixture with characters gets them, from its own cast/ kits or else the starter cast (references/characters.md)
     inject(comp, src / "cast")
-    first, last = snapshot_pair(comp, args.at, out / "stills")
-    n = changed_pixels(first, last)
-    print(f"{args.fixture}: {n} changed pixels between {first.name} and {last.name} (stills in {out / 'stills'})")
-    return 1 if n else 0
+    recipe = comp / "assets" / "recipes" / f"{args.fixture}.html"
+    if recipe.is_file():
+        (comp / "compositions").mkdir(exist_ok=True)
+        shutil.copy2(recipe, comp / "compositions" / recipe.name)
+    failed = 0
+    for fmt in parse_formats(args.format) if args.format else [None]:
+        target, name = (comp, args.fixture) if fmt is None else (out / fmt / "composition", f"{args.fixture} {fmt}")
+        if fmt:
+            size_copy(comp, target, fmt)
+        failed += recipe.is_file() and not check(target)  # each format's copy is checked, as the agent renders each
+        first, last = snapshot_pair(target, args.at, target.parent / "stills")
+        n = changed_pixels(first, last)
+        print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")
+        failed += bool(n)
+        if args.captions:
+            ink, grey = caption_contrast(first)
+            ok = ink >= 4.5 and 4.5 <= grey < ink
+            print(f"{name}: caption ink {ink:.2f}:1, unspoken grey {grey:.2f}:1 on the plate ({'ok' if ok else 'FAIL, needs 4.5:1 and a grey lighter than the ink'})")
+            failed += not ok
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

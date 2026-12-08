@@ -1,0 +1,85 @@
+<!-- Recipe logo-wipe (layout L10 Logo sting, references/motion-blocks.md): the end card. The logo wipes in behind
+     an accent bar while the block settles from slightly oversize, then the URL line and a short note rise under it.
+     The settle is expo-out with no overshoot: the video's one visible spring belongs to the slam.
+     Centred in every format; on feed and vertical the block centres above the caption band.
+     Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with a placeholder wordmark.
+     Video-level chrome lives in index.html, not here; hide the mark chip during this scene, the logo is on screen. -->
+<template>
+  <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
+  <style>
+    .lw { position: absolute; inset: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); }
+    .lw-stage { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+    .lw-block { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .lw-mark { position: relative; }
+    .lw-logo {
+      display: flex; align-items: center; gap: 32px;
+      clip-path: inset(0 100% 0 0);
+      font: 700 136px/1 var(--font-display); letter-spacing: -0.02em;
+    }
+    /* FILL: a logo image instead of the placeholder: <img src="assets/brand/logo.svg" alt="..."> at about 120px high, at most 600px wide on feed and vertical. */
+    .lw-logo > img, .lw-logo > svg { display: block; height: 120px; width: auto; }
+    .lw-bar {
+      position: absolute; left: -10px; top: -16px; bottom: -16px; width: 20px;
+      border-radius: 10px; background: var(--accent);
+    }
+    .lw-url { margin: 48px 0 0; font: 700 48px/1.1 var(--font-body); letter-spacing: -0.02em; opacity: 0; }
+    .lw-note { max-width: 1200px; margin: 16px 0 0; font: 400 32px/1.3 var(--font-body); color: var(--muted); text-wrap: balance; opacity: 0; }
+    /* Feed 4:5 and vertical 9:16: the block centres between the chip row (top 14%) and the caption band (about 59%
+       down, video_gates.py). */
+    .lw[data-shape="tall"] .lw-stage { top: 360px; height: 760px; }
+    .lw[data-shape="feed"] .lw-stage { top: 264px; height: 520px; }
+    /* Inside the 6% side margins: the block is at most 952px wide, a logo image at most 600px, the note wraps. */
+    .lw:not([data-shape="wide"]) .lw-block { max-width: 952px; }
+    .lw:not([data-shape="wide"]) .lw-logo { font-size: 96px; gap: 24px; }
+    /* A definite height, so the width follows the aspect ratio even for an SVG with only a viewBox (no intrinsic
+       size), which otherwise collapses in the flex row; contain keeps a logo wider than 6:1 undistorted. */
+    .lw:not([data-shape="wide"]) .lw-logo > img { height: 100px; max-width: 600px; object-fit: contain; }
+    .lw:not([data-shape="wide"]) .lw-logo > svg { height: 88px; }
+    .lw:not([data-shape="wide"]) .lw-url { margin-top: 40px; font-size: 44px; }
+    .lw:not([data-shape="wide"]) .lw-note { font-size: 30px; }
+  </style>
+  <!-- FILL: the composition id here, in ROOT below and in index.html's host. -->
+  <div id="root" data-composition-id="logo-wipe" data-width="1920" data-height="1080">
+    <div class="lw">
+      <div class="lw-stage">
+        <div id="lw-block" class="lw-block">
+          <div class="lw-mark">
+            <!-- FILL: the brand's logo (an <img> from assets/brand/); this placeholder wordmark is for the fixture only. -->
+            <div id="lw-logo" class="lw-logo">
+              <img src="assets/recipes/northwind-mark.svg" alt="" /><!-- an SVG with only a viewBox, the hardest logo case: no intrinsic size -->
+              <span>Northwind</span>
+            </div>
+            <div id="lw-bar" class="lw-bar"></div>
+          </div>
+          <p id="lw-url" class="lw-url">northwind.example</p><!-- FILL: the URL, without https:// -->
+          <p id="lw-note" class="lw-note">Northwind and Northwind Cloud are trademarks of Northwind Traders.</p><!-- FILL: one short line, the trademark line, or delete it and its id below -->
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    (() => {
+      const ROOT = '[data-composition-id="logo-wipe"]'; // FILL: the composition id
+      const T_WIPE = 0.07, T_URL = 0.6; // FILL: when the logo wipes in (on the final hit) and the URL line follows
+
+      const tl = gsap.timeline({ paused: true });
+      const root = document.querySelector(ROOT), imgs = [...root.querySelectorAll(".lw-logo img")]; // plain-string selectors: hyperframes check rejects template literals in them
+      Promise.all([document.fonts.ready, ...imgs.map((i) => i.decode())]).then(() => {
+        const kit = showhowKit(tl, { root: ROOT });
+        const [, , w, h] = kit.R(ROOT, 0);
+        root.querySelector(".lw").dataset.shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        const [, , lw] = kit.R("#lw-logo", 0);
+        // The block settles down from slightly oversize while the logo unmasks left to right behind the bar.
+        tl.fromTo("#lw-block", { scale: 1.06 }, { scale: 1, duration: 1.0, ease: kit.ease.expo, immediateRender: false }, 0);
+        tl.fromTo("#lw-logo", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.47, ease: kit.ease.inOut, immediateRender: false }, T_WIPE);
+        tl.fromTo("#lw-bar", { x: 0 }, { x: lw, duration: 0.47, ease: kit.ease.inOut, immediateRender: false }, T_WIPE);
+        tl.fromTo("#lw-bar", { opacity: 1 }, { opacity: 0, duration: 0.12, ease: "power2.in", immediateRender: false }, T_WIPE + 0.47);
+        kit.rise(T_URL, ["#lw-url", "#lw-note"], { gap: 0.2 });
+        window.__timelines["logo-wipe"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
+      });
+    })();
+  </script>
+</template>

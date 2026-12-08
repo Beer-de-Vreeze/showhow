@@ -2,7 +2,7 @@
   "name": "person",
   "style": "geo",
   "role": "plain",
-  "skin": 2,
+  "skin": 3,
   "hair": "brown",
   "concept": "A plain person: the base to dress yourself.",
   "pivots": {

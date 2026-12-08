@@ -29,6 +29,7 @@ Check these on snapshot frames of the title, one step and the outro, together in
   - No bounce or overshoot on chrome; at most one visible spring in the whole video.
   - Nothing scales up from zero.
     Things arrive by moving a short way (16-40px), by unmasking, or by settling down from slightly oversize (about 1.05-1.1x).
+    One exception: a promo's dark hero number (`kit.slam`, promo.md "Motion and layout") drops from 2.6x and lands on the video's one visible spring.
   - Exits ease in and are shorter than entrances (about 0.2s).
   - Words arrive as whole words, 4-6 frames apart in a title, never letter by letter.
     Letter-by-letter typing is only for the product's own input fields.
@@ -55,6 +56,8 @@ Seeing one in a frame means rewrite the element, not soften it.
 - **Coloured glows, coloured shadows and neon borders** on cards and titles.
   The one exception is `release`'s subtle audio-reactive glow on cards and the title (tones.md, audio.md).
 - **Blurred colour blobs or a full-frame gradient as the background.** It reads as filler and bands under H.264. Use a solid ground, the product's own surface, or a texture from the subject's world.
+  One exception: a readability scrim, the paper fading out from behind the text that sits over a full-bleed screen (the kit's `.sh-scrim`: 97% at the text's edge, 90% at 34%, clear by 52%).
+  It is never decoration, and a scene has at most one.
 - **Glass and blur as decoration.** Use them only where they show something (a sheet over the app).
 - **Same-size icon-plus-heading cards as the structure** of a title or recap. Use the product's real screen, a list, or one strong statement.
 - **Emoji or Unicode glyphs as icons.** Use the product's own icons or one drawn SVG set in one stroke weight.

@@ -1,0 +1,117 @@
+<!-- Recipe deal-cta (layout L9 Glimpse grid, references/motion-blocks.md): three windows on the real screen recap
+     the benefits, dealt in one after another, then a capsule button with the call to action.
+     One dominant tile and two smaller ones, each framing one page rect, with its benefit in the tile's title bar.
+     The tiles settle with the expo-out entrance and never overshoot: the video's one visible spring belongs to the slam.
+     Landscape: the big tile left, the two small ones stacked right. Vertical: the big tile on top, the two small ones
+     side by side under it. Feed: tiles 1 and 2 side by side, larger, and no tile 3 (three tiles are too small to read
+     there). The capsule sits under the tiles, a clear gap (about 100px) above the floating caption pill.
+     Copy it to compositions/<scene-id>.html and fill every FILL line; it renders as is with the Northwind demo screen.
+     Video-level chrome (the mark chip, grain, captions) lives in index.html, not here. -->
+<template>
+  <link rel="stylesheet" href="assets/kit/showhow-kit.css" />
+  <style>
+    .dc { position: absolute; inset: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); }
+    /* A tile is a small window: the benefit in a title bar, the screen under it. */
+    .dc-tile {
+      position: absolute; overflow: hidden; opacity: 0;
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--paper) 30%, #fff);
+      box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.35);
+    }
+    .dc-label {
+      box-sizing: border-box; height: 72px; margin: 0; padding: 0 28px;
+      display: flex; align-items: center;
+      border-bottom: 2px solid color-mix(in srgb, var(--paper), var(--ink) 10%);
+      font: 700 36px/1 var(--font-body); letter-spacing: -0.02em;
+    }
+    .dc .sh-cam { left: 0; right: 0; top: 72px; bottom: 0; background: color-mix(in srgb, var(--paper), var(--ink) 6%); }
+    /* FILL: the screenshot's size in CSS px (a 2x screenshot shown at half its pixels). */
+    .dc .sh-cam-page { width: 1440px; height: 1300px; }
+    .dc-cta {
+      position: absolute; left: 0; right: 0; display: flex; justify-content: center;
+    }
+    .dc-capsule {
+      padding: 24px 56px; border-radius: 999px;
+      background: var(--ink); color: var(--paper);
+      font: 700 48px/1 var(--font-body); letter-spacing: -0.02em;
+      box-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+    }
+    /* Landscape: big tile left, two small tiles stacked right, the capsule centred under them. */
+    .dc[data-shape="wide"] #dc-tile-1 { left: 96px; top: 152px; width: 1040px; height: 440px; }
+    .dc[data-shape="wide"] #dc-tile-2 { left: 1168px; top: 152px; width: 656px; height: 204px; }
+    .dc[data-shape="wide"] #dc-tile-3 { left: 1168px; top: 388px; width: 656px; height: 204px; }
+    .dc[data-shape="wide"] .dc-cta { top: 632px; } /* ends at 728px, 128px above a two-line caption pill (from 856px) */
+    /* Feed 4:5 and vertical 9:16: under the chips (top 14%) and above a two-line caption pill (its bottom edge 35% up);
+       the big tile on top, the small ones side by side, the capsule under them. */
+    .dc:not([data-shape="wide"]) .dc-label { height: 56px; padding: 0 20px; font-size: 28px; }
+    .dc:not([data-shape="wide"]) .sh-cam { top: 56px; }
+    .dc:not([data-shape="wide"]) .dc-capsule { font-size: 40px; padding: 20px 48px; }
+    .dc[data-shape="tall"] #dc-tile-1 { left: 64px; top: 352px; width: 952px; height: 328px; }
+    .dc[data-shape="tall"] #dc-tile-2 { left: 64px; top: 704px; width: 460px; height: 200px; }
+    .dc[data-shape="tall"] #dc-tile-3 { left: 556px; top: 704px; width: 460px; height: 200px; }
+    .dc[data-shape="tall"] .dc-cta { top: 948px; } /* ends at 1028px, 100px above the pill (from about 1128px) */
+    .dc[data-shape="feed"] #dc-tile-1 { left: 64px; top: 272px; width: 460px; height: 280px; }
+    .dc[data-shape="feed"] #dc-tile-2 { left: 556px; top: 272px; width: 460px; height: 280px; }
+    .dc[data-shape="feed"] #dc-tile-3 { display: none; } /* the script deals two tiles on feed */
+    .dc[data-shape="feed"] .dc-cta { top: 592px; } /* ends at 660px, about 100px above the pill (from about 758px) */
+    .dc[data-shape="feed"] .dc-capsule { font-size: 32px; padding: 20px 44px; }
+  </style>
+  <!-- FILL: the composition id here, in ROOT below and in index.html's host; prefix the dc- ids when a video uses the recipe twice. -->
+  <div id="root" data-composition-id="deal-cta" data-width="1920" data-height="1080">
+    <div class="dc">
+      <!-- FILL: one benefit per tile, under 5 words; tile 1 is the big one, so give it the strongest benefit; feed shows tiles 1 and 2 only. -->
+      <div id="dc-tile-1" class="dc-tile">
+        <div id="dc-vp-1" class="sh-cam"><div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div></div><!-- FILL: the screenshot, in all three tiles -->
+        <p class="dc-label">Every order in one place</p>
+      </div>
+      <div id="dc-tile-2" class="dc-tile">
+        <div id="dc-vp-2" class="sh-cam"><div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div></div>
+        <p class="dc-label">Faster deliveries</p>
+      </div>
+      <div id="dc-tile-3" class="dc-tile">
+        <div id="dc-vp-3" class="sh-cam"><div class="sh-cam-page" data-layout-allow-overflow><img src="assets/recipes/northwind.png" alt="" /></div></div>
+        <p class="dc-label">Your best regions first</p>
+      </div>
+      <div class="dc-cta"><div id="dc-capsule" class="dc-capsule">Try Northwind free</div></div><!-- FILL: the call to action, under 5 words -->
+      <!-- Invented data on screen: keep the Example data chip. A real product screen with real data: delete it and its kit.chip line. -->
+      <div id="dc-example">Example data</div>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    (() => {
+      const ROOT = '[data-composition-id="deal-cta"]'; // FILL: the composition id
+      // FILL: the page rect [x, y, w, h] each tile frames, in page pixels: the part of the screen that proves its benefit.
+      const FRAMES = [[640, 380, 760, 360], [828, 140, 294, 174], [260, 840, 560, 250]];
+      const T_DEAL = 0.15, T_CTA = 0.9, END = 5.0; // FILL: when the first tile lands, the capsule, and the scene length
+
+      const tl = gsap.timeline({ paused: true });
+      const root = document.querySelector(ROOT), imgs = [...root.querySelectorAll(".sh-cam-page img")]; // plain-string selectors: hyperframes check rejects template literals in them
+      Promise.all([document.fonts.ready, ...imgs.map((i) => i.decode())]).then(() => {
+        const kit = showhowKit(tl, { root: ROOT });
+        const [, , w, h] = kit.R(ROOT, 0), [, , pw, ph] = kit.R(root.querySelector(".sh-cam-page"), 0);
+        const shape = w > h ? "wide" : h / w > 1.5 ? "tall" : "feed";
+        root.querySelector(".dc").dataset.shape = shape;
+        kit.chip("#dc-example", "example");
+        // Feed has room for two readable tiles, not three: tile 3 is hidden there (CSS) and not dealt.
+        (shape === "feed" ? FRAMES.slice(0, 2) : FRAMES).forEach(([x, y, fw, fh], i) => {
+          const n = i + 1, [, , vw, vh] = kit.R("#dc-vp-" + n, 0);
+          // Fit the rect in this format's window, then creep in 6% over the scene so the held frame stays alive.
+          // Never zoomed out past the page, and the centre clamped, so the window never looks past the page edge.
+          const z = Math.max(Math.min(vw / fw, vh / fh), vw / pw, vh / ph), clamp = (v, half, max) => Math.min(Math.max(v, half), max - half);
+          const at = { cx: clamp(x + fw / 2, vw / z / 2, pw), cy: clamp(y + fh / 2, vh / z / 2, ph) };
+          kit.cam(0, "#dc-vp-" + n, [{ t: 0, ...at, z }, { t: END, ...at, z: z * 1.06 }]);
+          // Dealt from below and turned, alternating sides, 0.08s apart; expo-out lands it flat with no overshoot.
+          tl.fromTo("#dc-tile-" + n, { y: 220, x: [-80, 80, 120][i], rotation: [-8, 6, 9][i], opacity: 0 },
+            { y: 0, x: 0, rotation: 0, opacity: 1, duration: 0.7, ease: kit.ease.expo, immediateRender: false }, T_DEAL + i * 0.08);
+        });
+        // The capsule settles down from slightly oversize, never up from small.
+        tl.fromTo("#dc-capsule", { scale: 1.08, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: kit.ease.expo, immediateRender: false }, T_CTA);
+        window.__timelines["deal-cta"] = tl; // FILL: the composition id
+      }, (e) => {
+        throw new Error("showhowKit: " + ROOT + ": an image did not load, so the scene has no timeline; check the FILL img src (" + e.message + ")");
+      });
+    })();
+  </script>
+</template>

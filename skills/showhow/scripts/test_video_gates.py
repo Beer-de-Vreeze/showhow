@@ -6,10 +6,11 @@ The end-to-end part needs ffmpeg on PATH and is skipped without it.
 import shutil
 import subprocess
 import sys
+import re
 import tempfile
 from pathlib import Path
 
-from video_gates import blank_runs, caption_problems, frames_problem, last_caption_end, measure
+from video_gates import KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
 
 HERE = Path(__file__).parent
 
@@ -37,27 +38,74 @@ def units() -> None:
             raise AssertionError("expected SystemExit for an srt without cues")
 
 
+def still_units() -> None:
+    f, lag = 1 / 30, STILL_LAG
+    moving, dead = 5.0, 0.0
+    # A dead reading means the picture was still for the whole lag before it: count + lag frames. 3.0s passes, a few more fail.
+    assert still_runs([(i * f, dead if 10 <= i < 10 + 90 - lag else moving) for i in range(200)]) == []
+    (start, length), = still_runs([(i * f, dead if 10 <= i < 10 + 92 - lag else moving) for i in range(200)])
+    assert abs(start - (10 - lag) * f) < 1e-9 and abs(length - 92 * f) < 1e-9
+    # An exempt window (a marked hold, the end hold) breaks the run so it is never counted.
+    long = [(i * f, dead if i >= 10 else moving) for i in range(300)]
+    assert len(still_runs(long)) == 1
+    assert still_runs(long, [(10 * f, float("inf"))]) == []
+
+
 def cue(text: str, end: str = "00:00:04,000") -> str:
     return f"1\n00:00:00,000 --> {end}\n{text}\n"
 
 
 def caption_units() -> None:
     # BBC limit of 37 characters per line: 37 passes, 38 fails.
-    assert caption_problems(cue("x" * 37), False) == []
-    assert any("38 characters" in p for p in caption_problems(cue("x" * 38), False))
-    # 3 lines fail in landscape, pass in a vertical video; 4 fail either way.
-    three = cue("one two\nthree four\nfive six")
-    assert any("3 lines" in p for p in caption_problems(three, False))
-    assert caption_problems(three, True) == []
-    assert caption_problems(cue("a\nb\nc\nd"), True) != []
+    assert caption_problems(cue("x" * 37)) == []
+    assert any("38 characters" in p for p in caption_problems(cue("x" * 38)))
+    # 2 lines pass; 3 fail in every format (a third line lifts the plate into the content on feed and vertical).
+    assert caption_problems(cue("one two\nthree four")) == []
+    assert any("3 lines (max 2)" in p for p in caption_problems(cue("one two\nthree four\nfive six")))
     # Worked example: 5 words need 5 x 0.3 = 1.5s, so 1.2s fails and 1.5s passes.
     five = "one two three four five"
-    assert any("1.2s" in p for p in caption_problems(cue(five, "00:00:01,200"), False))
-    assert caption_problems(cue(five, "00:00:01,500"), False) == []
+    assert any("1.2s" in p for p in caption_problems(cue(five, "00:00:01,200")))
+    assert caption_problems(cue(five, "00:00:01,500")) == []
     # A malformed timing line is a G-captions problem naming the cue, not a traceback; the next cue is still checked.
     broken = "1\n00:00:01 --> 00:00:02\nhello\n\n" + cue("x" * 38)
-    problems = caption_problems(broken, False)
+    problems = caption_problems(broken)
     assert any("timing" in p and "00:00:01 --> 00:00:02" in p for p in problems) and any("38 characters" in p for p in problems), problems
+
+
+def still_end_to_end(d: str) -> None:
+    out = Path(d)
+    srt = out / "captions.srt"
+
+    def make(name: str, graph: str) -> Path:
+        path = out / name
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-filter_complex", graph, "-map", "[v]",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)], check=True)
+        return path
+
+    # 6s with a frozen picture above a moving caption band: the band must not count as motion.
+    dead = make("dead.mp4", "color=c=0x336699:s=320x180:r=30:d=6[a];testsrc2=s=320x40:r=30:d=6[b];[a][b]overlay=0:140[v]")
+    srt.write_text("1\n00:00:00,000 --> 00:00:06,000\nHello\n", encoding="utf-8")
+    cli = gates(dead, srt)
+    assert cli.returncode == 1 and "G-still FAIL" in cli.stdout and "add motion or cut" in cli.stdout, cli.stdout
+    # The same frozen picture under strong animated noise (fake film grain, a new pattern every frame) is still dead.
+    grain = make("grain.mp4", "testsrc2=s=1920x1080:r=30:d=1,loop=loop=-1:size=1,trim=duration=6,noise=alls=12:allf=t,setpts=N/30/TB[v]")
+    assert "G-still FAIL" in gates(grain, srt).stdout
+    # Moving all the way through: passes.
+    assert "G-still PASS" in gates(make("busy.mp4", "testsrc2=s=320x180:r=30:d=6[v]"), srt).stdout
+    # 1s of motion then a 4s held frame: dead on its own, exempt once the last caption ends where the hold starts.
+    held = make("held.mp4", "testsrc2=s=320x180:r=30:d=1,tpad=stop_mode=clone:stop_duration=4[v]")
+    assert len(still_runs(measure_motion(held))) == 1
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n", encoding="utf-8")
+    assert "G-still PASS" in gates(held, srt).stdout
+    # A scene the plan marks `Hold: yes` is exempt; the same scene unmarked is not.
+    plan = out / "showhow-plan.md"
+    text = ("## Mode\nhowto\n\n## Source\ncodebase\n\n## Format: landscape - 1920x1080\n\n"
+            "### Scene 1 - Move - 1s\nNarration: a\n\n### Scene 2 - Rest - 4s\nNarration: b\n{hold}")
+    srt.write_text("1\n00:00:00,000 --> 00:00:05,000\nHello\n", encoding="utf-8")
+    plan.write_text(text.format(hold=""), encoding="utf-8")
+    assert "G-still FAIL" in gates(held, srt, "--plan", str(plan)).stdout
+    plan.write_text(text.format(hold="Hold: yes\n"), encoding="utf-8")
+    assert "G-still PASS" in gates(held, srt, "--plan", str(plan)).stdout
 
 
 def gates(video: Path, srt: Path, *extra: str) -> subprocess.CompletedProcess:
@@ -96,8 +144,7 @@ def end_to_end() -> None:
         srt.write_text("1\n00:00:00,000 --> 00:00:05,200\nHello\n", encoding="utf-8")
         assert "G-end PASS (note)" in gates(video, srt).stdout
 
-        # G-captions through the CLI: a 38-character line fails; 3 lines fail on this landscape video and pass on a
-        # portrait one, read from the mp4's own frame size.
+        # G-captions through the CLI: a 38-character line fails; 3 lines fail on a landscape and on a portrait video.
         srt.write_text(cue("x" * 38, "00:00:05,200"), encoding="utf-8")
         cli = gates(video, srt)
         assert cli.returncode == 1 and "G-captions FAIL" in cli.stdout, cli.stdout
@@ -106,14 +153,35 @@ def end_to_end() -> None:
         portrait = Path(d) / "p.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=180x320:r=30:d=5.3",
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(portrait)], check=True)
-        assert "G-captions PASS" in gates(portrait, srt).stdout
+        assert "G-captions FAIL" in gates(portrait, srt).stdout
+        still_end_to_end(d)
 
 
 if __name__ == "__main__":
     units()
     caption_units()
+    still_units()
     end_to_end()
     # G-frames: duration x 30fps within one frame; a dropped run fails
     assert frames_problem(750, 25.0) == "" and frames_problem(751, 25.0) == ""
     assert "needs 750" in frames_problem(700, 25.0)
+    # G-still crops the caption band off: a two-line karaoke plate (kit.karaoke, its CSS in showhow-kit.css) must sit
+    # wholly below the kept area in every format, or the plate would hide a dead stretch above it.
+    kit = Path(__file__).resolve().parent.parent / "assets" / "kit"
+    css, js = (kit / "showhow-kit.css").read_text(encoding="utf-8"), (kit / "showhow-kit.js").read_text(encoding="utf-8")
+    cue = re.search(r"\.sh-kara-cue \{[^}]*padding: (\d+)px[^}]*font: 700 (\d+)px/([\d.]+)", css)
+    tall = re.search(r"\.sh-karaoke-tall \.sh-kara-cue \{ padding: (\d+)px \d+px; font-size: (\d+)px; \}", css)
+    lift = re.search(r"const karaBottom = \(w, h\) => Math\.round\(\(h > w \? h \* ([\d.]+) : (\d+)\) / 4\) \* 4;", js)
+    plates = re.search(r"const KARA_TWO_LINES = \{ wide: (\d+), tall: (\d+) \};", js)
+    assert cue and tall and lift and plates, "karaoke plate CSS or offsets changed shape; update this check"
+    lh = float(cue.group(3))
+    for w, h in ((1920, 1080), (1080, 1350), (1080, 1920)):
+        portrait = h > w
+        pad, size = (int(tall.group(1)), int(tall.group(2))) if portrait else (int(cue.group(1)), int(cue.group(2)))
+        bottom = round((h * float(lift.group(1)) if portrait else int(lift.group(2))) / 4) * 4
+        # kit.dim keeps lit regions clear of the plate using KARA_TWO_LINES: it must be the CSS's two-line height.
+        assert abs(int(plates.group(2 if portrait else 1)) - (2 * size * lh + 2 * pad)) < 1, (w, h, plates.groups())
+        top = h - bottom - (2 * size * lh + 2 * pad)
+        keep = KEEP_ABOVE_CAPTIONS["portrait" if portrait else "landscape"] * h
+        assert top >= keep, f"{w}x{h}: a two-line plate reaches {top:.0f}px, above the G-still crop at {keep:.0f}px"
     print("ok")

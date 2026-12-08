@@ -66,6 +66,8 @@ def main() -> None:
         # a re-run refreshes in place: same output, no doubled drawing or attributes
         assert inject(comp, cast) == 1 and scene.read_text(encoding="utf-8") == html
         assert html.count("viewBox") == 1 and html.count("<circle") == 1
+        # a raised arm leaves the viewBox: the svg lets it overflow instead of clipping it, once
+        assert html.count('overflow="visible"') == 1, html
         # internal href references follow their prefixed ids
         use_svg = good_svg.replace("</svg>", '<defs><path id="p" d="M0 0"/></defs><use href="#p"/></svg>')
         kit(cast, "user", use_svg, good_meta)

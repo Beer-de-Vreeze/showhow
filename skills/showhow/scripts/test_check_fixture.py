@@ -2,12 +2,15 @@
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/test_check_fixture.py
 """
 
+import shutil
 import tempfile
 from pathlib import Path
 
+import check_fixture
+
 from PIL import Image
 
-from check_fixture import changed_pixels, snapshot_pair
+from check_fixture import caption_contrast, changed_pixels, check, snapshot_pair
 
 
 def main() -> None:
@@ -55,6 +58,58 @@ def main() -> None:
             assert "same time" in str(e), e
         else:
             raise AssertionError("the first and last stills must be at the same time")
+
+        # A recipe fixture runs the pinned hyperframes check on the staged composition; a lint error fails the fixture.
+        seen = []
+        assert check(d / "comp", run=lambda cmd: (seen.append(cmd), (0, "Check passed"))[1])
+        assert not check(d / "comp", run=lambda cmd: (1, "template_literal_selector"))
+        assert "check" in seen[0] and str(d / "comp") in seen[0], seen
+
+        # --captions reads the caption band of a still taken mid-cue: the plate is its most common colour, the ink
+        # its darkest, the grey the most common colour between them. Anything above the band is ignored.
+        paper, ink, grey = (243, 236, 221), (35, 32, 27), (110, 105, 97)  # kit.grey for the house theme
+        c = Image.new("RGB", (100, 100), paper)
+        for x in range(10, 30):
+            for y in range(85, 95):
+                c.putpixel((x, y), ink)
+        for x in range(40, 70):
+            for y in range(85, 95):
+                c.putpixel((x, y), grey)
+        c.putpixel((50, 10), (0, 0, 0))  # a black pixel above the band is not the ink
+        c.save(d / "cap.png")
+        ink_r, grey_r = caption_contrast(d / "cap.png")
+        assert 13 < ink_r < 15 and 4.5 <= grey_r < 5, (ink_r, grey_r)
+        for x in range(40, 70):
+            for y in range(85, 95):
+                c.putpixel((x, y), (150, 146, 140))  # a 25% grey: under 4.5:1
+        c.save(d / "light.png")
+        assert caption_contrast(d / "light.png")[1] < 4.5
+        Image.new("RGB", (100, 100), paper).save(d / "none.png")  # the kit threw, so no caption was drawn
+        assert caption_contrast(d / "none.png") == (1.0, 1.0)
+
+        # --format runs hyperframes check on every format's resized copy, not only on the landscape composition.
+        (d / "fixtures" / "rail-window").mkdir(parents=True)
+        (d / "fixtures" / "rail-window" / "index.html").write_text("<html></html>", encoding="utf-8")
+        checked = []
+
+        def fake_stage(comp, theme):
+            (comp / "assets" / "recipes").mkdir(parents=True)
+            (comp / "assets" / "recipes" / "rail-window.html").write_text("<template></template>", encoding="utf-8")
+        patches = {"HERE": d, "stage": fake_stage, "resolve": lambda theme: None, "inject": lambda comp, cast: None,
+                   "size_copy": lambda comp, target, fmt: shutil.copytree(comp, target),
+                   "snapshot_pair": lambda comp, at, stills: (d / "same.png", d / "same.png"),
+                   "check": lambda comp: checked.append(comp.relative_to(d / "out" / "rail-window").as_posix()) or comp.parent.name != "feed"}
+        saved = {k: getattr(check_fixture, k) for k in patches}
+        try:
+            for k, v in patches.items():
+                setattr(check_fixture, k, v)
+            assert check_fixture.main(["rail-window", "--format", "landscape,feed,vertical"]) == 1  # the feed copy fails its check
+            assert checked == ["landscape/composition", "feed/composition", "vertical/composition"], checked
+            checked.clear()
+            assert check_fixture.main(["rail-window"]) == 0 and checked == ["composition"], checked
+        finally:
+            for k, v in saved.items():
+                setattr(check_fixture, k, v)
     print("ok")
 
 

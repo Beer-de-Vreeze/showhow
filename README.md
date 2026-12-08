@@ -185,7 +185,7 @@ A narrated video about an idea, where every spoken sentence gets one picture dra
 - **Visual types**, one per sentence:
   - `flow`, `chart` (bars from zero, axes first), `map`, `photo` (licensed) and `card` (one number, name or quote).
   - 2D motion: `stroke-reveal`, `kinetic-type`, `data-anim`, `morph`, `flat-scene`, and `parallax` for the intro.
-  - `scene3d`, one 3D stage per video: `machine` (gears, shafts and springs built from the script's numbers, with a cutaway, exploded view, slow motion and airflow), `globe` (a country, great-circle routes, a zoom that cuts to a flat map) or `hero-number`; your own glTF model can stand in.
+  - `scene3d`, one 3D stage per video: `machine` (gears, shafts and springs built from the script's numbers, with a cutaway, exploded view, slow motion and airflow), `globe` (a country, great-circle routes, a zoom that cuts to a flat map), `hero-number` or a `custom` scene written for this video on the same stage (checked for determinism and shown as a still at the plan stop); your own glTF model can stand in.
   - Every number in a 3D scene is also spoken, so the model never contradicts the voice.
 - **Three formats in one run**: landscape, vertical and square, each laid out for its own frame.
 - **Preview before render**: one still per scene in every format, approved before the render.
@@ -196,7 +196,7 @@ A commercial video: hook, promise, 2-3 benefits each shown working on a real scr
 
 - **Hook** is the buyer's pain as on-screen text from frame 0, so it reads muted; the product is named within 5 seconds.
 - **Benefits** show before, one action and after, each ending on one concrete result that is on screen and spoken.
-- **Motion**: a different layout per scene, push-ins instead of rings, numbers that count up, one tilted device hero, whip-pans on the beat and kinetic captions.
+- **Motion**: every scene names a layout and most are built from a tuned recipe: the real screen fills the frame while a page camera pushes in and tilts, a spotlight dims the rest, numbers count up, one hero number slams in, whip-pans land on the beat and captions turn from grey to ink as they are spoken.
 - **Honest by default**: no number without a source, no customer name, logo or quote without a source and recorded permission, no comparisons with competitors, and a CTA that is never invented.
 - **Two approval stops**: the script (with the render count and cost of any paid audio), then the preview stills.
 - **Teaser on by default**: hook, strongest benefit and CTA in 15 seconds or less, in every format.
