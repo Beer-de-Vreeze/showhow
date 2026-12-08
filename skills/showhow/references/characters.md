@@ -134,7 +134,7 @@ The library ships 12 props in `assets/props/`, each with its states (a prop with
 
 The `office` set in `assets/sets/office/` has a back layer (wall, door space, window, clock, pinboard, the low cabinet, floor, rug) and a front layer (a plant).
 `desk-left`, `desk-centre` and `desk-right` sit at the back of the desk top, the three `desk-front` slots on its front edge, in front of them.
-Every prop in the library has a `rest` anchor and all but the desk, the whiteboard and the door a `hold` anchor.
+Every prop in the library has a `rest` anchor, and every one but the desk, the monitor, the whiteboard and the door a `hold` anchor.
 `assets/props/make_props.py` draws them all; edit it and re-run it rather than editing a prop SVG by hand (`test_prop.py` fails when the committed files differ from a fresh build).
 
 Place them like characters, inside one positioned container in set pixels (1920x1080), back layer first and front layer last:
