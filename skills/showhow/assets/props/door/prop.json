@@ -6,8 +6,8 @@
   ],
   "anchors": {
     "rest": [
-      150.0,
-      610
+      160.0,
+      740
     ]
   },
   "source": "showhow office set (assets/props/make_props.py)",

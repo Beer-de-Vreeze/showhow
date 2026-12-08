@@ -412,19 +412,20 @@ def whiteboard():
 
 # ---- the door: in the back wall, shut, or open onto a lit corridor with the door swung in ---------------------------
 def door():
-    w, h = 300, 620
+    w, h = 320, 750  # the opening a head taller than a person (the starter people are about 560px)
     x0, y0, x1 = 30, 30, w - 30  # the opening; its foot is the floor line
     foot, cx = h - 10, w / 2
+    hy = foot - 330  # the handle, at a hand's height
     out = [shadow(cx, foot, 140, 8),
            rect(10, 10, w - 20, foot - 10, st(mix("muted", 20, "paper"), W), 4),
            rect(16, 16, 6, foot - 22, nf(P), extra=' opacity="0.5"')]
     # closed: a wooden door with two recessed panels, a lever handle and a kick plate
     c = [rect(x0, y0, x1 - x0, foot - y0, st(WOOD, W), 2)]
-    for py0, py1 in ((y0 + 36, y0 + 250), (y0 + 300, foot - 70)):
+    for py0, py1 in ((y0 + 36, hy - 40), (hy + 30, foot - 70)):
         c += [rect(x0 + 32, py0, x1 - x0 - 64, py1 - py0, st(WOOD_LIGHT, W * 0.6), 4),
               rect(x0 + 32, py0, x1 - x0 - 64, 10, nf(WOOD_DARK), extra=' opacity="0.5"')]
     c += [rect(x0 + 6, y0 + 6, 8, foot - y0 - 12, nf(WOOD_LIGHT), extra=' opacity="0.6"'),
-          rect(x1 - 40, y0 + 262, 22, 48, st(DARK, W * 0.5), 6), rect(x1 - 62, y0 + 270, 44, 12, st(DARK, W * 0.5), 6),
+          rect(x1 - 40, hy - 18, 22, 48, st(DARK, W * 0.5), 6), rect(x1 - 62, hy - 10, 44, 12, st(DARK, W * 0.5), 6),
           rect(x0 + 10, foot - 44, x1 - x0 - 20, 34, st(SILVER, W * 0.6), 3)]
     out.append('<g id="state-closed">' + "".join(c) + "</g>")
     # open: the corridor beyond (its wall, a light, the floor and the light it throws), the door swung in on its hinge
@@ -435,11 +436,11 @@ def door():
          rect(x0, foot - 150, x1 - x0, 12, nf(mix("muted", 30, "paper"))),
          path(f"M{x0} {foot - 138} H{x1} V{foot} H{x0} z", nf(hall_floor)),
          path(f"M{x0 + 70} {foot - 138} H{x1 - 20} L{x1} {foot} H{x0 + 40} z", nf(P), extra=' opacity="0.35"'),
-         rect(x1 - 70, y0 + 150, 50, 70, st(TINT, W * 0.5), 3),  # a notice on the far wall
-         rect(x1 - 62, y0 + 164, 34, 4, nf(P), 2), rect(x1 - 62, y0 + 174, 26, 4, nf(P), 2),
+         rect(x1 - 70, hy - 150, 50, 70, st(TINT, W * 0.5), 3),  # a notice on the far wall
+         rect(x1 - 62, hy - 136, 34, 4, nf(P), 2), rect(x1 - 62, hy - 126, 26, 4, nf(P), 2),
          path(f"M{x0} {y0} L{x0 + 58} {y0 + 30} V{foot - 26} L{x0} {foot} z", st(WOOD, W)),
          path(f"M{x0 + 10} {y0 + 30} L{x0 + 44} {y0 + 48} V{foot - 44} L{x0 + 10} {foot - 28} z", nf(WOOD_LIGHT), extra=' opacity="0.7"'),
-         rect(x0 + 44, y0 + 270, 10, 30, st(DARK, W * 0.5), 4)]
+         rect(x0 + 44, hy - 10, 10, 30, st(DARK, W * 0.5), 4)]
     out.append('<g id="state-open" opacity="0">' + "".join(o) + "</g>")
     return svg(w, h, "\n".join(out)), {"states": ["open", "closed"], "anchors": {"rest": [cx, foot]}}
 
