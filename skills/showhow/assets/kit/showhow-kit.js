@@ -29,7 +29,7 @@
 //   kit.slam(2.8, "#hero");                          // hero number lands at 2.8s on a near-black scrim, ring and shake
 //   kit.karaoke(0, "#captions", [{ start: 0.3, end: 3.2, text: "You find it\nin your own files" }]);
 //                                                    // promo and update captions: grey words turn ink as they are spoken
-// Props placed by scripts/prop.py:
+// Props placed by scripts/prop.py (load showhow-cast.js too: its geometry checks data-keep-clear):
 //   kit.state(6, "#s4m", "locked");                  // the monitor cross-fades from the state it shows to locked at 6s
 //   kit.ease.expo, kit.ease.inOut, kit.ease.in, kit.bez(x1, y1, x2, y2)  // entrance, camera and exit eases, any cubic-bezier
 //   kit.spring(14, 260, 1)                           // a damped spring (damping, stiffness, tween seconds) as an ease
@@ -346,15 +346,22 @@
     }
 
     // Props (scripts/prop.py): switch a placed prop to one of its states at t, a short cross-fade from the state it shows
-    // then (its data-state, or the last kit.state on it; call these in time order).
-    const shown = new Map();
+    // then: the state of the latest kit.state on it before t in timeline time, else its data-state, whatever order the
+    // calls are written in. Throws when the prop would show under a data-keep-clear element visible then, by the cast's
+    // geometry: load assets/kit/showhow-cast.js in the scene too.
+    const switches = new Map(); // prop element -> [{ t, name }]
     function state(t, sel, name, { dur = 0.2 } = {}) {
       const e = el(sel), all = (e.getAttribute("data-states") || "").split(" ").filter(Boolean);
       if (!all.includes(name)) throw new Error(`showhowKit: state ${sel}: "${name}" is not one of its states (${all.join(", ") || "none; run prop.py inject"})`);
-      const from = shown.get(e) ?? e.getAttribute("data-state") ?? all[0];
-      shown.set(e, name);
+      if (!window.showhowCast?.covers) throw new Error(`showhowKit: state ${sel}: load assets/kit/showhow-cast.js in the scene, whose geometry checks data-keep-clear`);
+      const under = window.showhowCast.covers(e, t, t + dur);
+      if (under) throw new Error(`showhowKit: state ${sel} at ${t}s would show the prop under ${under} (data-keep-clear); move the prop or the label`);
+      const calls = switches.get(e) || switches.set(e, []).get(e);
+      calls.push({ t, name });
+      // a function, so GSAP reads it at the first render, once every call is written
+      const from = () => calls.filter((c) => c.t < t).reduce((a, c) => (a && a.t > c.t ? a : c), null)?.name ?? e.getAttribute("data-state") ?? all[0];
       for (const s of all) {
-        tl.fromTo(el(`#${e.id}-state-${s}`), { opacity: s === from ? 1 : 0 }, { opacity: s === name ? 1 : 0, duration: dur, ease: "none", immediateRender: false }, t);
+        tl.fromTo(el(`#${e.id}-state-${s}`), { opacity: () => (s === from() ? 1 : 0) }, { opacity: s === name ? 1 : 0, duration: dur, ease: "none", immediateRender: false }, t);
       }
     }
 

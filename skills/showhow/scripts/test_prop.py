@@ -1,5 +1,6 @@
 """Self-check for prop.py. Run: uv run --project <skill-dir>/scripts python <skill-dir>/scripts/test_prop.py"""
 import importlib.util
+import json
 import re
 import tempfile
 from pathlib import Path
@@ -69,6 +70,50 @@ def run() -> None:
         # an outside link fails
         code, lines = broken("link", '<image href="https://example.test/a.png" width="9" height="9"/>')
         assert code == 1 and len(lines) == 1 and lines[0].startswith("FAIL") and "outside links" in lines[0], lines
+        # so do the other ways in: a src, a foreignObject, a CSS @import, a url() that is not url(#...)
+        for i, extra in enumerate(('<image src="https://example.test/a.png" width="9" height="9"/>', "<foreignObject><p>x</p></foreignObject>",
+                                   "<style>@import 'https://example.test/a.css';</style>",
+                                   '<rect x="0" y="0" width="9" height="9" style="fill:var(--ink);filter:url(https://example.test/f.svg#a)"/>')):
+            code, lines = broken(f"way{i}", extra)
+            assert code == 1 and len(lines) == 1 and "outside links" in lines[0], (extra, lines)
+        # an empty paint attribute is an ordinary FAIL, not a crash
+        for i, extra in enumerate(('<rect x="0" y="0" width="9" height="9" fill=""/>', '<rect x="0" y="0" width="9" height="9" style="fill:var(--ink)" stroke=""/>')):
+            code, lines = broken(f"empty{i}", extra)
+            assert code == 1 and lines and all(x.startswith("FAIL") for x in lines), (extra, lines)
+        # text carries its own fill like any shape; an inherited fill fails by design, and the line says so
+        code, lines = broken("text", '<text x="5" y="20">Hi</text>')
+        assert code == 1 and len(lines) == 1 and "<text" in lines[0] and "inherited" in lines[0], lines
+        assert broken("text-filled", '<text x="5" y="20" style="fill:var(--ink)">Hi</text>') == (0, ["PASS"])
+
+        def redrawn(name: str, svg: str) -> tuple[int, list[str]]:
+            d = root / name
+            d.mkdir()
+            (d / "prop.svg").write_text(svg, encoding="utf-8")
+            (d / "prop.json").write_text(meta, encoding="utf-8")
+            return check_cli(d)
+
+        # a missing state group fails, naming the state
+        code, lines = redrawn("nostate", good.replace('id="state-locked"', 'id="state-lockd"'))
+        assert code == 1 and len(lines) == 1 and "state-locked" in lines[0], lines
+        # an empty shadow group fails: it must hold the soft contact shadow
+        code, lines = redrawn("noshadow", re.sub(r'<g id="shadow">.*?</g>', '<g id="shadow"></g>', good, count=1, flags=re.S))
+        assert code == 1 and len(lines) == 1 and "shadow" in lines[0], lines
+
+        # a set's slot keys are names: they go into the data-slots attribute that carry parses
+        office = load_set("office")
+        bad_set = root / "badset"
+        bad_set.mkdir()
+        (bad_set / "set.svg").write_text((SETS / "office" / "set.svg").read_text(encoding="utf-8"), encoding="utf-8")
+        (bad_set / "set.json").write_text(json.dumps({**office[2], "slots": {"desk top:1": [1, 2]}}), encoding="utf-8")
+        code, lines = check_cli(bad_set)
+        assert code == 1 and len(lines) == 1 and "desk top:1" in lines[0], lines
+        # a set name from a plan never leaves the sets folder
+        for name in ("../sets/office", str(SETS / "office"), "Office"):
+            try:
+                load_set(name)
+                raise AssertionError(f"load_set accepted {name!r}")
+            except ValueError as e:
+                assert repr(name) in str(e), e
 
         # inject: a monitor placeholder starting locked shows the locked group and hides the unlocked one
         comp = root / "comp"
@@ -93,6 +138,32 @@ def run() -> None:
         html = scene.read_text(encoding="utf-8")
         assert re.search(r'<g id="s1s-state-locked">', html), html[:400]
         assert 'data-states="default"' in html and "s1d-state-unlocked" not in html, html[-600:]
+
+        # a state group's id may sit anywhere in its tag, and an opacity the drawing gave it is replaced; a nested group
+        # whose id only starts with a state's is no state and stays as drawn
+        screen = good.replace('<g id="state-locked" opacity="0">', '<g opacity="0" id="state-locked">')
+        screen = screen.replace('<g id="state-unlocked">', '<g id="state-unlocked"><g id="state-unlocked-glow"><rect x="0" y="0" width="9" height="9" style="fill:var(--accent)"/></g>')
+        assert screen.count('<g opacity="0" id="state-locked">') == 1 and "state-unlocked-glow" in screen
+        (own / "screen").mkdir()
+        (own / "screen" / "prop.svg").write_text(screen, encoding="utf-8")
+        (own / "screen" / "prop.json").write_text(meta.replace('"monitor"', '"screen"'), encoding="utf-8")
+        scene.write_text('<svg id="s1c" data-prop="screen" data-state="locked"></svg>', encoding="utf-8")
+        assert inject(comp) == 1
+        html = scene.read_text(encoding="utf-8")
+        tags = {i: t for t in re.findall(r"<g\b[^>]*>", html) for i in re.findall(r'\bid="([^"]+)"', t)}
+        assert "opacity" not in tags["s1c-state-locked"], tags
+        assert 'opacity="0"' in tags["s1c-state-unlocked"] and "opacity" not in tags["s1c-state-unlocked-glow"], tags
+
+        # a self-closing placeholder stops inject, naming the file and the placeholder, before it swallows the markup after it
+        for bad in ('<svg data-prop="monitor" id="m"/><p id="keep"></p><svg id="n" data-prop="desk"></svg>',
+                    '<svg data-set="office" data-set-layer="back" id="b" /><svg id="n" data-prop="desk"></svg>'):
+            scene.write_text(bad, encoding="utf-8")
+            try:
+                inject(comp)
+                raise AssertionError(f"inject accepted {bad}")
+            except SystemExit as e:
+                assert "s1.html" in str(e) and bad.split("/>")[0] in str(e) and "self-closing" in str(e), e
+            assert scene.read_text(encoding="utf-8") == bad
     print("ok")
 
 

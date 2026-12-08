@@ -70,15 +70,19 @@ calls = [];
 keepClear = [Object.assign(node(rect(900, 450, 200, 60)), { id: "cap" })];
 const c = window.showhowCast(tl, "#b");
 try { c.enter(1); fail("an entrance over a data-keep-clear element did not throw"); } catch (e) { if (!/#cap/.test(e.message)) throw e; }
-keepClear[0].closest = () => ({ getAttribute: (n) => ({ "data-start": "5", "data-duration": "2" })[n] });
+keepClear[0].closest = (s) => (s === "[data-start]" ? { getAttribute: (n) => ({ "data-start": "5", "data-duration": "2" })[n] } : frame);
 c.enter(1);
 // a caption that appears during a peek's hold is caught too
-keepClear = [Object.assign(node(rect(0, 900, 300, 60)), { id: "late", closest: () => ({ getAttribute: (n) => ({ "data-start": "3", "data-duration": "2" })[n] }) })];
+keepClear = [Object.assign(node(rect(0, 900, 300, 60)), { id: "late", closest: (s) => (s === "[data-start]" ? { getAttribute: (n) => ({ "data-start": "3", "data-duration": "2" })[n] } : frame) })];
 try { window.showhowCast(tl, "#b").peek(1, { from: "bottom-left", hold: 3 }); fail("a peek holding over a later caption did not throw"); } catch (e) { if (!/#late/.test(e.message)) throw e; }
 keepClear = [];
 // a scenario beat's wrong/right label (references/scenario.md) is kept clear: a person walking in to rest over it throws, naming it
 keepClear = [Object.assign(node(rect(760, 460, 420, 120)), { id: "wr-label" })];
 try { window.showhowCast(tl, "#b").enter(1, { from: "right", style: "walk" }); fail("a person resting over a beat label did not throw"); } catch (e) { if (!/#wr-label/.test(e.message)) throw e; }
+// the same label in another scene is never on screen with this one, whatever its time: it does not count
+const otherScene = { contains: () => false };
+keepClear = [Object.assign(node(rect(760, 460, 420, 120)), { id: "rt-label", closest: (s) => (s === "[data-composition-id]" ? otherScene : null) })];
+window.showhowCast(tl, "#b").enter(1, { from: "right", style: "walk" });
 keepClear = [];
 
 // facing survives a pop exit: a character that faced left comes back facing left
@@ -89,8 +93,16 @@ if (last("#b", "scaleX").to.scaleX !== -1) fail("a pop exit lost the facing");
 // carry. Coordinates are scenario-demo's real anchors: the sticky note's rest [60, 116] and hold [60, 30] (viewBox 120x128),
 // and the office set's slots desk-right [1370, 682.3] (where the note starts) and desk-left [860, 682.3] (the target).
 // The hand is the tip of #b-arm-r, a hand-width above the bottom of its box: (1060, 820 - 20) = (1060, 800) with the arm at 0.
-els["#note"] = node(rect(1310, 566.3, 120, 128), { "data-anchors": "60 116 60 30", viewBox: "0 0 120 128" });
-els["[data-slots]"] = node(rect(0, 0, 1920, 1080), { "data-slots": "desk:1120,968 desk-left:860,682.3 desk-centre:1100,682.3 desk-right:1370,682.3" });
+// The note sits in the set's container (prop.py puts the set's layers and its props there): carry finds the set there.
+const office = node(rect(0, 0, 1920, 1080), { "data-slots": "desk:1120,968 desk-left:860,682.3 desk-centre:1100,682.3 desk-right:1370,682.3" });
+const container = { querySelector: (s) => (s === ":scope > [data-slots]" ? office : null) };
+els["#note"] = Object.assign(node(rect(1310, 566.3, 120, 128), { "data-anchors": "60 116 60 30", viewBox: "0 0 120 128" }),
+  { closest: (s) => (s === ":has(> [data-slots])" ? container : frame) });
+// a prop outside any set's container is a named error, never another scene's set found somewhere in the document
+els["[data-slots]"] = office;
+els["#loose"] = Object.assign(node(rect(1310, 566.3, 120, 128), { "data-anchors": "60 116 60 30", viewBox: "0 0 120 128" }),
+  { closest: (s) => (s === ":has(> [data-slots])" ? null : frame) });
+try { window.showhowCast(tl, "#b").carry(2, { prop: "#loose", to: "desk-left" }); fail("a carry with no set beside the prop did not throw"); } catch (e) { if (!/#loose has no set/.test(e.message)) throw e; }
 const ease = { none: (p) => p, "power2.inOut": (p) => (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)) };
 // What a seek to time T shows: per target and property, the last tween written that has started, at its eased progress.
 const at = (target, prop, T) => {

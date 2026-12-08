@@ -62,6 +62,10 @@
     "wall-board": [
       1610,
       470
+    ],
+    "monitor-corner": [
+      1262,
+      640.0
     ]
   },
   "source": "showhow office set (assets/props/make_props.py)",

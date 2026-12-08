@@ -7,13 +7,17 @@
 A prop is a folder <name>/ with prop.svg and prop.json ({"name": <the folder name>, "states": ["unlocked", "locked"],
 "anchors": {"rest": [x, y], "hold": [x, y]}, "source": ..., "licence": ...}). prop.svg is one <svg viewBox="0 0 <w> <h>">
 drawn front-facing in set pixels, with a <g id="state-<state>"> per state (the first shown, the others opacity="0") and a
-<g id="shadow">, its soft contact shadow. "rest" is the point that sits on a surface, "hold" where a hand holds it.
+<g id="shadow"> holding its soft contact shadow, at least one filled shape. "rest" is the point that sits on a surface,
+"hold" where a hand holds it.
 A set is a folder <name>/ with set.svg (a <g id="back"> behind everything and a <g id="front"> in front) and set.json
-({"name", "props": [the set's prop library], "slots": {"<slot>": [x, y]}, "source", "licence"}).
-The drawing contract, for both: filled shapes only (every shape has its own fill; a stroke with no fill fails), colours only
-from the theme tokens var(--paper) var(--ink) var(--accent) var(--muted) and color-mix() tints of them (never a hex, an rgb()
-or a colour name), and cast.py's rule: no scripts, event handlers or outside links.
-This module owns both formats: write(), check(), load() and load_set(); nothing else reads prop.json or set.json.
+({"name", "props": [the set's prop library], "slots": {"<slot>": [x, y]}, "source", "licence"}); set and slot names are
+lower-case letters, digits and hyphens.
+The drawing contract, for both: filled shapes only (every shape and every <text> has its own fill, an inherited one does not
+count; a stroke with no fill fails), colours only from the theme tokens var(--paper) var(--ink) var(--accent) var(--muted)
+and color-mix() tints of them (never a hex, an rgb(), a colour name or an empty value), and cast.py's rule: no scripts,
+event handlers, foreignObject or outside links.
+This module owns both formats: write(), check(), load(), load_set() and find() (a prop name to its folder); nothing else
+reads prop.json or set.json.
 
 inject fills, in index.html and compositions/*.html:
   <svg data-set="office" data-set-layer="back|front" id="..."></svg>  that layer of the set, its box at 0,0 in set pixels
@@ -22,7 +26,8 @@ inject fills, in index.html and compositions/*.html:
       first state), data-states listing them all for kit.state; with data-slot, its rest anchor placed on that slot.
       The prop comes from the library, else from a per-video prop in <composition>/props/<name>/ (the library wins).
 The set's layers and its slotted props share one positioned container in set pixels; inject owns their style attribute.
-One set per file. It exits 1 naming the file when a prop, set, state or slot is unknown or fails its check.
+One set per file. It exits 1 naming the file when a prop, set, state or slot is unknown or fails its check, or a
+placeholder is self-closing (<svg data-prop="monitor" id="m"/>).
 """
 from __future__ import annotations
 
@@ -32,12 +37,13 @@ import re
 import sys
 from pathlib import Path
 
-from cast import SVG, prefix_ids, unsafe
+from cast import SVG, no_self_closing, prefix_ids, unsafe
 
 SKILL = Path(__file__).resolve().parent.parent
 LIBRARY = SKILL / "assets" / "props"  # drawn by assets/props/make_props.py
 SETS = SKILL / "assets" / "sets"  # likewise
-SHAPE = re.compile(r"<(path|rect|circle|ellipse|polygon|polyline|line)\b([^>]*?)/?>")
+PROPS = "props"  # a per-video prop's folder in its composition: <composition>/props/<name>/
+SHAPE = re.compile(r"<(path|rect|circle|ellipse|polygon|polyline|line|text)\b([^>]*?)/?>")
 PAINT = re.compile(r'\b(fill|stroke|stop-color|color)\s*(?:=\s*"([^"]*)"|:\s*([^;"]+))')
 # What a theme colour may be made of once the tokens are taken out: color-mix() syntax and percentages, nothing else.
 TINT = re.compile(r"var\(--(paper|ink|accent|muted)\)|color-mix\(in (srgb|oklab)|[\d.%,()\s]")
@@ -72,16 +78,16 @@ def drawing(name: str, svg: str) -> tuple[list[float], str, list[str]]:
     if len(vb) != 4 or vb[:2] != [0, 0] or min(vb[2:]) <= 0:
         out.append(f'{name}: viewBox must read "0 0 <width> <height>"')
     if unsafe(svg):
-        out.append(f"{name}: may hold only drawing, no scripts, handlers or outside links")
+        out.append(f"{name}: may hold only drawing, no scripts, handlers, foreignObject or outside links (href, src, @import, url())")
     body = m.group(2)
     for p in PAINT.finditer(body):
-        v = (p.group(2) or p.group(3)).strip()
-        if v != "none" and TINT.sub("", v):
+        v = (p.group(3) if p.group(2) is None else p.group(2)).strip()  # fill="" is an empty group 2, not a missing one
+        if v != "none" and (not v or TINT.sub("", v)):
             out.append(f"{name}: colour {v!r} is not a theme token: use var(--paper), var(--ink), var(--accent), var(--muted) or a color-mix() of them, never a hex")
     for s in SHAPE.finditer(body):
         fill = re.search(r'\bfill\s*(?:=\s*"([^"]*)"|:\s*([^;"]+))', s.group(2))
-        if not fill or (fill.group(1) or fill.group(2)).strip() == "none":
-            out.append(f"{name}: shape <{s.group(1)}{s.group(2)[:60]}> has no fill: draw filled shapes, never a bare stroke")
+        if not fill or (fill.group(2) if fill.group(1) is None else fill.group(1)).strip() in ("", "none"):
+            out.append(f"{name}: shape <{s.group(1)}{s.group(2)[:60]}> has no fill of its own (an inherited fill from a group does not count): give every shape its own fill, never a bare stroke")
     ids = re.findall(r'\bid="([^"]+)"', body)
     if len(ids) != len(set(ids)):
         out.append(f"{name}: duplicate ids")
@@ -112,8 +118,11 @@ def check(folder: Path) -> list[str]:
     if not (folder / "prop.svg").is_file():
         return [f"{name}: no prop.svg"]
     _, body, out = drawing(name, (folder / "prop.svg").read_text(encoding="utf-8"))
-    if body and group(body, "shadow") is None:
+    shadow = group(body, "shadow") if body else ""
+    if shadow is None:
         out.append(f'{name}: no <g id="shadow">, the soft contact shadow under the prop')
+    elif body and not SHAPE.search(shadow):
+        out.append(f'{name}: <g id="shadow"> is empty: draw the soft contact shadow in it as a filled shape')
     meta, problems = _meta(folder / "prop.json", name)
     out += problems
     if not meta:
@@ -150,6 +159,7 @@ def check_set(folder: Path, library: Path = LIBRARY) -> list[str]:
         out.append(f'{name}: slots must be an object like {{"desk-centre": [1100, 650]}}')
     else:
         out += [f"{name}: slot {k!r} must be [x, y]" for k, v in slots.items() if not _point(v)]
+        out += [f"{name}: slot {k!r} must be a name like desk-left (lower-case letters, digits, hyphens)" for k in slots if not NAME.match(k)]
     return out
 
 
@@ -183,10 +193,23 @@ def load(folder: Path) -> tuple[list[float], str, dict]:
 
 
 def load_set(name: str, sets: Path = SETS) -> tuple[list[float], str, dict]:
+    if not NAME.match(name):  # a name from a plan: never a path out of the sets folder
+        raise ValueError(f"{name!r} is not a set name (lower-case letters, digits, hyphens), like office")
     if not (sets / name / "set.json").is_file():
         known = sorted(p.name for p in sets.iterdir() if (p / "set.json").is_file()) if sets.is_dir() else []
         raise ValueError(f"no set {name!r}; the sets: {', '.join(known) or 'none'}")
     return load(sets / name)
+
+
+def find(name: str, composition: Path | None, library: Path = LIBRARY) -> Path | None:
+    """The folder of prop `name`: the library's, which wins, else the per-video one in <composition>/props/<name>/; None
+    when neither has it (or the name is no name)."""
+    if not NAME.match(name):
+        return None
+    if (library / name / "prop.json").is_file():
+        return library / name
+    own = composition / PROPS / name if composition else None
+    return own if own and own.is_dir() else None
 
 
 def _attr(tag: str, key: str) -> str | None:
@@ -203,7 +226,8 @@ def _box(x: float, y: float, w: float, h: float) -> str:
     return f' style="position:absolute;left:{x:g}px;top:{y:g}px;width:{w:g}px;height:{h:g}px"'
 
 
-def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS, own: Path | None = None) -> tuple[str, int]:
+def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS, composition: Path | None = None) -> tuple[str, int]:
+    no_self_closing(html, where, "data-set", "data-prop")
     names = {m.group(2) for m in SET_PH.finditer(html)}
     if len(names) > 1:
         raise SystemExit(f"{where}: one set per video, found {', '.join(sorted(names))}")
@@ -234,10 +258,9 @@ def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS, own:
         if not pid:
             raise SystemExit(f'{where}: <svg data-prop="{name}"> needs an id; its state ids are prefixed with it')
         if name not in props:
-            # a library prop wins over a per-video prop of the same name, as in the plan gate
-            folder = library / name if (library / name / "prop.json").is_file() else own / name if own else None
-            if folder is None or not (folder / "prop.json").is_file():
-                raise SystemExit(f"{where}: no prop {name!r} in {library}" + (f" or {own}" if own else ""))
+            folder = find(name, composition, library)
+            if folder is None:
+                raise SystemExit(f"{where}: no prop {name!r} in {library}" + (f" or {composition / PROPS}" if composition else ""))
             try:
                 props[name] = load(folder)
             except ValueError as e:
@@ -247,9 +270,16 @@ def fill(html: str, where: str, library: Path = LIBRARY, sets: Path = SETS, own:
         state = _attr(open_tag, "data-state") or states[0]
         if state not in states:
             raise SystemExit(f"{where}: prop {name!r} has no state {state!r}; its states: {', '.join(states)}")
-        # only the starting state shows: every state group's opacity is set here, whatever the drawing had
-        body = re.sub(rf'(<g id="{re.escape(pid)}-state-([\w-]+)")(\s+opacity="[^"]*")?',
-                      lambda g: g.group(1) + ("" if g.group(2) == state else ' opacity="0"'), prefix_ids(body, pid))
+        # only the starting state shows: each declared state group's opacity is set here, whatever the drawing had
+        groups = {f"{pid}-state-{s}": s for s in states}
+
+        def shown(g: re.Match) -> str:
+            tag = g.group(0)
+            if _attr(tag, "id") not in groups:
+                return tag
+            tag = re.sub(r'\sopacity="[^"]*"', "", tag)
+            return tag if groups[_attr(tag, "id")] == state else re.sub(r"\s*/?>$", lambda e: ' opacity="0"' + e.group(0), tag)
+        body = re.sub(r"<g\b[^>]*>", shown, prefix_ids(body, pid))
         hx, hy = meta["anchors"].get("hold", meta["anchors"]["rest"])  # showhowCast carry reads "rest x y hold x y"
         add = f' viewBox="0 0 {vb[2]:g} {vb[3]:g}" data-states="{" ".join(states)}" data-anchors="{" ".join(f"{n:g}" for n in (*meta["anchors"]["rest"], hx, hy))}"'
         drop = ("viewBox", "data-states", "data-anchors")
@@ -273,7 +303,7 @@ def inject(comp: Path, library: Path = LIBRARY, sets: Path = SETS) -> int:
     total = 0
     for f in [comp / "index.html", *sorted((comp / "compositions").glob("*.html"))]:
         if f.is_file():
-            new, n = fill(f.read_text(encoding="utf-8"), f.name, library, sets, comp / "props")
+            new, n = fill(f.read_text(encoding="utf-8"), f.name, library, sets, comp)
             if n:
                 f.write_text(new, encoding="utf-8")
                 total += n

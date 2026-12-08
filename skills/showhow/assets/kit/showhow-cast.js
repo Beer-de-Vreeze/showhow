@@ -22,6 +22,39 @@
   const MOUTHS = ["smile", "open", "flat", "frown"];
   const CLEAR = 16; // px the character keeps from a data-keep-clear element
 
+  // ---- geometry, in composition pixels of a scene's frame; read once the scene is laid out (hidden scenes keep their layout)
+  const frameOf = (n) => n.closest("[data-composition-id]") || document.body;
+  const geometry = (frameEl) => {
+    const f = frameEl.getBoundingClientRect();
+    const W = Number(frameEl.getAttribute("data-width")) || f.width || 1920;
+    const H = Number(frameEl.getAttribute("data-height")) || f.height || 1080;
+    const k = f.width ? f.width / W : 1;
+    const box = (n) => { const r = n.getBoundingClientRect(); return { x: (r.left - f.left) / k, y: (r.top - f.top) / k, w: r.width / k, h: r.height / k }; };
+    return { W, H, box };
+  };
+  // The data-keep-clear element (its name) that box b, in frameEl's pixels, would cover from t to `until`; null when none.
+  // shortcut: checks where a move comes to rest (the unrotated box; for a peek, the head, over its hold), not the path on
+  // the way, a tilted or scaled outline, or a caption that appears later while the character still stands there (the
+  // next move is not known yet); check those too if a character ever covers a caption in a render.
+  const covered = (frameEl, b, t, until = t) => {
+    const { box } = geometry(frameEl);
+    for (const n of document.querySelectorAll("[data-keep-clear]")) {
+      // another scene's label is not on screen with this one; this scene's and the enclosing captions' are
+      const home = n.closest("[data-composition-id]");
+      if (home && !home.contains(frameEl)) continue;
+      const clip = n.closest("[data-start]");
+      if (clip && frameEl.contains(clip) && clip !== frameEl) {
+        const s = Number(clip.getAttribute("data-start")), d = Number(clip.getAttribute("data-duration"));
+        if (until < s || (d && t > s + d)) continue;
+      }
+      const o = box(n);
+      if (b.x < o.x + o.w + CLEAR && b.x + b.w + CLEAR > o.x && b.y < o.y + o.h + CLEAR && b.y + b.h + CLEAR > o.y) {
+        return n.id ? "#" + n.id : n.tagName.toLowerCase() + (n.className ? "." + String(n.className).split(" ")[0] : "");
+      }
+    }
+    return null;
+  };
+
   function showhowCast(tl, sel, opts = {}) {
     const el = document.querySelector(sel);
     if (!el) throw new Error(`showhowCast: no element ${sel}`);
@@ -56,42 +89,19 @@
       tl.fromTo(target, { ...from, ...extra }, { ...props, ...extra, duration: dur, ease, immediateRender: false }, t);
     };
 
-    // ---- geometry, in composition pixels; read once the scene is laid out (hidden scenes keep their layout)
-    const frameEl = el.closest("[data-composition-id]") || document.body;
-    const geo = () => {
-      const f = frameEl.getBoundingClientRect();
-      const W = Number(frameEl.getAttribute("data-width")) || f.width || 1920;
-      const H = Number(frameEl.getAttribute("data-height")) || f.height || 1080;
-      const k = f.width ? f.width / W : 1;
-      const box = (n) => { const r = n.getBoundingClientRect(); return { x: (r.left - f.left) / k, y: (r.top - f.top) / k, w: r.width / k, h: r.height / k }; };
-      return { W, H, box };
-    };
+    const frameEl = frameOf(el);
+    const geo = () => geometry(frameEl);
     // Throws when a box the character rests in from t to `until` overlaps a data-keep-clear element visible then.
-    // shortcut: checks where a move comes to rest (the unrotated box; for a peek, the head, over its hold), not the path on
-    // the way, a tilted or scaled outline, or a caption that appears later while the character still stands there (the
-    // next move is not known yet); check those too if a character ever covers a caption in a render.
     const keepClear = (b, t, what, until = t) => {
-      const { box, W, H } = geo();
+      const { W, H } = geo();
       if (opts.inFrame && what !== "peek" && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > W + 0.5 || b.y + b.h > H + 0.5)) {
         throw new Error(`showhowCast: ${sel} ${what} at ${t}s would rest partly outside the ${W}x${H} frame (inFrame); lay the format out again or move the character`);
       }
-      for (const n of document.querySelectorAll("[data-keep-clear]")) {
-        const clip = n.closest("[data-start]");
-        if (clip && frameEl.contains(clip) && clip !== frameEl) {
-          const s = Number(clip.getAttribute("data-start")), d = Number(clip.getAttribute("data-duration"));
-          if (until < s || (d && t > s + d)) continue;
-        }
-        const o = box(n);
-        if (b.x < o.x + o.w + CLEAR && b.x + b.w + CLEAR > o.x && b.y < o.y + o.h + CLEAR && b.y + b.h + CLEAR > o.y) {
-          const name = n.id ? "#" + n.id : n.tagName.toLowerCase() + (n.className ? "." + String(n.className).split(" ")[0] : "");
-          throw new Error(`showhowCast: ${sel} ${what} at ${t}s would cover ${name} (data-keep-clear); move the character or the time`);
-        }
-      }
+      const name = covered(frameEl, b, t, until);
+      if (name) throw new Error(`showhowCast: ${sel} ${what} at ${t}s would cover ${name} (data-keep-clear); move the character or the time`);
     };
     // Composition pixels per pixel of the character's own x and y: above 1 when a format's CSS scales the set it stands in.
     const unit = () => { const w = parseFloat(getComputedStyle(el).width); return w > 0 ? geo().box(el).w / w : 1; };
-    // the set this character stands in: the one in its own scene, as each scene has its own copy
-    const setEl = () => frameEl.querySelector?.("[data-slots]") || document.querySelector("[data-slots]");
     const restBox = (t, dx = 0, dy = 0) => { const b = geo().box(el), u = unit(); return { ...b, x: b.x + dx * u, y: b.y + dy * u }; };
     // How far to move (in the character's own pixels) so the whole character is outside the frame on side `from`.
     const offstage = (from) => {
@@ -250,8 +260,12 @@
         if (!P) throw new Error(`showhowCast: ${sel} carry: no prop ${prop}`);
         const a = (P.getAttribute("data-anchors") || "").split(" ").map(Number);
         if (a.length !== 4 || a.some(Number.isNaN)) throw new Error(`showhowCast: ${sel} carry: ${prop} has no anchors (run prop.py inject)`);
-        const slots = Object.fromEntries((setEl()?.getAttribute("data-slots") || "").split(" ").filter(Boolean).map((s) => [s.split(":")[0], s.split(":")[1].split(",").map(Number)]));
-        if (!slots[slot]) throw new Error(`showhowCast: ${sel} carry: no slot "${slot}"; the set's slots: ${Object.keys(slots).join(", ") || "none, is there an <svg data-set>?"}`);
+        // the set the prop stands in: a set layer in the prop's own container (prop.py puts both there; the prop may sit in a
+        // wrapper inside it), never another scene's
+        const S = P.closest(":has(> [data-slots])")?.querySelector(":scope > [data-slots]");
+        if (!S) throw new Error(`showhowCast: ${sel} carry: ${prop} has no set beside it; put it in the container of an <svg data-set> layer (prop.py inject)`);
+        const slots = Object.fromEntries(S.getAttribute("data-slots").split(" ").filter(Boolean).map((s) => [s.split(":")[0], s.split(":")[1].split(",").map(Number)]));
+        if (!slots[slot]) throw new Error(`showhowCast: ${sel} carry: no slot "${slot}"; the set's slots: ${Object.keys(slots).join(", ")}`);
         const { box } = geo(), pb = box(P), k = pb.w / Number(P.getAttribute("viewBox").split(" ")[2]);
         const b = restBox(0), facing = facingAt(t), x0 = valueAt(sel, "x", t), y0 = valueAt(sel, "y", t), u = unit();
         arm = arm || ((pb.x + pb.w / 2 < b.x + b.w / 2) === facing > 0 ? "arm-l" : "arm-r");
@@ -264,7 +278,7 @@
         const hy = oy + vx * Math.sin(r) + vy * Math.cos(r) + y0 * u;
         // the prop's offset with its hold anchor on the hand, and with its rest anchor on the slot (in set pixels from the set's
         // corner), in composition pixels; each is tweened in its own pixels (the prop's k, the character's u)
-        const S = setEl(), sb = box(S), sk = sb.w / (Number((S.getAttribute("viewBox") || "").split(" ")[2]) || sb.w);
+        const sb = box(S), sk = sb.w / (Number((S.getAttribute("viewBox") || "").split(" ")[2]) || sb.w);
         const sx = hx - pb.x - a[2] * k, sy = hy - pb.y - a[3] * k;
         const fx = sb.x + slots[slot][0] * sk - pb.x - a[0] * k, fy = sb.y + slots[slot][1] * sk - pb.y - a[1] * k;
         to(prop, { x: sx / k, y: sy / k }, t, { dur: 0 });
@@ -340,5 +354,7 @@
     };
     return api;
   }
+  // The data-keep-clear element a placed element would cover from t to `until`, or null: kit.state's check, the same geometry.
+  showhowCast.covers = (n, t, until = t) => { const f = frameOf(n); return covered(f, geometry(f).box(n), t, until); };
   window.showhowCast = showhowCast;
 })();

@@ -3,10 +3,13 @@
     #root { position: absolute; inset: 0; background: var(--paper); font-family: var(--font-body); overflow: hidden; }
     /* the set's box in set pixels; index.html places and scales it per format around the focus (the note) and the doer */
     #wr-set { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
-    /* people stand behind the desk, right of the monitor, the pedestal hiding their legs: 600px tall, feet at 918 */
+    /* people stand behind the desk, right of the monitor, the pedestal hiding their legs: 600px tall, feet at 918. The doer
+       walks in to just past the desk's end and steps behind it with the carry, to where the passer-by later stands. */
     #wr-doer, #wr-pass { position: absolute; left: 1275.5px; top: 318px; width: 375px; height: 600px; opacity: 0; }
-    /* the note stuck on the monitor's bottom-right corner, its rest anchor at (1262, 640) */
-    #wr-note { position: absolute; left: 1202px; top: 524px; width: 120px; height: 128px; }
+    #wr-doer { left: 1320px; }
+    /* the note the doer brings: hidden until it shows in the raised hand, where it starts (its hold anchor on the hand);
+       the carry sticks it on the monitor's corner (the set's monitor-corner slot) */
+    #wr-note { position: absolute; left: 1264px; top: 524px; width: 120px; height: 128px; opacity: 0; }
     .sc-label { position: absolute; left: 56px; top: 48px; display: flex; gap: 22px; align-items: center; padding: 22px 34px 22px 22px;
       background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px; opacity: 0; }
     .sc-icon { width: 84px; height: 84px; flex: none; }
@@ -45,12 +48,18 @@
     const tl = gsap.timeline({ paused: true });
     showhowKit(tl, { root: "#root" });
     tl.fromTo("#wr-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
-    // the behaviour: the doer comes to the desk, checks the note on the screen and walks off, the screen left unlocked
+    // the behaviour: the doer comes to the desk with the note, sticks it on the monitor and walks off, the screen left
+    // unlocked. The arm rises to -62 degrees, where the hand is at the height the note's hold anchor has on the monitor's
+    // corner, so the carry is a step along behind the desk and never lifts or sinks the doer.
     showhowCast(tl, "#wr-doer", { inFrame: true })
       .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
-      .look(1.6, "left", { hold: 0.8 })
-      .point(1.8, { at: "#wr-note", hold: 0.5 }).mouth(1.8, "smile")
-      .face(3.2, "right").exit(3.4, { to: "right", dur: 0.9 });
+      .look(1.5, "left", { hold: 1.4 })
+      .pose(1.5, { "arm-r": -62 }, { dur: 0.3 })
+      .carry(1.8, { prop: "#wr-note", to: "monitor-corner", arm: "arm-r", dur: 0.8 }).mouth(2.6, "smile")
+      .pose(2.8, { "arm-r": 0 })
+      .face(3.3, "right").exit(3.5, { to: "right", dur: 0.9 });
+    // the note shows as the hand comes up with it, then stays where it was left
+    tl.fromTo("#wr-note", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.out", immediateRender: false }, 1.8);
     // the consequence: a passer-by stops at the same place, leans in and reads the note
     showhowCast(tl, "#wr-pass", { inFrame: true })
       .face(0, "left").enter(4.6, { from: "right", style: "walk", dur: 1.1 })

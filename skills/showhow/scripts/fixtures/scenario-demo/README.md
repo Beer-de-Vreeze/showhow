@@ -30,10 +30,11 @@ Then one scenario point, the worked example of `references/scenario.md`: a wrong
 Check all three formats (each runs `hyperframes check` too):
 
 ```bash
-uv run --project . python check_fixture.py scenario-demo --format landscape,vertical,square --at 3,22.2,27,31.9,33,36,3
+uv run --project . python check_fixture.py scenario-demo --format landscape,vertical,square --at 3,22,23.1,27,31.9,33,36,3
 ```
 
-- 22.2s: under a "Wrong" label with a cross, the doer stands behind the desk right of the monitor, the hand on the sticky note stuck on the monitor's corner; the screen shows the unlocked desktop.
+- 22s: under a "Wrong" label with a cross, the doer has walked in from the right and holds the sticky note up towards the monitor, stepping in behind the desk; the screen shows the unlocked desktop.
+- 23.1s: the note stuck on the monitor's corner (the `monitor-corner` slot), the doer behind the desk with the arms lowered, smiling.
 - 27s: the doer has gone; the librarian leans in, points at the note with the mouth open, and the label's second line reads "Anyone walking past can read it".
 - 31.9s: under a "Right" label with a tick, the doer carries the note off the screen towards the open drawer, stepping out beside the desk.
 - 33s: the arm lowers and the note drops behind the drawer's front.

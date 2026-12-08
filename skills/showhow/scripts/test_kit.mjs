@@ -254,4 +254,52 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(() => kit.karaoke(0, "#a", [{ start: 2, end: 4, text: "One\nTwo\nThree" }]), "3 lines");
 }
 
+// kit.state (props placed by prop.py): a drawer that starts open. It checks data-keep-clear with the cast's geometry, so
+// the real showhow-cast.js is loaded over the same fake DOM.
+{
+  const frame = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1920, height: 1080 }), getAttribute: (n) => ({ "data-width": "1920", "data-height": "1080" })[n] ?? null, contains: () => true };
+  const box = (left, top, width, height) => () => ({ left, top, width, height });
+  const drawer = { id: "dr", getAttribute: (n) => ({ "data-states": "open closed locked", "data-state": "open" })[n] ?? null, closest: () => frame, getBoundingClientRect: box(1300, 700, 180, 200) };
+  nodes["#dr"] = drawer;
+  const states = ["open", "closed", "locked"];
+  for (const s of states) nodes[`#dr-state-${s}`] = { id: `dr-state-${s}` };
+  let keep = [];
+  document.querySelectorAll = (s) => (s === "[data-keep-clear]" ? keep : []);
+  expectThrow(() => window.showhowKit({ fromTo: () => {} }, { root: "#root" }).state(1, "#dr", "closed"), "showhow-cast.js");
+  new Function(readFileSync(new URL("../assets/kit/showhow-cast.js", import.meta.url), "utf8"))();
+
+  // What each state group shows at time T after a seek, like GSAP: function-valued from values are read at the first render,
+  // once every call is written. Forward (from 0): the latest tween that has started. Backward (down from the end): a tween
+  // under way, else the from value of the next tween to come, else the end of the last one.
+  const play = (write) => {
+    const tw = [];
+    write(window.showhowKit({ fromTo: (target, from, to, pos) => tw.push({ target, from, to, pos }) }, { root: "#root" }));
+    const val = (v) => (typeof v === "function" ? v() : v);
+    const at = (s, T, backward) => {
+      const mine = tw.filter((w) => w.target === nodes[`#dr-state-${s}`]).sort((a, b) => a.pos - b.pos);
+      const lerp = (w) => val(w.from.opacity) + (w.to.opacity - val(w.from.opacity)) * Math.min(1, (T - w.pos) / w.to.duration);
+      const before = mine.filter((w) => w.pos <= T).at(-1), after = mine.find((w) => w.pos > T);
+      if (!backward) return before ? lerp(before) : s === "open" ? 1 : 0;
+      if (before && T < before.pos + before.to.duration) return lerp(before);
+      return after ? val(after.from.opacity) : before ? before.to.opacity : s === "open" ? 1 : 0;
+    };
+    return (T, backward) => states.map((s) => at(s, T, backward).toFixed(3)).join(" ");
+  };
+  const inOrder = play((k) => { k.state(2, "#dr", "closed"); k.state(5, "#dr", "locked"); });
+  const outOfOrder = play((k) => { k.state(5, "#dr", "locked"); k.state(2, "#dr", "closed"); });
+  for (let i = 0; i <= 140; i++) {
+    const T = i / 20, want = inOrder(T, false);
+    for (const [name, got] of [["out of order", outOfOrder(T, false)], ["seeking backward", inOrder(T, true)], ["out of order, backward", outOfOrder(T, true)]])
+      if (got !== want) throw new Error(`kit.state at ${T}s shows ${got} ${name}, ${want} in order seeking forward (open closed locked)`);
+  }
+  for (const [T, want] of [[1, "1.000 0.000 0.000"], [2.1, "0.500 0.500 0.000"], [3, "0.000 1.000 0.000"], [5.1, "0.000 0.500 0.500"], [6, "0.000 0.000 1.000"]])
+    if (inOrder(T, false) !== want) throw new Error(`kit.state at ${T}s shows ${inOrder(T, false)}, not ${want}`);
+
+  // a state switch under a data-keep-clear element visible then throws, naming it; one clear of it does not
+  keep = [{ id: "label", closest: () => null, getBoundingClientRect: box(1350, 650, 400, 80) }];
+  expectThrow(() => window.showhowKit({ fromTo: () => {} }, { root: "#root" }).state(1, "#dr", "closed"), "#label");
+  keep = [{ id: "label", closest: () => null, getBoundingClientRect: box(56, 48, 400, 80) }];
+  window.showhowKit({ fromTo: () => {} }, { root: "#root" }).state(1, "#dr", "closed");
+}
+
 console.log("ok");

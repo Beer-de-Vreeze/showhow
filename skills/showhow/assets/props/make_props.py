@@ -460,7 +460,9 @@ SLOTS = {"desk": [DESK_X, FLOOR], "desk-left": [DESK_X - 260, DESK_TOP], "desk-c
          "desk-front-left": [DESK_X - 120, DESK_FRONT], "desk-front": [DESK_X + 80, DESK_FRONT], "desk-front-right": [DESK_X + 340, DESK_FRONT],
          "desk-drawer": [DESK_X - (20 + DESK_W / 2) + DRAWER[0] + DRAWER[2] / 2, FLOOR - (10 + DESK_H) + DRAWER[1] + DRAWER[3]],
          "under-desk": [DESK_X - 120, FLOOR - 2], "cabinet": [(CAB_X0 + CAB_X1) / 2, CAB_TOP + 14],
-         "wall-door": [200, SEAM], "wall-board": [1610, 470]}
+         "wall-door": [200, SEAM], "wall-board": [1610, 470],
+         # a note stuck on the lower right corner of the monitor's bezel, with the monitor on desk-centre
+         "monitor-corner": [DESK_X + 142, round(DESK_TOP - 42.3, 1)]}
 
 
 def leaf(x, y, length, angle, fill, vein):

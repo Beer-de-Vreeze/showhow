@@ -250,7 +250,8 @@ def main(argv: list[str] | None = None, run: Run = run_cli, client: Voice | None
     (args.work / "narration.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
     if any(r["secs"] != sc["secs"] for r, sc in zip(report, scenes)):
         # A longer scene can break a time limit: re-run the plan gates and stop on what the lengthening broke.
-        failing = lambda t: {n: msg for n, ok, msg in check_plan(parse_plan(t)) if not ok}
+        # the composition folder next to the plan, as plan_gates.main uses, so both runs see the per-video props
+        failing = lambda t: {n: msg for n, ok, msg in check_plan(parse_plan(t), args.plan.parent / "composition") if not ok}
         before = failing(text)
         broke = [f"{n}: {msg}" for n, msg in failing("".join(lines)).items() if n not in before]
         if broke:
