@@ -228,6 +228,39 @@
         api.pose(t, { [arm]: deg }, { dur: 0.3, ease: "back.out(1.6)" });
         return Number.isFinite(hold) ? api.pose(t + 0.3 + hold, { [arm]: 0 }, { dur: 0.3 }) : api;
       },
+      // Carries a placed prop (prop: a selector) to a slot of the set (to: "desk-left"): at t the prop's hold anchor snaps to
+      // the hand, the tip of `arm` (default the arm on the prop's side), and the character walks dx, dy while the arm keeps
+      // its pose, so the hand and the prop move together and the prop's rest anchor lands on the slot at t + dur. Reach
+      // first (point(t - 0.6, { at: prop, hold: Infinity }), or pose the arm), so the snap is small. Prop and character
+      // use one tween each way, so the prop is on the hand at every time, forward or backward.
+      // shortcut: the character is upright and unscaled, the hand is one arm-width above the arm's tip, a prop is carried
+      // only by the character that carries it first; change that if a scene hands a prop from one character to another.
+      carry(t, { prop, to: slot, arm, dur = 1, ease = "power2.inOut" } = {}) {
+        const P = document.querySelector(prop || "");
+        if (!P) throw new Error(`showhowCast: ${sel} carry: no prop ${prop}`);
+        const a = (P.getAttribute("data-anchors") || "").split(" ").map(Number);
+        if (a.length !== 4 || a.some(Number.isNaN)) throw new Error(`showhowCast: ${sel} carry: ${prop} has no anchors (run prop.py inject)`);
+        const slots = Object.fromEntries((document.querySelector("[data-slots]")?.getAttribute("data-slots") || "").split(" ").filter(Boolean).map((s) => [s.split(":")[0], s.split(":")[1].split(",").map(Number)]));
+        if (!slots[slot]) throw new Error(`showhowCast: ${sel} carry: no slot "${slot}"; the set's slots: ${Object.keys(slots).join(", ") || "none, is there an <svg data-set>?"}`);
+        const { box } = geo(), pb = box(P), k = pb.w / Number(P.getAttribute("viewBox").split(" ")[2]);
+        const b = restBox(0), facing = facingAt(t), x0 = valueAt(sel, "x", t), y0 = valueAt(sel, "y", t);
+        arm = arm || ((pb.x + pb.w / 2 < b.x + b.w / 2) === facing > 0 ? "arm-l" : "arm-r");
+        const A = box(document.querySelector(part(arm))), [qx, qy] = origin(arm, "50% 5%").split(" ").map((v) => parseFloat(v) / 100);
+        const ox = A.x + A.w * qx, oy = A.y + A.h * qy, vx = A.x + A.w / 2 - ox, vy = A.y + A.h - A.w / 2 - oy;
+        const r = (valueAt(part(arm), "rotation", t) * Math.PI) / 180;
+        let hx = ox + vx * Math.cos(r) - vy * Math.sin(r);
+        if (facing < 0) hx = 2 * (b.x + b.w / 2) - hx;
+        hx += x0;
+        const hy = oy + vx * Math.sin(r) + vy * Math.cos(r) + y0;
+        const sx = hx - pb.x - a[2] * k, sy = hy - pb.y - a[3] * k; // the prop's offset with its hold anchor on the hand
+        const fx = slots[slot][0] - pb.x - a[0] * k, fy = slots[slot][1] - pb.y - a[1] * k; // and with its rest anchor on the slot
+        to(prop, { x: sx, y: sy }, t, { dur: 0 });
+        to(prop, { x: fx, y: fy }, t, { dur, ease });
+        to(sel, { x: x0 + fx - sx, y: y0 + fy - sy }, t, { dur, ease });
+        keepClear(restBox(t, x0 + fx - sx, y0 + fy - sy), t + dur, "carry");
+        keepClear({ x: pb.x + fx, y: pb.y + fy, w: pb.w, h: pb.h }, t + dur, `carry of ${prop}`);
+        return api;
+      },
       // Rocks one part (an ear, a tail, a strand of hair) back and forth around its pivot.
       wiggle(t, name, { deg = 12, times = 2, dur = 0.18 } = {}) {
         for (let i = 0; i < times * 2; i++) api.pose(t + i * dur, { [name]: i % 2 ? 0 : deg }, { dur, ease: "sine.inOut" });
