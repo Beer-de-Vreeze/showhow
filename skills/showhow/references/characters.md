@@ -101,3 +101,32 @@ These are building blocks: combine `pose`, `move` and the faces into the gesture
 Every move writes `fromTo` tweens with `immediateRender: false`, so each frame is a function of time.
 Beat-lock entrances and the outro gesture like any other reveal (`audio.md`, "Beat and cue sources").
 `scripts/fixtures/cast-demo/` uses the moves on three characters; render it after changing the moves, the kits or the injector.
+
+## Props and the office set
+
+A prop is a thing a character acts with (a monitor, a sticky note), with named states (`unlocked`, `locked`).
+`scripts/prop.py` owns the format; nothing else reads a prop's JSON.
+
+- A prop folder holds `prop.svg` and `prop.json`.
+  `prop.svg` is one `<svg viewBox="0 0 <w> <h>">`, front view, in set pixels, with a `<g id="state-<state>">` per state (the first shown, the others `opacity="0"`) and a `<g id="shadow">`, its soft contact shadow.
+  `prop.json` holds `name` (the folder name), `states` (the first is the default), `anchors` (`rest`, the point that sits on a surface, required; `hold`, where a hand holds it), `source` and `licence`.
+- The contract: filled shapes only (a shape with a stroke and no fill fails), colours only from `var(--paper)`, `var(--ink)`, `var(--accent)`, `var(--muted)` and `color-mix()` tints of them (never a hex), and the cast kit rule: no scripts, event handlers or outside links.
+- Check one: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py check <prop-dir>` prints `PASS`, or one `FAIL` line per problem.
+
+The library ships in `assets/props/` (`desk`, `monitor` with `unlocked` and `locked`, `sticky-note`), and the `office` set in `assets/sets/office/`: a back layer (wall, window, clock, pinboard, floor, rug) and a front layer (a plant), with the slots `desk` (on the floor) and `desk-left`, `desk-centre`, `desk-right` (on the desk surface).
+`assets/props/make_props.py` draws them all; edit it and re-run it rather than editing a prop SVG by hand.
+
+Place them like characters, inside one positioned container in set pixels (1920x1080), back layer first and front layer last:
+
+```html
+<div id="s4-set" style="position:absolute;left:0;top:0;width:1920px;height:1080px">
+  <svg id="s4-back" data-set="office" data-set-layer="back"></svg>
+  <svg id="s4-desk" data-prop="desk" data-slot="desk"></svg>
+  <svg id="s4m" data-prop="monitor" data-state="unlocked" data-slot="desk-centre"></svg>
+  <svg id="s4-front" data-set="office" data-set-layer="front"></svg>
+</div>
+```
+
+After `stage.py`, run `prop.py inject composition`: it fills each set layer, and each prop in its starting state with its rest anchor on its slot (it owns those elements' `style`).
+Switch a state at a time with the kit, `kit.state(6, "#s4m", "locked")`, a short cross-fade written as `fromTo` tweens with `immediateRender: false`.
+`scripts/fixtures/scenario-demo/` shows the set and the monitor locking; render it after changing a prop, the set or the injector.

@@ -26,6 +26,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 from cast import inject
+from prop import inject as inject_props
 from render import parse_formats, size_copy, write_stills
 from tools import hyperframes, run_cli
 from video_gates import KEEP_ABOVE_CAPTIONS
@@ -96,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     stage(comp, resolve(theme=args.theme))
     # every fixture with characters gets them, from its own cast/ kits or else the starter cast (references/characters.md)
     inject(comp, src / "cast")
+    inject_props(comp)  # and the set and props of a scenario fixture
     recipe = comp / "assets" / "recipes" / f"{args.fixture}.html"
     if recipe.is_file():
         (comp / "compositions").mkdir(exist_ok=True)

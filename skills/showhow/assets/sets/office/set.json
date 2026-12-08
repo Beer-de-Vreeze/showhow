@@ -1,0 +1,28 @@
+{
+  "name": "office",
+  "props": [
+    "desk",
+    "monitor",
+    "sticky-note"
+  ],
+  "slots": {
+    "desk": [
+      1120,
+      968
+    ],
+    "desk-left": [
+      860,
+      682.3
+    ],
+    "desk-centre": [
+      1100,
+      682.3
+    ],
+    "desk-right": [
+      1370,
+      682.3
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

@@ -25,6 +25,19 @@ CAST = Path.home() / ".showhow" / "cast"
 STARTERS = Path(__file__).resolve().parent.parent / "assets" / "cast"  # the CC0 starter cast, built by assets/cast/make_starters.py
 PIVOT = re.compile(r"^-?\d+(\.\d+)?% -?\d+(\.\d+)?%$")
 PLACEHOLDER = re.compile(r'(<svg\b[^>]*\bdata-cast="([\w-]+)"[^>]*>)(.*?)(</svg>)', re.S)
+SVG = re.compile(r"<svg\b[^>]*\bviewBox=\"([^\"]+)\"[^>]*>(.*)</svg>", re.S)  # the viewBox and the drawing inside
+
+
+def unsafe(svg: str) -> bool:
+    """True when an SVG holds more than drawing: a script, an event handler or an outside link (prop.py shares this rule)."""
+    return bool(re.search(r"<script|\bon\w+\s*=|href\s*=\s*[\"'](?!#)", svg, re.I))
+
+
+def prefix_ids(body: str, prefix: str) -> str:
+    """Every id in a drawing, and every internal reference to one, prefixed with "<prefix>-", so copies never clash."""
+    body = re.sub(r'\bid="([\w-]+)"', lambda i: f'id="{prefix}-{i.group(1)}"', body)
+    body = re.sub(r'url\(#([\w-]+)\)', lambda u: f"url(#{prefix}-{u.group(1)})", body)
+    return re.sub(r"""(href\s*=\s*["'])#([\w-]+)""", lambda h: f"{h.group(1)}#{prefix}-{h.group(2)}", body)
 
 
 def write(cast_dir: Path, name: str, svg: str, meta: dict) -> Path:
@@ -45,8 +58,7 @@ def load(kit: Path) -> tuple[str, str, dict]:
     problems = check(kit)
     if problems:
         raise ValueError("; ".join(problems))
-    svg = (kit / "character.svg").read_text(encoding="utf-8")
-    m = re.search(r"<svg\b[^>]*\bviewBox=\"([^\"]+)\"[^>]*>(.*)</svg>", svg, re.S)
+    m = SVG.search((kit / "character.svg").read_text(encoding="utf-8"))
     return m.group(1), re.sub(r"<!--.*?-->", "", m.group(2), flags=re.S).strip(), json.loads((kit / "cast.json").read_text(encoding="utf-8"))
 
 
@@ -56,12 +68,12 @@ def check(kit: Path) -> list[str]:
     if not svg_p.is_file():
         return [f"{kit.name}: no character.svg"]
     svg = svg_p.read_text(encoding="utf-8")
-    m = re.search(r"<svg\b[^>]*\bviewBox=\"([^\"]+)\"[^>]*>(.*)</svg>", svg, re.S)
+    m = SVG.search(svg)
     if not m:
         return [f"{kit.name}: character.svg needs one <svg> with a viewBox"]
     if len(m.group(1).split()) != 4:
         out.append(f"{kit.name}: viewBox needs four numbers")
-    if re.search(r"<script|\bon\w+\s*=|href\s*=\s*[\"'](?!#)", svg, re.I):
+    if unsafe(svg):
         out.append(f"{kit.name}: character.svg may hold only drawing, no scripts, handlers or outside links")
     parts = set(re.findall(r'<g\b[^>]*\bid="([\w-]+)"', m.group(2)))
     if "head" not in parts:
@@ -115,9 +127,7 @@ def fill(html: str, cast_dirs: list[Path], where: str) -> tuple[str, int]:
                 raise SystemExit(f"{where}: cast kit {name!r} fails its check: {e}")
         vb, body, meta = kits[name]
         prefix = pid.group(1)
-        body = re.sub(r'\bid="([\w-]+)"', lambda i: f'id="{prefix}-{i.group(1)}"', body)
-        body = re.sub(r'url\(#([\w-]+)\)', lambda u: f"url(#{prefix}-{u.group(1)})", body)
-        body = re.sub(r"""(href\s*=\s*["'])#([\w-]+)""", lambda h: f"{h.group(1)}#{prefix}-{h.group(2)}", body)
+        body = prefix_ids(body, prefix)
         tag = re.sub(r'\s(viewBox|data-pivots|overflow)=("[^"]*"|\'[^\']*\')', "", open_tag)
         pivots = json.dumps(meta.get("pivots") or {}).replace("'", "&#39;")
         # overflow visible: a raised arm swings out of the viewBox and must not be clipped at the svg's box.

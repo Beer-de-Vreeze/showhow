@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 334">
+<g id="shadow"><ellipse cx="430" cy="310" rx="410" ry="16" style="fill:var(--ink);stroke:none" opacity="0.06"/><ellipse cx="430" cy="310" rx="328" ry="12.8" style="fill:var(--ink);stroke:none" opacity="0.07"/><ellipse cx="430" cy="310" rx="237.8" ry="9.3" style="fill:var(--ink);stroke:none" opacity="0.09"/></g>
+<g id="state-default">
+<rect x="60" y="66" width="510" height="150" style="fill:color-mix(in srgb, var(--muted) 62%, var(--paper));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="60" y="66" width="510" height="26" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:none" opacity="0.35"/>
+<rect x="34" y="56" width="40" height="254" rx="4" style="fill:color-mix(in srgb, var(--muted) 42%, var(--paper));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="60" y="56" width="10" height="250" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:none" opacity="0.25"/>
+<rect x="570" y="54" width="256" height="256" rx="4" style="fill:color-mix(in srgb, var(--muted) 42%, var(--paper));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="584" y="62" width="228" height="64" rx="6" style="fill:color-mix(in srgb, var(--muted) 24%, var(--paper));stroke:var(--ink);stroke-width:4.0;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="584" y="114" width="228" height="12" style="fill:color-mix(in srgb, var(--muted) 42%, var(--paper));stroke:none" opacity="0.6"/>
+<rect x="664" y="78" width="68" height="12" rx="6" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:var(--ink);stroke-width:3.0;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="584" y="136" width="228" height="64" rx="6" style="fill:color-mix(in srgb, var(--muted) 24%, var(--paper));stroke:var(--ink);stroke-width:4.0;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="584" y="188" width="228" height="12" style="fill:color-mix(in srgb, var(--muted) 42%, var(--paper));stroke:none" opacity="0.6"/>
+<rect x="664" y="152" width="68" height="12" rx="6" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:var(--ink);stroke-width:3.0;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="584" y="210" width="228" height="64" rx="6" style="fill:color-mix(in srgb, var(--muted) 24%, var(--paper));stroke:var(--ink);stroke-width:4.0;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="584" y="262" width="228" height="12" style="fill:color-mix(in srgb, var(--muted) 42%, var(--paper));stroke:none" opacity="0.6"/>
+<rect x="664" y="226" width="68" height="12" rx="6" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:var(--ink);stroke-width:3.0;stroke-linejoin:round;stroke-linecap:round"/>
+<ellipse cx="788" cy="76" rx="7" ry="7" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:none"/><rect x="786" y="78" width="4" height="10" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:none"/>
+<rect x="576" y="296" width="244" height="14" rx="3" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:none"/>
+<rect x="38" y="298" width="32" height="12" rx="3" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:none"/>
+<rect x="70" y="54" width="720" height="14" style="fill:color-mix(in srgb, var(--muted) 70%, var(--ink));stroke:none" opacity="0.3"/>
+<path d="M34 36 L54 10 H806 L826 36 z" style="fill:color-mix(in srgb, var(--muted) 24%, var(--paper));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="20" y="36" width="820" height="30" rx="6" style="fill:color-mix(in srgb, var(--muted) 42%, var(--paper));stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round"/>
+<rect x="30" y="42" width="800" height="6" rx="3" style="fill:color-mix(in srgb, var(--muted) 24%, var(--paper));stroke:none"/>
+</g>
+</svg>
