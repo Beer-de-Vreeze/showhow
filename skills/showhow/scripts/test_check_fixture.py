@@ -103,7 +103,7 @@ def main() -> None:
                    "size_copy": lambda comp, target, fmt: shutil.copytree(comp, target),
                    "snapshot_pair": lambda comp, at, stills: (d / "same.png", d / "same.png"),
                    "check": lambda comp: checked.append(comp.relative_to(d / "out" / "rail-window").as_posix()) or comp.parent.name != "feed"}
-        saved = {k: getattr(check_fixture, k) for k in patches}
+        saved, render_saved = {k: getattr(check_fixture, k) for k in patches}, check_fixture.render
         try:
             for k, v in patches.items():
                 setattr(check_fixture, k, v)
@@ -111,7 +111,22 @@ def main() -> None:
             assert checked == ["landscape/composition", "feed/composition", "vertical/composition"], checked
             checked.clear()
             assert check_fixture.main(["rail-window"]) == 0 and checked == ["composition"], checked
+            # --render renders half a second of each copy through render.py; a scene script that throws only in the
+            # render (render.py exits naming it) fails the fixture.
+            rendered = []
+
+            def fake_render(comp, out, work, extra=None):
+                rendered.append((comp.parent.name, extra))
+                if comp.parent.name == "vertical":
+                    raise SystemExit("render failed: a scene script threw")
+            check_fixture.render = fake_render
+            check_fixture.check = lambda comp: True
+            assert check_fixture.main(["rail-window", "--format", "landscape,vertical", "--render"]) == 1
+            assert rendered == [("landscape", ["--end", "0.5"]), ("vertical", ["--end", "0.5"])], rendered
+            rendered.clear()
+            assert check_fixture.main(["rail-window", "--format", "landscape"]) == 0 and rendered == [], rendered
         finally:
+            check_fixture.render = render_saved
             for k, v in saved.items():
                 setattr(check_fixture, k, v)
     print("ok")
