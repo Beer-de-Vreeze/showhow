@@ -447,7 +447,7 @@
     // The plate's bottom offset (landscape 80px; taller than wide, on the safe zone's bottom line) and two lines of
     // .sh-kara-cue in showhow-kit.css (test_video_gates.py checks both against the G-still crop). dim keeps clear of that band.
     const karaBottom = (w, h) => { const z = zone(w, h); return z ? grid(h - z[3]) : 80; };
-    const KARA_TWO_LINES = { wide: 144, tall: 119 };
+    const KARA_TWO_LINES = { wide: 144, tall: 102 };
     const KEEP_CLEAR_PAD = 48; // about the scrim's fade beyond a recipe's rail
     function karaoke(t, sel, cues) {
       const layer = el(sel);

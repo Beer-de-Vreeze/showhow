@@ -10,7 +10,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from video_gates import KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, caption_warnings, first_cue_problem, flash_runs, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
+from video_gates import CAPTION_LINE_MAX, KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, caption_warnings, first_cue_problem, flash_runs, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
 
 HERE = Path(__file__).parent
 
@@ -233,7 +233,7 @@ if __name__ == "__main__":
     kit = Path(__file__).resolve().parent.parent / "assets" / "kit"
     css, js = (kit / "showhow-kit.css").read_text(encoding="utf-8"), (kit / "showhow-kit.js").read_text(encoding="utf-8")
     cue = re.search(r"\.sh-kara-cue \{[^}]*padding: (\d+)px[^}]*font: 700 (\d+)px/([\d.]+)", css)
-    tall = re.search(r"\.sh-karaoke-tall \.sh-kara-cue \{ padding: (\d+)px \d+px; font-size: (\d+)px; \}", css)
+    tall = re.search(r"\.sh-karaoke-tall \.sh-kara-cue \{ padding: (\d+)px (\d+)px; font-size: (\d+)px; \}", css)
     # taller than wide, the plate sits on the safe zone's bottom line (VERTICAL.bottom on 9:16, SAFE.bottom on feed);
     # landscape a fixed offset
     safe = re.search(r"const SAFE = \{ top: [\d.]+, bottom: ([\d.]+), side: [\d.]+ \};", js)
@@ -244,7 +244,7 @@ if __name__ == "__main__":
     lh = float(cue.group(3))
     for w, h in ((1920, 1080), (1080, 1350), (1080, 1920)):
         portrait = h > w
-        pad, size = (int(tall.group(1)), int(tall.group(2))) if portrait else (int(cue.group(1)), int(cue.group(2)))
+        pad, size = (int(tall.group(1)), int(tall.group(3))) if portrait else (int(cue.group(1)), int(cue.group(2)))
         nine16 = abs(w / h - 9 / 16) < 0.01
         bottom = round((h - int(vertical.group(1)) * h / 1920 if nine16 else h * float(safe.group(1)) if portrait else int(lift.group(1))) / 4) * 4
         # kit.dim keeps lit regions clear of the plate using KARA_TWO_LINES: it must be the CSS's two-line height.
@@ -252,4 +252,12 @@ if __name__ == "__main__":
         top = h - bottom - (2 * size * lh + 2 * pad)
         keep = KEEP_ABOVE_CAPTIONS["portrait" if portrait else "landscape"] * h
         assert top >= keep, f"{w}x{h}: a two-line plate reaches {top:.0f}px, above the G-still crop at {keep:.0f}px"
+    # A G-captions line (CAPTION_LINE_MAX characters) must fit the vertical plate, which the kit keeps between the safe
+    # zone's left edge and TikTok's rail; wider, a two-line cue wraps to four lines there. 0.528 em a character: a
+    # 37-character line of Inter 700 measured 742px at 38px on captions-karaoke (2026-12-09).
+    zone = re.search(r"const VERTICAL = \{[^}]*left: (\d+),[^}]*railRight: (\d+) \};", js)
+    assert zone, "VERTICAL changed shape; update this check"
+    plate = CAPTION_LINE_MAX * 0.528 * int(tall.group(3)) + 2 * int(tall.group(2))
+    room = int(zone.group(2)) - int(zone.group(1))
+    assert plate <= room, f"a {CAPTION_LINE_MAX}-character caption line needs a {plate:.0f}px plate in vertical; the safe zone leaves {room}px"
     print("ok")
