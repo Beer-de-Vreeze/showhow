@@ -1,0 +1,15 @@
+{
+  "name": "door",
+  "states": [
+    "open",
+    "closed"
+  ],
+  "anchors": {
+    "rest": [
+      160.0,
+      740
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

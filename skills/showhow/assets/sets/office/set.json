@@ -1,0 +1,73 @@
+{
+  "name": "office",
+  "props": [
+    "desk",
+    "monitor",
+    "sticky-note",
+    "laptop",
+    "papers",
+    "drawer",
+    "phone",
+    "badge",
+    "printer",
+    "shredder-bin",
+    "whiteboard",
+    "door"
+  ],
+  "slots": {
+    "desk": [
+      1120,
+      968
+    ],
+    "desk-left": [
+      860,
+      682.3
+    ],
+    "desk-centre": [
+      1100,
+      682.3
+    ],
+    "desk-right": [
+      1370,
+      682.3
+    ],
+    "desk-front-left": [
+      1000,
+      696
+    ],
+    "desk-front": [
+      1200,
+      696
+    ],
+    "desk-front-right": [
+      1460,
+      696
+    ],
+    "desk-drawer": [
+      1388.0,
+      784.0
+    ],
+    "under-desk": [
+      1000,
+      966
+    ],
+    "cabinet": [
+      535.0,
+      660
+    ],
+    "wall-door": [
+      200,
+      840
+    ],
+    "wall-board": [
+      1610,
+      470
+    ],
+    "monitor-corner": [
+      1262,
+      640.0
+    ]
+  },
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

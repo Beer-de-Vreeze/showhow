@@ -26,6 +26,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 from cast import inject
+from prop import inject as inject_props
 from render import parse_formats, size_copy, write_stills
 from tools import hyperframes, run_cli
 from video_gates import KEEP_ABOVE_CAPTIONS
@@ -96,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     stage(comp, resolve(theme=args.theme))
     # every fixture with characters gets them, from its own cast/ kits or else the starter cast (references/characters.md)
     inject(comp, src / "cast")
+    inject_props(comp)  # and the set and props of a scenario fixture
     recipe = comp / "assets" / "recipes" / f"{args.fixture}.html"
     if recipe.is_file():
         (comp / "compositions").mkdir(exist_ok=True)
@@ -105,7 +107,9 @@ def main(argv: list[str] | None = None) -> int:
         target, name = (comp, args.fixture) if fmt is None else (out / fmt / "composition", f"{args.fixture} {fmt}")
         if fmt:
             size_copy(comp, target, fmt)
-        failed += recipe.is_file() and not check(target)  # each format's copy is checked, as the agent renders each
+        # each format's copy is checked, as the agent renders each: a layout that only fails in one format (a cast move
+        # throwing there, an element leaving that frame) leaves stills that still match, so the diff alone would pass it
+        failed += (recipe.is_file() or fmt is not None) and not check(target)
         first, last = snapshot_pair(target, args.at, target.parent / "stills")
         n = changed_pixels(first, last)
         print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")

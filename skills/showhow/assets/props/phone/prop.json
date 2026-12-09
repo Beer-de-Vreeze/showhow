@@ -1,0 +1,21 @@
+{
+  "name": "phone",
+  "states": [
+    "default"
+  ],
+  "anchors": {
+    "rest": [
+      28.8,
+      95.0
+    ],
+    "hold": [
+      28.8,
+      59.0
+    ]
+  },
+  "spoken": [
+    "mobile"
+  ],
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

@@ -19,11 +19,13 @@ The narration sets the pace of an instructional video, so write it before the st
 - **Second person, present tense.** "Open **Projects** and click **Add knowledge**."
 - **Name controls by their exact label**, in bold in the plan so they are easy to check against the UI.
 - **One sentence per action**, plus at most one sentence of why or what happens.
-- **Say the result.** Every result that matters gets spoken, not only shown: "The file now appears under **Knowledge**." A viewer who can't see the screen must still follow the video (WCAG 1.2.5).
+- **Say the result.** Every result that matters gets spoken, not only shown: "The file now appears under **Knowledge**." A viewer who can't see the screen must still follow the video (WCAG 1.2.5 Audio Description (Prerecorded), Level AA).
+- **Say what is seen in a scenario.** A `scenario` scene's `Seen:` line says what the people do; its narration says the words of its label and names its focus prop (P-described), so the scene works without the picture.
 - **Short sentences.** 8-16 words. No nested clauses. TTS reads lists and parentheses badly.
 - **Write for the ear.** Spell out symbols and abbreviations the way they should be said ("two point four", not "2.4.0" if the TTS stumbles on it).
 - **No filler.** No "In this video we're going to...", no "just", no "easily", none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`).
 - Speaking rate: plan about 2.5 words per second (150 wpm). Every scene's duration is at least its narration length plus 0.5-1.0s of hold.
+- **A drafted explainer** also follows "Script rules" in `references/explainer.md`: an opening claim instead of a topic label, a reason with every rule, the strongest fact first, and a recap that answers the opening; P-opening, P-imperatives, P-reason and P-callback check them.
 
 With `--no-voice`, the same script becomes the caption text; plan about 0.35s per word of reading time instead.
 
@@ -70,6 +72,9 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 
 ## Script source (explainer only)
 [pasted / drafted]
+
+## Cast (explainer only)
+[`no-cast` when the user gave --no-cast (P-actor reads it); omit the section otherwise]
 
 ## Formats (explainer, promo and update only)
 [explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical (the default); one name renders only that format; an update may list formats (default landscape); howto ignores this section]
@@ -128,8 +133,9 @@ Spoken: [optional: the narration as the voice should say it, figures and symbols
 Visual: [explainer only: exactly one type from the visual menu in `references/explainer.md` (`VISUALS` in plan_gates.py)]
 Layout: [promo and update only, on every voiced body scene: one entry from the layout menu in `references/motion-blocks.md` (L1-L12 or its name); never the same one twice in a row, at most one L3 (P-layout)]
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
+Seen: [`scenario` scenes only, required: one sentence of what the people do that carries the meaning ("The passer-by stops and reads the note on the monitor"); the transcript reuses it]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
-On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
+On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described); in a `scenario` scene one label line per line or `;`, each spoken in its own words]
 Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
 Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 Hold: [optional: `yes` only for a deliberate still (a result held to be read); G-still skips the scene; omit otherwise]
@@ -234,7 +240,7 @@ Never highlight more than one control at a time.
 
 Captions are on by default.
 Place them in a fixed band (bottom in landscape, lower third in vertical) and move them to the top for a scene if the highlighted target sits in that band.
-Each cue keeps the "Captions match the voice" law in SKILL.md; G-captions checks it after the render.
+Each cue keeps the "Captions match the voice" law in SKILL.md; G-captions checks it after the render and warns on a cue faster than a captioning guideline's reading rate: slow that narration, the captions stay verbatim.
 
 ## Duration check
 
@@ -249,15 +255,60 @@ A `scene3d` scene with `"kind": "custom"` (`3d-scenes.md`, "Custom") is the one 
 
 1. Before Stop 1, write the module and a one-scene composition for it in `work/scene3d-preview/`, starting from a copy of `<skill-dir>/scripts/fixtures/custom-helix/`.
 2. Stage it with `stage.py` and the video's theme or brand, as in `step-3-compose.md`.
-3. Snapshot the moment the narration names its key part: `npx hyperframes snapshot work/scene3d-preview --at <seconds>`.
+3. Snapshot the moment the narration names its key part: `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot work/scene3d-preview --at <seconds>`.
 4. Look at the still yourself and fix what reads as programmer art (grey fills, missing outlines, the object clipped or under a label), then show it with the script and wait.
 
 A rejected still means a changed module or a different `Visual:`, never a build that goes on past it.
 
+## Per-video prop still
+
+A `scenario` scene may name a prop the library lacks (`explainer.md`, "Scenario"); a prop is a picture the user can't judge from the plan's words, so Stop 1 shows a still of it.
+
+1. Before Stop 1, draw the prop in `composition/props/<name>/` under the contract in `characters.md` ("Props and the office set") and run `prop.py check` on it until it prints `PASS`.
+2. Write a one-scene preview composition, `work/prop-preview/index.html`, with the set's layers, the desk and a placeholder for the new prop in its starting state, in the slot it will use (`characters.md` lists the slots):
+
+   ```html
+   <!doctype html>
+   <html>
+     <head>
+       <meta charset="utf-8" />
+       <style>
+         html, body { margin: 0; background: var(--paper); }
+         #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+         #pv-set { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+       </style>
+     </head>
+     <body>
+       <div id="root" data-composition-id="main" data-start="0" data-duration="2" data-width="1920" data-height="1080">
+         <div id="pv-set">
+           <svg id="pv-back" data-set="office" data-set-layer="back"></svg>
+           <svg id="pv-desk" data-prop="desk" data-slot="desk"></svg>
+           <svg id="pv-new" data-prop="<name>" data-state="<state>" data-slot="<slot>"></svg>
+           <svg id="pv-front" data-set="office" data-set-layer="front"></svg>
+         </div>
+       </div>
+       <script src="assets/gsap/gsap.min.js"></script>
+       <script>
+         window.__timelines = window.__timelines || {};
+         window.__timelines["main"] = gsap.timeline({ paused: true });
+       </script>
+     </body>
+   </html>
+   ```
+
+3. Copy the prop folder into the preview's own props folder, `work/prop-preview/props/<name>/`, where `prop.py inject` looks for a per-video prop.
+4. Stage it in the video's theme or brand: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/stage.py work/prop-preview --theme <theme>` (or `--brand <name>`).
+5. Fill the set and the props: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py inject work/prop-preview`.
+6. Snapshot it: `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot work/prop-preview --at 1 --no-end -o work/prop-preview/stills`; the still is `stills/frame-00-at-1s.png`.
+   For a prop with more than one state, change `data-state`, run step 5 and this step again, and show a still per state.
+7. Look at the still yourself and fix what reads as programmer art (the prop too small or too big beside the desk, floating off its slot, no ink outline where the library props have one, a state that does not read), then show it with the script and wait.
+
+A rejected still means a changed prop or a different `Visual:`, never a build that goes on past it.
+
 ## Audio planning
 
 - **Voice** leads. Everything else sits under it.
-- **Kokoro voice**: the `## Style` `- Voice:` id (`af_heart` by default; `npx hyperframes tts --list` shows them); `narrate.py` uses it unless `## Audio` names a voice.
+- **Kokoro voice**: the `## Style` `- Voice:` id (`af_heart` by default; `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py tts --list` shows them); `narrate.py` uses it unless `## Audio` names a voice.
 - **ElevenLabs voice** (`tts: elevenlabs`): pick one that fits the style and the language before Stop 1.
   List the account's voices with the session's ElevenLabs connector (its list-voices tool), or with the SDK when `ELEVENLABS_API_KEY` is set:
   `uv run --project <skill-dir>/scripts --group elevenlabs python -c "import os; from elevenlabs.client import ElevenLabs; [print(v.voice_id, v.name, v.labels) for v in ElevenLabs(api_key=os.environ['ELEVENLABS_API_KEY']).voices.search().voices]"`.

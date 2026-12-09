@@ -10,7 +10,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from video_gates import KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
+from video_gates import KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, caption_warnings, first_cue_problem, flash_runs, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
 
 HERE = Path(__file__).parent
 
@@ -56,7 +56,7 @@ def cue(text: str, end: str = "00:00:04,000") -> str:
 
 
 def caption_units() -> None:
-    # BBC limit of 37 characters per line: 37 passes, 38 fails.
+    # CAPTION_LINE_MAX, 37 characters per line: 37 passes, 38 fails.
     assert caption_problems(cue("x" * 37)) == []
     assert any("38 characters" in p for p in caption_problems(cue("x" * 38)))
     # 2 lines pass; 3 fail in every format (a third line lifts the plate into the content on feed and vertical).
@@ -70,6 +70,26 @@ def caption_units() -> None:
     broken = "1\n00:00:01 --> 00:00:02\nhello\n\n" + cue("x" * 38)
     problems = caption_problems(broken)
     assert any("timing" in p and "00:00:01 --> 00:00:02" in p for p in problems) and any("38 characters" in p for p in problems), problems
+    # Faster than the DCMP upper rate (160 words a minute) warns and still passes: 10 words in 3s is 200 a minute, in 4s 150.
+    ten = "one two three four five\nsix seven eight nine ten"
+    assert caption_problems(cue(ten, "00:00:03,000")) == [] and caption_problems(cue(ten)) == []
+    (warn,) = caption_warnings(cue(ten, "00:00:03,000"))
+    assert "cue at 0.00s" in warn and "200 words a minute" in warn and "160" in warn, warn
+    assert caption_warnings(cue(ten)) == []
+    # fix pass C: words are tokens with a letter or digit, and a cue under 3 words never warns
+    assert caption_warnings(cue("Go", "00:00:00,100")) == [] and caption_warnings(cue("Save it", "00:00:00,300")) == []
+    assert caption_warnings(cue("Save – … — now", "00:00:01,000")) == []  # five tokens, but dashes and an ellipsis are no words: two
+    assert caption_warnings(cue("Save it now", "00:00:01,000"))  # 180 a minute
+    # fix pass C: the earliest cue by time, whatever the file order; no captions passes and says so
+    late_first = "1\n00:00:05,000 --> 00:00:06,000\nLater\n\n2\n00:00:00,500 --> 00:00:01,000\nFirst\n"
+    assert first_cue_problem(late_first, narrow=True) == ""
+    assert first_cue_problem("", narrow=True) == "" and first_cue_problem("1\n00:00:01 --> x\nbroken\n", narrow=True) == ""
+    # The voice starts within the first second in the narrow formats (G-first): the first cue's start, from the captions file.
+    def first(start: str) -> str:
+        return f"1\n00:00:{start} --> 00:00:04,000\nHello\n"
+    assert "1.4s" in first_cue_problem(first("01,400"), narrow=True)
+    assert first_cue_problem(first("00,600"), narrow=True) == ""
+    assert first_cue_problem(first("01,400"), narrow=False) == ""
 
 
 def still_end_to_end(d: str) -> None:
@@ -106,6 +126,41 @@ def still_end_to_end(d: str) -> None:
     assert "G-still FAIL" in gates(held, srt, "--plan", str(plan)).stdout
     plan.write_text(text.format(hold="Hold: yes\n"), encoding="utf-8")
     assert "G-still PASS" in gates(held, srt, "--plan", str(plan)).stdout
+
+
+def flash_end_to_end(d: str) -> None:
+    """G-flash on short generated clips (spec #86): luma set per frame by a geq expression over time T and position X, Y."""
+    def clip(name: str, lum: str, secs: float = 3, fps: int = 30) -> Path:
+        path = Path(d) / name
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"nullsrc=s=320x180:r={fps}:d={secs},format=yuv420p,geq=lum='{lum}':cb=128:cr=128",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(fps), str(path)], check=True)
+        return path
+
+    def toggle(flashes: float) -> str:  # black and white, two changes per flash: n flashes a second
+        return f"255*mod(floor(T*{2 * flashes}),2)"
+    runs = flash_runs(clip("strobe.mp4", toggle(5)))
+    assert runs and runs[0][0] < 0.5, runs
+    cli = subprocess.run([sys.executable, str(HERE / "video_gates.py"), str(Path(d) / "strobe.mp4")], capture_output=True, text=True)
+    assert cli.returncode == 1 and re.search(r"G-flash FAIL: .*at \d+\.\ds", cli.stdout), cli.stdout
+    # The whole frame just under, at and just over three flashes a second, at the video's own frame rate (fix pass B3).
+    for fps in (30, 60, 24, 15):
+        for flashes, fails in ((2, False), (3, False), (4, True)):
+            assert bool(flash_runs(clip(f"full-{fps}-{flashes}.mp4", toggle(flashes), fps=fps))) == fails, (fps, flashes)
+    assert flash_runs(clip("full-60-5.mp4", toggle(5), fps=60))
+    assert flash_runs(clip("cut.mp4", "if(lt(T,1.5),30,220)")) == []  # one cut from dark to light
+    assert flash_runs(clip("fade.mp4", "255*T/3")) == []  # a slow fade
+    # A corner of 1/12 by 1/12 of the frame alternating is under a quarter of any field; half the frame is not.
+    assert flash_runs(clip("corner.mp4", f"if(lt(X,W/12)*lt(Y,H/12),{toggle(5)},128)")) == []
+    assert flash_runs(clip("half.mp4", f"if(lt(X,W/2),{toggle(5)},128)"))
+    assert "G-flash PASS" in subprocess.run([sys.executable, str(HERE / "video_gates.py"), str(Path(d) / "corner.mp4")], capture_output=True, text=True).stdout
+    # A thin pulsing ring (about 1.7% of the frame) is under a quarter of any field, though it crosses many grid cells (B2).
+    assert flash_runs(clip("ring.mp4", f"if(between(hypot(X-W/2,Y-H/2),36,40),{toggle(5)},128)")) == []
+    # Two touching squares, each a fifth of a field: flashing at different moments they pass, at the same moments they fail (B2).
+    a, b = "between(X,100,135)*between(Y,70,105)", "between(X,136,171)*between(Y,70,105)"
+    assert flash_runs(clip("apart.mp4", f"if({a}*lt(T,1.5)+{b}*gte(T,1.5),{toggle(5)},128)")) == []
+    assert flash_runs(clip("together.mp4", f"if({a}+{b},{toggle(5)},128)"))
+    # A single whip of light content past a dark ground: a third of the frame wide, across it in 0.4s (B4).
+    assert flash_runs(clip("whip.mp4", "if(between(X,(T-1)*1000-110,(T-1)*1000),235,16)")) == []
 
 
 def gates(video: Path, srt: Path, *extra: str) -> subprocess.CompletedProcess:
@@ -154,7 +209,15 @@ def end_to_end() -> None:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=180x320:r=30:d=5.3",
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(portrait)], check=True)
         assert "G-captions FAIL" in gates(portrait, srt).stdout
+        # G-first reads the format from the frame: a late first cue fails a portrait video, not a landscape one.
+        srt.write_text("1\n00:00:01,400 --> 00:00:05,200\nHello\n", encoding="utf-8")
+        assert "G-first FAIL" in gates(portrait, srt).stdout and "G-first PASS" in gates(video, srt).stdout
+        # fix pass C: the rate warning prints when G-captions fails too; an srt with no cues passes G-first, saying so
+        srt.write_text(cue("x" * 38 + "\none two three four five six seven", "00:00:01,000"), encoding="utf-8")
+        out = gates(portrait, srt).stdout
+        assert "G-captions FAIL" in out and "words a minute" in out, out
         still_end_to_end(d)
+        flash_end_to_end(d)
 
 
 if __name__ == "__main__":
@@ -171,14 +234,16 @@ if __name__ == "__main__":
     css, js = (kit / "showhow-kit.css").read_text(encoding="utf-8"), (kit / "showhow-kit.js").read_text(encoding="utf-8")
     cue = re.search(r"\.sh-kara-cue \{[^}]*padding: (\d+)px[^}]*font: 700 (\d+)px/([\d.]+)", css)
     tall = re.search(r"\.sh-karaoke-tall \.sh-kara-cue \{ padding: (\d+)px \d+px; font-size: (\d+)px; \}", css)
-    lift = re.search(r"const karaBottom = \(w, h\) => Math\.round\(\(h > w \? h \* ([\d.]+) : (\d+)\) / 4\) \* 4;", js)
+    # taller than wide, the plate sits on the safe zone's bottom line (SAFE.bottom); landscape a fixed offset
+    safe = re.search(r"const SAFE = \{ top: [\d.]+, bottom: ([\d.]+), side: [\d.]+ \};", js)
+    lift = re.search(r"const karaBottom = \(w, h\) => grid\(h > w \? h \* SAFE\.bottom : (\d+)\);", js)
     plates = re.search(r"const KARA_TWO_LINES = \{ wide: (\d+), tall: (\d+) \};", js)
-    assert cue and tall and lift and plates, "karaoke plate CSS or offsets changed shape; update this check"
+    assert cue and tall and safe and lift and plates, "karaoke plate CSS or offsets changed shape; update this check"
     lh = float(cue.group(3))
     for w, h in ((1920, 1080), (1080, 1350), (1080, 1920)):
         portrait = h > w
         pad, size = (int(tall.group(1)), int(tall.group(2))) if portrait else (int(cue.group(1)), int(cue.group(2)))
-        bottom = round((h * float(lift.group(1)) if portrait else int(lift.group(2))) / 4) * 4
+        bottom = round((h * float(safe.group(1)) if portrait else int(lift.group(1))) / 4) * 4
         # kit.dim keeps lit regions clear of the plate using KARA_TWO_LINES: it must be the CSS's two-line height.
         assert abs(int(plates.group(2 if portrait else 1)) - (2 * size * lh + 2 * pad)) < 1, (w, h, plates.groups())
         top = h - bottom - (2 * size * lh + 2 * pad)

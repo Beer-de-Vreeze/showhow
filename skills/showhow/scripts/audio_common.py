@@ -1,7 +1,7 @@
 """What narrate.py, elevenlabs_audio.py and suno_music.py share: the bed numbers and the sources and credits notes.
 
 BED_EXTRA  seconds a generated bed runs beyond the video: the length asked of Suno and of ElevenLabs Music.
-DUCK_DB    how far a music bed sits under the quietest narration clip (WCAG 1.4.7; references/audio.md names it).
+DUCK_DB    how far a music bed sits under the quietest narration clip (keeps the voice clear; good practice in the spirit of WCAG 1.4.7 Low or No Background Audio, Level AAA, which covers audio-only content; references/audio.md names it).
 """
 
 from __future__ import annotations

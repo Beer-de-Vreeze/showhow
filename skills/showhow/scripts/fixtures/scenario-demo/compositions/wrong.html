@@ -1,0 +1,80 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--paper); font-family: var(--font-body); overflow: hidden; }
+    /* the set's box in set pixels; index.html places and scales it per format around the focus (the note) and the doer */
+    #wr-set { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    /* people stand behind the desk, right of the monitor, the pedestal hiding their legs: 600px tall, feet at 918. The doer
+       walks in to just past the desk's end and steps behind it with the carry, to where the passer-by later stands. */
+    #wr-doer, #wr-pass { position: absolute; left: 1275.5px; top: 318px; width: 375px; height: 600px; opacity: 0; }
+    #wr-doer { left: 1320px; }
+    /* the note the doer brings: hidden until it shows in the raised hand, where it starts (its hold anchor on the hand);
+       the carry sticks it on the monitor's corner (the set's monitor-corner slot) */
+    #wr-note { position: absolute; left: 1264px; top: 524px; width: 120px; height: 128px; opacity: 0; }
+    .sc-label { position: absolute; left: 56px; top: 48px; display: flex; gap: 22px; align-items: center; padding: 22px 34px 22px 22px;
+      background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px; opacity: 0; }
+    .sc-icon { width: 84px; height: 84px; flex: none; }
+    .sc-title { font-family: var(--font-display); font-size: 52px; font-weight: 700; line-height: 1.05; }
+    .sc-line { font-size: 32px; line-height: 1.3; }
+    #wr-then { font-weight: 700; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="wrong" data-width="1920" data-height="1080">
+    <div id="wr-set" data-layout-allow-overflow>
+      <!-- back to front: the wall, the people behind the desk, the desk, what stands on it, the front layer -->
+      <svg id="wr-back" data-set="office" data-set-layer="back"></svg>
+      <svg id="wr-doer" data-cast="person"></svg>
+      <svg id="wr-pass" data-cast="librarian"></svg>
+      <svg id="wr-desk" data-prop="desk" data-slot="desk"></svg>
+      <svg id="wr-mon" data-prop="monitor" data-state="unlocked" data-slot="desk-centre"></svg>
+      <svg id="wr-note" data-prop="sticky-note"></svg>
+      <svg id="wr-drawer" data-prop="drawer" data-state="closed" data-slot="desk-drawer"></svg>
+      <svg id="wr-front" data-set="office" data-set-layer="front"></svg>
+    </div>
+    <!-- the beat's label: text and an icon (a cross), never colour alone; the cast moves keep clear of it -->
+    <div id="wr-label" class="sc-label" data-keep-clear>
+      <svg class="sc-icon" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="31" fill="var(--ink)"></circle>
+        <path d="M19 24 L24 19 L32 27 L40 19 L45 24 L37 32 L45 40 L40 45 L32 37 L24 45 L19 40 L27 32 Z" fill="var(--paper)"></path>
+      </svg>
+      <div>
+        <div class="sc-title">Wrong</div>
+        <div class="sc-line">Password on a note, screen unlocked</div>
+        <div class="sc-line" id="wr-then">Anyone walking past can read it</div>
+      </div>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script src="assets/kit/showhow-cast.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    showhowKit(tl, { root: "#root" });
+    tl.fromTo("#wr-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
+    // the behaviour: the doer comes to the desk with the note, sticks it on the monitor and walks off, the screen left
+    // unlocked. One take plays the action: the head leads the look at the monitor, the arm winds back and rises to -62
+    // degrees (where the hand is at the height the note's hold anchor has on the monitor's corner, so the carry is a step
+    // along behind the desk) by 2s, holds through the carry, and settles from 3s.
+    showhowCast(tl, "#wr-doer", { inFrame: true })
+      .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
+      .take(1.4, { head: -10, eyes: { x: -5 }, "arm-r": -62 }, { hold: 1 })
+      .carry(2.0, { prop: "#wr-note", to: "monitor-corner", arm: "arm-r", dur: 0.8 })
+      .face(3.6, "right").exit(3.8, { to: "right", dur: 0.9 });
+    // the note shows as the hand comes up with it, then stays where it was left
+    tl.fromTo("#wr-note", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.out", immediateRender: false }, 2.0);
+    // the consequence: a passer-by stops at the same place, looks, leans in and points at the note, and reacts (surprise:
+    // brows up, eyes wide, mouth open, a squash), held to the end of the beat
+    showhowCast(tl, "#wr-pass", { inFrame: true })
+      .face(0, "left").enter(4.6, { from: "right", style: "walk", dur: 1.1 })
+      .look(5.8, "left", { hold: Infinity })
+      .move(6.1, { x: 60, rotation: -4, dur: 0.4 })   // leans in, the feet just out of reach of the note, so the pointing hand stops beside it
+      .point(6.1, { at: "#wr-note", hold: Infinity })
+      .brows(6.5, "up").eyes(6.5, "wide").mouth(6.5, "open").squash(6.5, { amount: 0.94 })
+      .blink(8.3);
+    tl.fromTo("#wr-then", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out", immediateRender: false }, 6.6);
+    // the one push-in of the beat, once the reaction holds: on the note and the passer-by's head, held to the end; her other
+    // arm widens the region to the right, so the push takes the clock out on the left and leaves a whole leaf of the plant
+    // on the right. Square has the least room under its label, so it pushes in less.
+    const root = document.querySelector("#wr-set").closest("[data-composition-id]");
+    const [w, h] = ["data-width", "data-height"].map((a) => Number(root.getAttribute(a)));
+    showhowCast.frame(tl, "#wr-set", 7.0, ["#wr-note", "#wr-pass-head", "#wr-pass-arm-l"], { dur: 0.8, margin: w === h ? 2 : 1.3 });
+    window.__timelines["wrong"] = tl;
+  </script>
+</template>

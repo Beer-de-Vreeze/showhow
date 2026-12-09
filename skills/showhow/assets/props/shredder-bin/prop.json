@@ -1,0 +1,21 @@
+{
+  "name": "shredder-bin",
+  "states": [
+    "default"
+  ],
+  "anchors": {
+    "rest": [
+      90.0,
+      226
+    ],
+    "hold": [
+      90.0,
+      50
+    ]
+  },
+  "spoken": [
+    "confidential waste"
+  ],
+  "source": "showhow office set (assets/props/make_props.py)",
+  "licence": "CC0 1.0: copy, change and use it as your own"
+}

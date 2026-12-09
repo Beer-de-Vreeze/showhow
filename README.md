@@ -118,14 +118,14 @@ On macOS and Linux, install these yourself:
 
 | Tool | Used for |
 |---|---|
-| Node.js 20+ | `npx hyperframes` |
+| Node.js 22.19+ | The Hyperframes CLI |
 | ffmpeg | Rendering and audio |
 | Python 3.12 + [uv](https://docs.astral.sh/uv/) | Helper scripts |
 | A venv with `kokoro-onnx==0.6.1 soundfile==0.14.0 numpy==2.5.3`, exported as `HYPERFRAMES_PYTHON` | Kokoro voice-over |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`whisper-cli` on `PATH`) | Caption timing |
 | Optional: [earshot](https://github.com/Leonxlnx/earshot) v0.2.0 | Listening to the finished video |
 
-Then run `npx hyperframes@0.9.85 browser ensure` and `uv sync --project skills/showhow/scripts --all-groups`.
+Then run `uv run --project skills/showhow/scripts skills/showhow/scripts/tools.py browser ensure` (the pinned Hyperframes CLI) and `uv sync --project skills/showhow/scripts --all-groups`.
 
 ### 4. Optional: paid audio
 
@@ -185,6 +185,7 @@ A narrated video about an idea, where every spoken sentence gets one picture dra
 - **Visual types**, one per sentence:
   - `flow`, `chart` (bars from zero, axes first), `map`, `photo` (licensed) and `card` (one number, name or quote).
   - 2D motion: `stroke-reveal`, `kinetic-type`, `data-anim`, `morph`, `flat-scene`, and `parallax` for the intro.
+  - `scenario`, for a behaviour or a policy: a cast person at a filled office set shows the wrong way and what goes wrong, then the right way; a prop the library lacks is drawn for the video and shown as a still at the script stop. `--no-cast` turns it off.
   - `scene3d`, one 3D stage per video: `machine` (gears, shafts and springs built from the script's numbers, with a cutaway, exploded view, slow motion and airflow), `globe` (a country, great-circle routes, a zoom that cuts to a flat map), `hero-number` or a `custom` scene written for this video on the same stage (checked for determinism and shown as a still at the plan stop); your own glTF model can stand in.
   - Every number in a 3D scene is also spoken, so the model never contradicts the voice.
 - **Three formats in one run**: landscape, vertical and square, each laid out for its own frame.
@@ -250,7 +251,7 @@ Add freeform direction on top, such as `--style "calm, like Apple support videos
 showhow checks its own work and fixes a failure instead of arguing with it.
 
 - **Plan gates** (`plan_gates.py`) run before anything is built: one action per step, steps long enough to follow, length limits, a "Now try it" ending, every number and bold label on screen also spoken, no `[NEED` left, the promo shape and proof permissions, the teaser shape, the audio settings, and no hype words in a `hype` run.
-- **Composition check:** `npx hyperframes check` passes with zero errors, contrast included.
+- **Composition check:** `hyperframes check` passes with zero errors, contrast included.
 - **Stills:** a snapshot at every highlight, result and transition, each described in a sentence before it is judged.
 - **Video gates** (`video_gates.py`) measure the finished mp4: no blank frames, captions within 37 characters a line and readable in time, and no dragging ending.
 - **Render check:** frames pulled from the mp4 itself at every highlight, and the chapters matched against the real scene times.
@@ -273,7 +274,8 @@ Every video also follows the teaching rules: outcome first, point before acting,
 | `--lang` | One or more language codes, such as `en,nl` | `en` |
 | `--theme` | A frame preset, `showhow` first | The product's theme (`codebase`), a preset that fits the topic (`general`), `showhow` for explainers |
 | `--brand` | A local brand kit name | None |
-| `--cast` | One or two local cast kit names, such as `bear,owl` | None |
+| `--cast` | One or two local cast kit names, such as `bear,owl` | None; a `scenario` explainer gets two starter people |
+| `--no-cast` | Flag | Off; a behaviour or policy explainer uses `scenario`, and this turns that off |
 | `--audience` | Freeform, such as "new users" | Inferred |
 | `--title` | Text | Inferred |
 | `--duration` | Seconds | Set by the narration |
@@ -299,7 +301,7 @@ Two things can be downloaded per video: an Incompetech track when no bundled one
 `--tts elevenlabs` sends the script to ElevenLabs, and the plan says so; `--music elevenlabs` and `--sfx elevenlabs` send only the music and sound prompts.
 Before any paid call, showhow shows the cost estimate and waits for a yes (about $0.08 per 1,000 characters of narration, $0.15 per minute of music and $0.12 per minute of effects at API prices).
 `--source general` and outside steps go online to read official docs and capture public pages.
-`npx hyperframes` and `uv` fetch their packages the first time; neither sends anything about your project.
+`npx` (for the pinned Hyperframes CLI) and `uv` fetch their packages the first time; neither sends anything about your project.
 showhow skips `.env` files, keys and credentials while it reads your project, replaces names, emails, hostnames, IDs and tokens with fictional values before anything reaches the video, and never signs in to a site or types a password for you.
 
 ## Credits

@@ -100,7 +100,7 @@ A new kind is one row here, one entry in `SCENE3D_KINDS` in `scripts/plan_gates.
 
 ## Check it
 
-- Snapshot a frame, a later one, then the first again in one run, and diff the two stills: `npx hyperframes snapshot <dir> --at 3,10,3 --no-end`; frames 90 and 300 at 30 fps.
+- Snapshot a frame, a later one, then the first again in one run, and diff the two stills: `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot <dir> --at 3,10,3 --no-end`; frames 90 and 300 at 30 fps.
   The two 3s stills must match pixel for pixel; any difference is hidden state.
   For a fixture, `uv run --project scripts python scripts/check_fixture.py <fixture>` stages it, snapshots it and does the diff.
 - Do it with `--no-browser-gpu` (SwiftShader) and with `--browser-gpu`, and render one video on one path only: the two paths differ slightly from each other.
@@ -173,7 +173,7 @@ Params: {"kind": "custom", "module": "helix.js", "pairs": 10, "turns": 2}
 Guards, each in its usual home:
 
 - P-params: `module` must name a `.js` file, and every other number in `Params` is spoken (the module's file name is exempt, like a model's).
-- Determinism: the seek-away-and-back check in "Check it", on the composition (`npx hyperframes snapshot <dir> --at 3,10,3 --no-end`) or on a fixture with `check_fixture.py`.
+- Determinism: the seek-away-and-back check in "Check it", on the composition (`uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot <dir> --at 3,10,3 --no-end`) or on a fixture with `check_fixture.py`.
 - A still at the plan approval stop (`step-2-plan.md`, "Custom 3D still").
 - At delivery, a custom scene that passed is offered once as a draft recipe in `~/.showhow/scene3d/<name>.js` (`step-4-deliver.md`, "Tell the user").
   New public kinds are picked from the drafts people reuse; promoting one is a manual pull request that adds its row, its `SCENE3D_KINDS` entry and a fixture.

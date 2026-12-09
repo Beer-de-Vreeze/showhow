@@ -9,8 +9,8 @@ The block library is the installed `hyperframes-registry` skill (next to this on
 Search by what the beat should do, in English, then install into the composition project:
 
 ```
-npx hyperframes catalog --query "<what the beat should do>" --json
-npx hyperframes add <name> --json
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py catalog --query "<what the beat should do>" --json
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py add <name> --json
 ```
 
 - `add` prints the written files and the mount snippet; dependencies install first.

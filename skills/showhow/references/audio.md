@@ -5,7 +5,7 @@ All SFX are CC0 (Kenney.nl, public domain).
 In an instructional video the **voice leads**.
 Music and SFX support it and must never compete with it.
 Action-matched SFX are on by default unless the user passes `--no-sfx` or the assets are missing.
-**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to sit `DUCK_DB` below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release`, `explainer` and `promo`.
+**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to sit `DUCK_DB` below the voice to keep the voice clear), on for `release`, `explainer` and `promo`.
 `--music` turns the bed on for any style; `--no-music` turns it off for any style and wins over `--music`.
 Clicks and typing stay in every style: they mark actions, and sound tied to an action doesn't hurt learning the way a bed does.
 
@@ -16,13 +16,14 @@ Levels with narration:
 | Layer | Volume | Notes |
 |---|---|---|
 | Narration | 1.0 | One clip per scene, own track |
-| Music under voice | about 0.035 (`DUCK_DB` below the voice, measured as below) | Duck to this whenever a narration clip plays (WCAG 1.4.7) |
+| Music under voice | about 0.035 (`DUCK_DB` below the voice, measured as below) | Duck to this whenever a narration clip plays |
 | Music with no voice (title, outro, `--no-voice`) | 0.25-0.35 | `release` goes to 0.35-0.4 on the hook, change-to-change bridges and outro |
 | SFX (clicks, typing) | 0.35-0.55 | Soft; they confirm an action, they don't announce it |
 | SFX accents in `release` (reveals, change cards, payoffs) | 0.55-0.8 | Between narration lines, or at most 0.5 under the voice |
 | Final result accent | 0.5-0.65 | One per video |
 
-`DUCK_DB` is 20 dB (WCAG 1.4.7) and has one home, `scripts/audio_common.py`; `suno_music.py` applies it to a generated bed.
+`DUCK_DB` is 20 dB and has one home, `scripts/audio_common.py`; `suno_music.py` applies it to a generated bed.
+It is good practice in the spirit of WCAG 1.4.7 Low or No Background Audio (Level AAA), not a requirement for video: that criterion covers prerecorded audio-only content, with background sounds at least 20 dB below the speech.
 Check it with numbers, not the table: measure a voice clip and the track (`ffmpeg -i <file> -af ebur128 -f null -`, the last `I:`), then pick the bed volume `10 ^ ((voice - music - DUCK_DB) / 20)`.
 Measured 2026-11-27: Kokoro `af_heart` clips sit near -22 LUFS and the bundled tracks near -14 LUFS, so a bed under the voice needs about 0.035 (0.08-0.14, the old table value, leaves only 12-16 dB).
 
@@ -51,7 +52,7 @@ Suggested plan notation:
 Audio-reactive treatment: subtle; the hero glow and product card presence breathe on strong beats. No waveform/equalizer visuals.
 ```
 
-Hyperframes implementation note: run `npx hyperframes beats --json` in the composition (`hyperframes-cli` `references/beats.md`) and key each swell into the timeline at a beat time minus the scene's `data-start`.
+Hyperframes implementation note: run `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats --json` in the composition (`hyperframes-cli` `references/beats.md`) and key each swell into the timeline at a beat time minus the scene's `data-start`.
 On calm music with low `bpmConfidence`, use only the hook, card and outro swells.
 
 ---
@@ -116,7 +117,7 @@ Prefer low/medium HF risk for polished and repeated moments; reserve high-risk f
 For a sound the library lacks (a camera shutter, a door, a train horn in a `--source general` video), fetch one with media-use: CC0 or CC BY from Openverse, else its bundled offline set.
 
 ```bash
-npx hyperframes media-use resolve --type sfx --intent "<concrete sound, e.g. camera shutter>" --project <output-dir>/composition --json
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py media-use resolve --type sfx --intent "<concrete sound, e.g. camera shutter>" --project <output-dir>/composition --json
 ```
 
 Copy the printed `path` into `assets/sfx/fetched/` and reference it from there.
@@ -332,7 +333,7 @@ uv run --project <skill-dir>/scripts python <skill-dir>/scripts/suno_music.py <o
    `--start <s>` overrides the choice; the output names the start and why.
    It then trims to the video length plus a short tail with a fade-out and writes `composition/assets/music/suno-bed.mp3`.
    It writes `- track: work/music/<file>` into the plan's `## Audio`, so P-audio passes; a `- track:` path outside `work/music/` is refused.
-   It runs the cue analysis (`analyze_music_cues.py`, or `npx hyperframes beats` when that cannot run) and writes `work/music/music.json` with `start_offset`, `tempo` and `duck_volume`.
+   It runs the cue analysis (`analyze_music_cues.py`, or `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats` when that cannot run) and writes `work/music/music.json` with `start_offset`, `tempo` and `duck_volume`.
    `duck_volume` is the rule above applied to the measured voice clips in `composition/assets/voice/`, so run it after the narration exists, or pass `--voice <clip.wav>`; use it as the bed's `data-volume` under narration.
 4. It appends one Suno line to `work/sources.md` (track, plan, date) and writes no music line to `credits.txt` or the outro credit line: the Terms need no credit.
    Say in the delivery notes that Suno gives no copyright guarantee.
@@ -412,7 +413,7 @@ uv run --project <skill-dir>/scripts --group music \
    After the music is wired into the composition:
 
 ```bash
-npx hyperframes beats <output-dir>/composition
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats <output-dir>/composition
 ```
 
 It writes a beat grid with a normalized `strength` (0-1) per beat and no `strongCues` array: take the highest-`strength` beats as strong cues (output path: hyperframes-cli `beats` guidance).

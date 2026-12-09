@@ -24,7 +24,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as t:
         root = Path(t)
         cast = root / "cast"
-        # check: the fixture kit and a minimal kit pass; each problem is named
+        # check: the fixture kit and a minimal kit pass; each problem is named. Neither has the optional face and hand shapes
+        # (brows-*, eyes-*, hand-*, which person.py draws): a kit without them still passes.
+        assert not any(p in good_svg + (STARTERS / "bear" / "character.svg").read_text(encoding="utf-8") for p in ("brows-", "eyes-", "hand-"))
         assert check(FIXTURE_CAST / "bear") == [], check(FIXTURE_CAST / "bear")
         assert check(kit(cast, "bo", good_svg, good_meta)) == []
         for starter in ("blob", "robot", "fox", "person", "bear", "owl"):
@@ -44,6 +46,11 @@ def main() -> None:
         # outside links are refused in either quote style
         for link in ("<a href='https://x.test'/>", '<image href = "https://x.test/a.png"/>'):
             assert any("outside links" in p for p in check(kit(cast, f"link{len(link)}", good_svg.replace("</svg>", link + "</svg>"), good_meta))), link
+        # and the other ways in: a src, a foreignObject, a CSS @import, a url() that is not url(#...); url(#id) is drawing
+        for i, way in enumerate(('<image src="https://x.test/a.png"/>', "<foreignObject><p>x</p></foreignObject>",
+                                 "<style>@import url(x.css);</style>", '<rect style="filter:url( https://x.test/f.svg#a)"/>')):
+            assert any("outside links" in p for p in check(kit(cast, f"way{i}", good_svg.replace("</svg>", way + "</svg>"), good_meta))), way
+        assert check(kit(cast, "inside", good_svg.replace("</svg>", '<rect style="filter:url(#blur)"/><rect fill="url( \'#g\')"/></svg>'), good_meta)) == []
 
         # write: the one writer of cast.json; its name is the folder name, and a bad kit is refused
         w = write(root / "written", "zed", good_svg, {k: v for k, v in good_meta.items() if k != "name"})
@@ -77,7 +84,8 @@ def main() -> None:
         scene.write_text('<svg id="s1f" data-cast="fox"></svg>', encoding="utf-8")
         assert inject(comp, cast) == 1 and 'id="s1f-tail"' in scene.read_text(encoding="utf-8")
         # a missing kit and a placeholder without an id stop with the file named
-        for bad, want in (('<svg id="x" data-cast="ghost"></svg>', "no cast kit 'ghost'"), ('<svg data-cast="bo"></svg>', "needs an id")):
+        for bad, want in (('<svg id="x" data-cast="ghost"></svg>', "no cast kit 'ghost'"), ('<svg data-cast="bo"></svg>', "needs an id"),
+                          ('<svg data-cast="bo" id="b1"/><p id="keep"></p><svg id="b2" data-cast="bo"></svg>', '<svg data-cast="bo" id="b1"/> is self-closing')):
             scene.write_text(bad, encoding="utf-8")
             try:
                 inject(comp, cast)

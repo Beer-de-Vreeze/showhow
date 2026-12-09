@@ -10,9 +10,10 @@ from plan_gates import FIELDS, LAYOUTS, SCENE3D_KINDS, VISUALS, check_plan, chec
 SKILL = Path(__file__).resolve().parent.parent
 
 
-def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "", layout: str | None = "auto") -> str:
+def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "", layout: str | None = "auto",
+          seen: str = "", spoken: str = "") -> str:
     layout = f"L{(n - 1) % 12 + 1}" if layout == "auto" else layout  # varied, one L3 at most, so promo and update plans pass P-layout
-    extra = (f"Layout: {layout}\n" if layout else "") + (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "")
+    extra = (f"Layout: {layout}\n" if layout else "") + (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Spoken: {spoken}\n" if spoken else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "") + (f"Seen: {seen}\n" if seen else "")
     return f"### Scene {n} - {name} - {secs}s\nCounter: {counter}\nAction: {action}\nResult: x\n{extra}\n"
 
 
@@ -110,7 +111,9 @@ def main() -> None:
     # explainer: one visual per voiced scene, no counters, a recap at the end, 180s limit.
     def expl(secs: float = 18, **over) -> str:
         sc = [("Outcome", "card"), ("Name the parts", "photo"), ("Air in", "flow"), ("Thrust", "chart"), ("Recap", "card")]
-        return plan("explainer", "".join(scene(i, n, secs, narration=over.get(n, f"Line {i}."), visual=over.get("v" + n, v))
+        # The outcome scene carries its claim on screen (P-opening, spec #82).
+        return plan("explainer", "".join(scene(i, n, secs, narration=over.get(n, f"Line {i}."), visual=over.get("v" + n, v),
+                                               on_screen=over.get(n + "_on", "Jet engines" if n == "Outcome" else ""))
                                          for i, (n, v) in enumerate(sc, 1)) + over.get("tail", ""), preset="friendly")
     good_e = expl()
     assert all(verdicts(good_e).values()) and "P-steps" not in verdicts(good_e), check_plan(parse_plan(good_e))
@@ -201,6 +204,271 @@ def main() -> None:
     # Natural Earth's "-99" (no code) is not a country: it would highlight whichever unnamed shape carries it.
     ok, msg = said("Region 99.", '{"kind": "globe", "country": "-99"}')
     assert not ok and "is not an ISO" in msg, msg
+
+    # scenario (spec #74, ticket #78): the Params checks sit in P-params; the library is whatever prop.py loads, plus the
+    # composition's own props/<name>/ folder. The office set ships 12 props; these tests use desk, monitor (unlocked, locked)
+    # and sticky-note, and "stapler" stands for a prop no library has.
+    def sp(beat="wrong", focus="sticky-note", set_="office", who='["Ana", "Ben"]', props='{"desk": "default", "monitor": "unlocked", "sticky-note": "default"}') -> str:
+        return f'{{"set": "{set_}", "beat": "{beat}", "who": {who}, "props": {props}, "focus": "{focus}"}}'
+
+    def scn(*params: str, last: str = "Recap") -> str:
+        names = [("Outcome", "card", "")] + [(f"Point {i}", "scenario", p) for i, p in enumerate(params, 1)] + [(last, "card", "")]
+        # each scenario scene says what is seen and names its focus prop (P-described, spec #86)
+        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}, the note and the monitor.", visual=v, params=p, on_screen="Clean desks" if i == 1 else "",
+                                               seen="Ana leaves a note on the monitor." if v == "scenario" else "")
+                                         for i, (n, v, p) in enumerate(names, 1)), preset="friendly")
+
+    def p_scn(text: str, comp: Path | None = None) -> tuple[bool, str]:
+        return [r for r in check_plan(parse_plan(text), comp) if r[0] == "P-params"][0][1:]
+
+    def bad_scn(params: str, *needles: str, comp: Path | None = None) -> None:
+        ok, msg = p_scn(scn(params, sp("right")), comp)
+        assert not ok and "scene 2" in msg and all(n in msg for n in needles), (needles, msg)
+
+    assert "scenario" in VISUALS
+    pair = (sp("wrong"), sp("right"))
+    assert all(verdicts(scn(*pair)).values()), check_plan(parse_plan(scn(*pair)))
+    bad_scn(sp(set_="warehouse"), "warehouse", "office")
+    bad_scn(sp(props='{"stapler": "default"}', focus="stapler"), "stapler", "desk", "monitor", "sticky-note")
+    bad_scn(sp(props='{"monitor": "asleep"}', focus="monitor"), "asleep", "unlocked", "locked")
+    bad_scn(sp(focus="phone"), "phone", "focus")
+    bad_scn(sp(beat="maybe"), "maybe", "wrong", "right")
+    bad_scn(sp(who='["Ana", "Ben", "Cy"]'), "who", "two")
+    bad_scn("{}", "set")  # a scenario with no Params names what is missing
+    # wrong JSON types are named failures, not crashes: a list focus, a number state, a list set
+    bad_scn(sp().replace('"focus": "sticky-note"', '"focus": ["sticky-note"]'), "focus")
+    bad_scn(sp(props='{"sticky-note": 3}'), "props")
+    bad_scn(sp().replace('"set": "office"', '"set": ["office"]'), "set")
+    # a set name never leaves the sets folder: "../sets/office" would find the office set by a path
+    bad_scn(sp(set_="../sets/office"), "../sets/office", "office")
+    # one set per video: scenario scenes naming different sets fail, naming the scenes
+    ok, msg = p_scn(scn(sp("wrong"), sp("right", set_="warehouse")))
+    assert not ok and "one set per video" in msg and "scene 2" in msg and "scene 3" in msg, msg
+    ok, msg = p_scn(scn(sp("wrong"), last="Recap"))  # a wrong beat straight into the recap
+    assert not ok and "scene 2" in msg and "right" in msg, msg
+    ok, msg = p_scn(scn(sp("wrong", "sticky-note"), sp("right", "monitor")))
+    assert not ok and "scene 2" in msg and "sticky-note" in msg, msg
+    assert p_scn(scn(sp("wrong", "sticky-note"), sp("right", "sticky-note"), sp("wrong", "monitor"), sp("right", "monitor")))[0]
+
+    # A prop the library lacks is written for this video: composition/props/<name>/, and it must pass the prop check.
+    import tempfile
+    from prop import write
+    stapler = '<svg viewBox="0 0 100 60"><g id="state-default"><rect x="0" y="20" width="100" height="30" style="fill:var(--ink)"/></g><g id="shadow"><ellipse cx="50" cy="55" rx="45" ry="4" style="fill:var(--muted)"/></g></svg>'
+    meta = {"states": ["default"], "anchors": {"rest": [50, 55]}, "source": "test", "licence": "CC0 1.0"}
+    with tempfile.TemporaryDirectory() as t:
+        comp = Path(t)
+        own = sp(props='{"desk": "default", "stapler": "default"}', focus="stapler")
+        right = own.replace('"wrong"', '"right"')
+        assert not p_scn(scn(own, right), comp)[0]  # nothing in the composition yet
+        write(comp / "props", "stapler", stapler, meta)
+        assert p_scn(scn(own, right), comp)[0]
+        (comp / "props" / "stapler" / "prop.svg").write_text(stapler.replace("var(--ink)", "#ff0000"), encoding="utf-8")
+        ok, msg = p_scn(scn(own, right), comp)
+        assert not ok and "scene 2" in msg and "stapler" in msg and "#ff0000" in msg, msg
+
+    # Explainer script rules (spec #82): a drafted script opens on a short claim, never runs three instructions in a row,
+    # keeps the banned words out; any explainer with a behaviour topic shows somebody acting and is not mostly text.
+    def gate(text: str, name: str) -> tuple[bool, str]:
+        return next((ok, msg) for n, ok, msg in check_plan(parse_plan(text)) if n == name)
+
+    def source(text: str, how: str = "drafted") -> str:
+        return text.replace("## Storyboard", f"## Script source\n{how}\n\n## Storyboard")
+    ten = "Put two axolotls together and one may bite the other."  # 10 words (docs/research/explainer-story.md)
+    fourteen = "A clean desk and a locked screen keep private information from the wrong eyes."  # the clean desk opening
+    assert gate(source(expl(Outcome=ten, Outcome_on="Axolotls bite each other.")), "P-opening")[0]
+    ok, msg = gate(source(expl(Outcome=fourteen)), "P-opening")
+    assert not ok and "scene 1" in msg and "14 words" in msg and "12" in msg and fourteen in msg, msg
+    ok, msg = gate(source(expl(Outcome="This is how to keep an axolotl healthy.")), "P-opening")
+    assert not ok and "scene 1" in msg and "'This is how to'" in msg, msg
+    ok, msg = gate(source(expl(Outcome=ten, Outcome_on="")), "P-opening")
+    assert not ok and "scene 1" in msg and "On screen" in msg, msg
+    ok, msg = gate(source(expl(Outcome=ten, Outcome_on="Two axolotls in one tank may bite each other")), "P-opening")
+    assert not ok and "9 words" in msg and "8" in msg, msg
+    pasted = source(expl(Outcome=fourteen, Outcome_on=""), "pasted")
+    assert all(verdicts(pasted).values()) and "P-opening" not in verdicts(pasted), check_plan(parse_plan(pasted))
+
+    def points(a: str, b: str, c: str) -> str:
+        return source(expl(**{"Name the parts": a, "Air in": b, "Thrust": c}))
+    ok, msg = gate(points("Keep the water cool.", "Feed them twice a week.", "Clean the tank every week."), "P-imperatives")
+    assert not ok and "scenes 2, 3, 4" in msg and "Clean the tank every week." in msg, msg
+    assert gate(points("Keep the water cool.", "Feed them twice a week.", "Hungry axolotls bite, because legs look like food."), "P-imperatives")[0]
+    # A leading clause before the verb still makes an instruction; a sentence the gate can't classify is not one.
+    assert not gate(points("At the end of the day, clear your desk.", "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")[0]
+    assert gate(points("Papers left on your desk can be read.", "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")[0]
+    ok, msg = gate(source(expl(Thrust="It gives seamless thrust.")), "P-words")
+    assert not ok and "scene 4" in msg and "seamless" in msg, msg
+
+    FIVE = ["Keep the water cool.", "Feed them twice a week.", "Clean the tank every week.", "Lock the lid at night.", "Check the filter daily."]
+
+    def body(visuals: tuple, params: tuple = ("",) * 5, cast: str = "") -> str:
+        rows = ([("Outcome", "photo", ten, "")] + [(f"Point {i}", v, line, p) for i, (v, line, p) in enumerate(zip(visuals, FIVE, params), 1)]
+                + [("Recap", "card", "Cool water keeps two axolotls whole.", "")])
+        text = plan("explainer", "".join(scene(i, n, 10, narration=line, visual=v, params=p, on_screen="Axolotls bite" if i == 1 else "")
+                                         for i, (n, v, line, p) in enumerate(rows, 1)), preset="friendly")
+        return source(text).replace("## Storyboard", (f"## Cast\n{cast}\n\n" if cast else "") + "## Storyboard")
+    ok, msg = gate(body(("flow",) * 5), "P-actor")
+    assert not ok and "5 of 5" in msg and "scenario" in msg and "no-cast" in msg, msg
+    assert gate(body(("flow",) * 5, cast="no-cast"), "P-actor")[0]
+    acted = body(("scenario", "scenario", "flow", "flow", "flow"), (sp("wrong"), sp("right"), "", "", ""))
+    assert gate(acted, "P-actor")[0] and gate(acted, "P-params")[0], check_plan(parse_plan(acted))
+    ok, msg = gate(body(("card", "card", "card", "flow")), "P-text")
+    assert not ok and "scenes 2, 3, 4" in msg and "3 of 4" in msg, msg
+    assert gate(body(("card", "kinetic-type", "flow", "photo")), "P-text")[0]
+
+    # Warnings print and pass: an instruction with no reason near it, and a recap that does not answer the opening.
+    ok, msg = gate(source(expl(**{"Air in": "Keep the water cool."})), "P-reason")
+    assert ok and "warning" in msg and "scene 3" in msg, msg
+    assert "warning" not in gate(source(expl(**{"Air in": "Keep the water cool.", "Thrust": "Warm water stresses them, which means more bites."})), "P-reason")[1]
+    ok, msg = gate(source(expl(Outcome=ten, Recap="Cool water keeps them calm.")), "P-callback")
+    assert ok and "warning" in msg and "scene 5" in msg, msg
+    assert "warning" not in gate(source(expl(Outcome=ten, Recap="Same size, cool water: that is how two axolotls stay whole.")), "P-callback")[1]
+    assert all(verdicts(source(expl(Outcome=ten, Recap="Cool water keeps them calm."))).values())
+
+    # Fix pass (review of #82): each input below was a wrong verdict.
+    # 1, 2: a comma only opens a leading clause after a clause opener; a verb that also starts a noun phrase needs an object.
+    for plain in ("Axolotls need cool water, clean sand and live food.", "Clean desks stop leaks.", "Clear rules help everyone.",
+                  "Store-bought food is fine.", "Lock screens are common.", "Press coverage was wide."):
+        ok, msg = gate(points(plain, "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")
+        assert ok, (plain, msg)
+    for order in ("Clear your desk.", "Lock your screen every time you leave.", "In winter, feed them less."):
+        assert not gate(points(order, "Lock your screen.", "Never keep a written password near your device."), "P-imperatives")[0], order
+    # 3: a drafted explainer bans only the words with no literal use; hype keeps the full list and its endings.
+    assert gate(source(expl(Thrust="An unlocked screen, a powerful magnet and a supercharger.")), "P-words")[0]
+    ok, msg = gate(source(expl(Thrust="It works seamlessly.")), "P-words")
+    assert not ok and "seamlessly" in msg, msg
+    hyped = plan("howto", scene(1, "Outcome", 4) + scene(2, "Save", 7, "Step 1 of 1", "click **Save**", narration="Click Save to unlock your inbox.")
+                 + scene(3, "Now try it", 4), preset="hype")
+    ok, msg = gate(hyped, "P-words")
+    assert not ok and "unlock" in msg, msg
+    # 4: the Script source heading in any case, and a value that starts with pasted, is pasted; absent fails closed.
+    for heading, value in (("Script Source", "pasted."), ("script source", "pasted (the user's text)")):
+        text = expl(Outcome=fourteen).replace("## Storyboard", f"## {heading}\n{value}\n\n## Storyboard")
+        assert "P-opening" not in verdicts(text), (heading, value)
+    ok, msg = gate(expl(Outcome=fourteen), "P-opening")
+    assert not ok and "script source is not `pasted`" in msg, msg
+    # 5: no-cast with a note, heading in any case.
+    assert gate(body(("flow",) * 5, cast="no-cast (the user gave --no-cast)"), "P-actor")[0]
+    assert gate(body(("flow",) * 5).replace("## Storyboard", "## CAST\nno-cast\n\n## Storyboard"), "P-actor")[0]
+    # 6: openers match whole words at the start, after quotes or markdown; "Welcome" only as a greeting.
+    for fine in ("Welcome mats tell burglars who is away.", "Today weather decides the harvest."):
+        assert gate(source(expl(Outcome=fine)), "P-opening")[0], fine
+    for opener in ('"This is how to keep axolotls."', "> In this video you see axolotls.", "Welcome, axolotl keepers.", "Welcome to the tank.", "Welcome."):
+        ok, msg = gate(source(expl(Outcome=opener)), "P-opening")
+        assert not ok and "topic label" in msg, (opener, msg)
+    # 7: the outcome is the first body scene; with no narration only its On screen text is checked.
+    ok, msg = gate(source(expl(Outcome="", Recap=fourteen)), "P-opening")
+    assert ok and "scene 1" in msg and "no narration" in msg, msg
+    # 8: a spaced hyphen is no word.
+    ok, msg = gate(source(expl(Outcome="Your desk - yes, yours - tells strangers more than you think.")), "P-opening")
+    assert ok and "10 words" in msg, msg
+    # 9: an abbreviation does not end the sentence.
+    ok, msg = gate(source(expl(Outcome="Pets, e.g. axolotls, bite each other when kept in tanks that are too small.")), "P-opening")
+    assert not ok and "14 words" in msg, msg
+    # 10: P-actor's failure names the scenes and quotes the instructions it counted.
+    ok, msg = gate(body(("flow",) * 5), "P-actor")
+    assert not ok and "scenes 2, 3, 4, 5, 6" in msg and "'Keep the water cool.'" in msg, msg
+    # 11: the docs' worked example passes every new gate with no warning, once its facts are sourced.
+    example = re.search(r"```\n(### Scene 1 .*?)```", (SKILL / "references" / "explainer.md").read_text(encoding="utf-8"), re.S).group(1)
+    worked = source(plan("explainer", re.sub(r"\s*\[NEED[^\]]*\]", "", example) + "\n", preset="friendly"))
+    for name in ("P-opening", "P-imperatives", "P-reason", "P-callback", "P-actor", "P-text", "P-words"):
+        ok, msg = gate(worked, name)
+        assert ok and "warning" not in msg, (name, msg)
+
+    # What is seen, and spoken (spec #86): a scenario scene says what is seen (Seen:), and its label lines and its focus
+    # prop are spoken in its narration (P-described).
+    LINE = "Anyone passing can read it"
+
+    def label(on_screen: str, narration: str, focus: str = "sticky-note", seen: str = "The passer-by stops and reads the note on the monitor.",
+              spoken: str = "", visual: str = "scenario") -> tuple[bool, str]:
+        props = '{"desk": "default", "monitor": "unlocked", "sticky-note": "default"}'
+        text = plan("explainer", scene(1, "Outcome", 18, narration="Desks talk.", visual="card", on_screen="Desks talk")
+                    + scene(2, "Note, wrong", 18, narration=narration, spoken=spoken, visual=visual, on_screen=on_screen, seen=seen,
+                            params=sp("wrong", focus, props=props) if visual == "scenario" else "")
+                    + scene(3, "Note, right", 18, narration=f"The {focus.replace('-', ' ')}, the sticky note and the monitor are safe.", visual="scenario", params=sp("right", focus, props=props),
+                            seen="Ana puts the note away and locks the monitor.")
+                    + scene(4, "Recap", 18, narration="Desks talk.", visual="card"), preset="friendly")
+        return gate(text, "P-described")
+    ok, msg = label(LINE, "The note stays up. Anyone passing can read what is on it.", seen="")
+    assert not ok and "scene 2" in msg and "Seen:" in msg, msg
+    assert label(LINE, "The note stays up. Anyone passing can read what is on it.")[0]
+    ok, msg = label(LINE, "The note stays up. People nearby see everything.")
+    assert not ok and "scene 2" in msg and repr(LINE) in msg and "anyone, passing, read" in msg, msg
+    assert label(f"Wrong; {LINE}", "The note stays up. Anyone passing can read what is on it.")[0]  # "Wrong" and "Right" are never spoken
+    assert label("Right", "The note goes away.")[0]
+    assert label(LINE, "The sticky note stays up. Anyone passing can read it.")[0]
+    assert label(LINE, "The note stays up. Anyone passing can read it.")[0]
+    ok, msg = label(LINE, "It stays up. Anyone passing can read it.")
+    assert not ok and "scene 2" in msg and "sticky-note" in msg, msg
+    # a scene that is not a scenario keeps the old rule: only numbers and bold labels must be spoken
+    assert label(LINE, "People nearby see everything.", seen="", visual="photo")[0]
+    # Label and narration pairs a reasonable author calls spoken (the review attack on the rule): contractions, plurals,
+    # hyphens, punctuation, bold, quotes, two lines, a Spoken: line. Each narration names the note, the focus.
+    for line, said in (("Don't leave it unlocked", "Do not leave the note unlocked."), ("Doesn't lock itself", "The note does not lock itself."),
+                       ("Someone's password", "Someone's password is on the note."), ("Passwords on notes", "A password on a note."),
+                       ("Boxes of policies", "A box of policy notes."), ("Log-in details", "Your login details are on the note."),
+                       ("E-mail it", "Email the note."), ("Lock it, even briefly!", "Lock it even briefly, note or not."),
+                       ("**Windows + L**", "Press **Windows + L** before the note goes up."), ("“Just a minute” is enough", "Even just a minute is enough for the note."),
+                       ("Unlocked screen\nAnyone passing can read it", "An unlocked screen and a note: anyone passing can read it."),
+                       ("It’s readable", "The note is readable."), ("Re-lock it", "Relock the note drawer."),
+                       ("Twenty-four hours", "The note stays up twenty four hours."), ("Wrong: password on a note", "A password on a note."),
+                       # fix pass A3: inflection, digits and number words, accents
+                       ("Screen locked", "Lock the screen and the note."), ("Reading the note", "Anyone can read the note."),
+                       ("Three notes", "There are 3 notes."), ("Step 3", "Step three: the note."), ("Locks in 5 seconds", "The note locks in five seconds."),
+                       ("Café note", "The cafe note."), ("Stopped", "The note stopped them."), ("Making copies", "Make copies of the note."),
+                       # fix pass A4: the beat word before a separator is the icon's word
+                       ("Wrong - share it", "Share the note."), ("Right: share", "Share the note."), ("Right, share", "Share the note.")):
+        assert label(line, said)[0], (line, said, label(line, said))
+    ok, msg = label("**Windows + L**", "Press **Windows + L** before the note goes up.", spoken="Press Windows and L before the note goes up.")
+    assert ok, msg  # the voice reads Spoken:, the captions keep the bold label
+    # still literal: a paraphrase, a label word the narration leaves out after "Wrong:", irregular forms
+    ok, msg = label("Wrong: password on a note", "A password on the screen, near the note.")
+    assert ok, msg
+    ok, msg = label("Wrong: password on a sticky note", "A password on the note.")
+    assert not ok and "say sticky" in msg, msg
+    ok, msg = label("Unlocked screen", "An unlocked monitor and a note.")
+    assert not ok and "say screen" in msg, msg
+    ok, msg = label("Papers left out", "Leave papers out by the note.")
+    assert not ok and "say left" in msg, msg
+    # fix pass A1: the bold-label and number rule of every scene still holds in a scenario scene, the word rule on top
+    ok, msg = label("**PIN** on the note", "Your code is on the note.")
+    assert not ok and "'PIN'" in msg, msg
+    ok, msg = label("**Lock screen**", "The screen does not lock, the note stays.")
+    assert not ok and "'Lock screen'" in msg, msg
+    ok, msg = label("**Windows + L**", "Press Windows and L before the note goes up.")
+    assert not ok and "'Windows + L'" in msg, msg
+    # fix pass A2: short words and words like "before" carry meaning; only the label stop list is exempt
+    for line, missing in (("Log out", "log, out"), ("Sign out", "sign, out"), ("Do it", "do"), ("Before you leave", "before, leave"), ("Only once", "only, once")):
+        ok, msg = label(line, "The note stays.")
+        assert not ok and f"say {missing}" in msg, (line, msg)
+    # fix pass A4: "Right way" is text, not the beat word
+    ok, msg = label("Right way", "The note goes.")
+    assert not ok and "say right, way" in msg, msg
+    # fix pass A5: the focus is its full name or any word of it, whole words, or a spoken name from its prop.json
+    assert label(LINE, "The shredder takes it. Anyone passing can read it.", focus="shredder-bin")[0]
+    assert label(LINE, "The bin takes it. Anyone passing can read it.", focus="shredder-bin")[0]
+    ok, msg = label(LINE, "A notebook stays up. Anyone passing can read it.")
+    assert not ok and "sticky-note" in msg, msg
+    assert label(LINE, "Lock your screen. Anyone passing can read it.", focus="monitor")[0]  # monitor's spoken name
+    ok, msg = label(LINE, "Lock your computer. Anyone passing can read it.", focus="monitor")
+    assert not ok and "'monitor'" in msg and "'screen'" in msg, msg
+    # fix pass A6: a placeholder is no Seen: line
+    for seen in ("[what the people do]", "TBD", "[NEED: what she does]", "none"):
+        ok, msg = label(LINE, "The note stays up. Anyone passing can read it.", seen=seen)
+        assert not ok and "Seen:" in msg, (seen, msg)
+    ok, msg = label(LINE, "The note stays up. Anyone passing can read it.", seen="She [NEED: what she does] at the desk.")
+    assert not ok and "[NEED" in msg, msg
+
+    # The label rule's word comparison, one function (fix pass A3): each rule and each exception.
+    from plan_gates import word_forms
+    def same(a: str, b: str) -> bool:
+        return bool(word_forms(a) & word_forms(b))
+    for a, b in (("notes", "note"), ("boxes", "box"), ("policies", "policy"), ("locked", "lock"), ("saved", "save"), ("stopped", "stop"),
+                 ("reading", "read"), ("making", "make"), ("running", "run"), ("copied", "copy"), ("don't", "do"), ("someone’s", "someone"),
+                 ("three", "3"), ("Twenty", "20"), ("zero", "0"), ("Café", "cafe"), ("PIN", "pin")):
+        assert same(a, b), (a, b, word_forms(a), word_forms(b))
+    for a, b in (("bias", "bia"), ("news", "new"), ("glass", "glas"), ("status", "statu"), ("analysis", "analysi"), ("notes", "not"),
+                 ("left", "leave"), ("children", "child"), ("mice", "mouse"), ("colour", "color"), ("twentyone", "21"), ("used", "use")):
+        assert not same(a, b), (a, b, word_forms(a), word_forms(b))
 
     for broken in ("no mode here", "## Mode\nhowto\n\n## Storyboard\nnothing\n"):
         try:
