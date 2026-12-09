@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="assets/gsap/gsap.min.js"></script><!-- local GSAP, staged by stage.py -->
+    <style>
+      /* No rule sizes or positions the root or the hosts: the kit must measure this as HyperFrames lays it out. */
+      .cap { position: absolute; z-index: 5; left: 160px; bottom: 44px; padding: 12px 30px; border-radius: 12px;
+        background: var(--ink); color: var(--paper); font-family: sans-serif; font-size: 40px; }
+      /* vertical: the plate and the labels at the corners of the safe zone (120-888px across, 288-1248px down) */
+      #root[data-format="vertical"] .cap { left: 120px; top: 288px; bottom: auto; }
+      #root[data-format="vertical"] .lab { left: 120px; top: 1140px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080" data-format="landscape">
+      <div id="h-a" data-composition-id="a" data-composition-src="compositions/a.html" data-start="0" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-b" data-composition-id="b" data-composition-src="compositions/b.html" data-start="2" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="h-c" data-composition-id="c" data-composition-src="compositions/c.html" data-start="4" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="cap" class="cap" data-keep-clear>A caption plate</div>
+    </div>
+    <script src="assets/kit/showhow-kit.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      document.fonts.ready.then(() => {
+        showhowKit(tl, { root: "#root" }); // checks the plate against the safe zone
+        window.__timelines["main"] = tl;
+      });
+    </script>
+  </body>
+</html>

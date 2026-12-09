@@ -1,0 +1,22 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--paper); overflow: hidden; }
+    .lab { position: absolute; left: 160px; top: 120px; padding: 16px 28px; border: 4px solid var(--ink); border-radius: 16px;
+      background: var(--paper); color: var(--ink); font-family: sans-serif; font-size: 44px; }
+  </style>
+  <div id="root" data-composition-id="b" data-width="1920" data-height="1080">
+    <div id="lab-b" class="lab" data-keep-clear>Scene b label</div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // no character here: the kit alone measures this scene, also while the render keeps it down the page
+      document.fonts.ready.then(() => {
+        showhowKit(tl, { root: '[data-composition-id="b"]' });
+        tl.fromTo("#lab-b", { x: 0 }, { x: 24, duration: 2, ease: "none", immediateRender: false }, 0);
+        window.__timelines["b"] = tl;
+      });
+    })();
+  </script>
+</template>
