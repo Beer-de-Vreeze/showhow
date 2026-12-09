@@ -187,6 +187,9 @@ A narrated video about an idea, where every spoken sentence gets one picture dra
   A drafted script opens on a short claim or question about the viewer's own world, not on the topic's name.
   Every rule comes with its reason, instructions never pile up three in a row, and the recap answers the opening.
   The plan check fails a plan that opens on a label, is mostly text on a plain ground, or describes a behaviour with nobody acting it out.
+- **An opening that shows the subject.**
+  The first scene, which is also the thumbnail, puts the claim on a panel beside a close-up of the subject with a person in it, in all three formats, and the recap mirrors it with everything put right.
+  The plan check warns when the opening or the recap is text alone.
 - **Visual types**, one per sentence:
   - `flow`, `chart` (bars from zero, axes first), `map`, `photo` (licensed) and `card` (one number, name or quote).
   - 2D motion: `stroke-reveal`, `kinetic-type`, `data-anim`, `morph`, `flat-scene`, and `parallax` for the intro.
