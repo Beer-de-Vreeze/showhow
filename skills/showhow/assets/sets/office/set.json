@@ -68,6 +68,32 @@
       640.0
     ]
   },
+  "features": {
+    "window": [
+      374,
+      110,
+      766,
+      470
+    ],
+    "clock": [
+      796,
+      146,
+      932,
+      284
+    ],
+    "pinboard": [
+      1020,
+      128,
+      1328,
+      398
+    ],
+    "cabinet": [
+      356.8,
+      646,
+      713.2,
+      891
+    ]
+  },
   "source": "showhow office set (assets/props/make_props.py)",
   "licence": "CC0 1.0: copy, change and use it as your own"
 }

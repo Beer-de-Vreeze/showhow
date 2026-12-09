@@ -27,8 +27,8 @@
       transform: scaleX(0); transform-origin: 0 50%;
     }
     /* Feed 4:5 and vertical 9:16: narrower lines, centred above the caption band; padding-bottom lifts the centre. */
-    .ht[data-shape="tall"] { padding-bottom: 460px; } /* centre at 730px */
-    .ht[data-shape="tall"] .ht-type { max-width: 952px; font-size: 112px; }
+    .ht[data-shape="tall"] { padding: 0 192px 760px 120px; } /* vertical safe zone (showhow-kit.js, VERTICAL): 120-888px across, all of it above 840px down */
+    .ht[data-shape="tall"] .ht-type { max-width: 768px; font-size: 88px; } /* centre at 504px across, 580px down */
     .ht[data-shape="feed"] { padding-bottom: 304px; } /* centre at 523px */
     .ht[data-shape="feed"] .ht-type { max-width: 952px; font-size: 100px; }
   </style>
@@ -37,7 +37,8 @@
     <div class="ht">
       <!-- FILL: two lines, the hook as spoken, one word per span; under 12 words in all. One word, usually the first of
            line 2, is the accent: give it ht-accent and the underline span. -->
-      <div id="ht-type" class="ht-type">
+      <!-- data-layout-allow-safe-zone: the zoom-through exit grows the type past every edge as it blurs out, on purpose; at rest it sits inside the vertical safe zone (look at the stills) -->
+      <div id="ht-type" class="ht-type" data-layout-allow-safe-zone>
         <p class="ht-line"><span class="ht-w">Know</span> <span class="ht-w">where</span> <span class="ht-w">every</span> <span class="ht-w">order</span> <span class="ht-w">is</span></p>
         <p class="ht-line"><span class="ht-w ht-accent">before<span class="ht-underline"></span></span> <span class="ht-w">customers</span> <span class="ht-w">ask</span></p>
       </div>

@@ -18,7 +18,7 @@ const els = {
 let keepClear = [];
 frame.contains = () => true;
 globalThis.document = { querySelector: (s) => els[s] || null, querySelectorAll: (s) => (s === "[data-keep-clear]" ? keepClear : []), body: frame };
-globalThis.getComputedStyle = (n) => ({ opacity: n.opacity, display: "block", transformOrigin: n.transformOrigin ?? "0px 0px" });
+globalThis.getComputedStyle = (n) => ({ opacity: n.opacity, display: "block", position: n.position, transformOrigin: n.transformOrigin ?? "0px 0px" });
 globalThis.window = globalThis;
 eval(readFileSync(new URL("../assets/kit/showhow-cast.js", import.meta.url), "utf8"));
 
@@ -271,7 +271,7 @@ const scene = (fmt, setAttrs = {}) => {
   };
   const frame = (t, sels, o) => window.showhowCast.frame(tl, `#${id}-set`, t, typeof sels === "string" || !sels ? sels : sels.map((q) => `#${id}-${q}`), o);
   const person = () => window.showhowCast(tl, `#${id}-q`, { inFrame: true });
-  return { id, W, H, s, tx, ty, onScreen, label, cameraAt, frame, person };
+  return { id, W, H, s, tx, ty, onScreen, label, cameraAt, frame, person, put, at0 };
 };
 const inside = ([x, y, w, h], W, H) => x >= -0.5 && y >= -0.5 && x + w <= W + 0.5 && y + h <= H + 0.5;
 const close = (a, b, what) => { for (const k of ["x", "y", "scale"]) if (Math.abs(a[k] - b[k]) > 1e-6) fail(`${what}: ${k} ${a[k]} is not ${b[k]}`); };
@@ -371,6 +371,22 @@ for (const fmt of Object.keys(FORMATS)) {
   }
   keepClear = [];
 }
+// F: furniture (a data-prop no move rests and no shot lists) may pass under the caption band in a push-in, as the desk does
+// under the captions in every push of a scenario video; the same desk in the shot's list may not.
+{
+  const DESK = [700, 760, 400, 200], dry = scene("landscape"), cam = dry.frame(3, ["note", "q"]), [dx, dy, dw, dh] = dry.onScreen(DESK, cam);
+  const band = [dx, dy + dh / 2, Math.min(dw, 1920 - dx), 80];
+  if (!(band[1] < 1080 && band[0] < 1920)) fail("the desk leaves the frame in the push-in; this case tests nothing");
+  // the caption plate lives in index.html: its composition is the main root, which holds the scene
+  const main = { contains: () => true };
+  const caption = (sc) => { const n = sc.label(band); n.id = `${sc.id}-cap`; n.closest = (q) => (q === "[data-composition-id]" ? main : null); };
+  const build = (sels, mark = caption) => { const sc = scene("landscape"); sc.put(`#${sc.id}-desk`, sc.at0(...DESK), { "data-prop": "desk" }); mark(sc); sc.person().enter(1); sc.frame(3, sels); };
+  build(["note", "q"]);
+  throws(() => build(["note", "q", "desk"]), /desk.*#c\d+-cap/, "a push-in that puts a listed prop under the caption band");
+  // the scene's own label is checked against every placed prop in view, listed or not (the unlocked monitor a label is about)
+  throws(() => build(["note", "q"], (sc) => sc.label(band)), /#c\d+-desk .*#c\d+-label/, "a push-in that puts an unlisted prop under the scene's label");
+  keepClear = [];
+}
 // A, on real GSAP when its build is in showhow's npm cache (stage.py fetches it there; not in CI, where this is skipped):
 // across two shots, every seek gives the same camera forward and backward, and the same as the checks' cameraAt
 {
@@ -402,6 +418,30 @@ for (const fmt of Object.keys(FORMATS)) {
     console.log("real GSAP seek test: ran");
   }
 }
+
+// a scene root that is static while the script runs (HyperFrames' rewritten `#root` rule misses it) is a named error: the
+// set would lay out against the page, which the render stacks every scene down (scenario-demo's beats rendered blank)
+document.body = {}; // the frame is a scene root here, not the page
+frame.position = "static";
+try { window.showhowCast(tl, "#b").enter(1); fail("a static scene root did not throw"); } catch (e) { if (!/not positioned while its script runs/.test(e.message)) throw e; }
+delete frame.position;
+// a scene the runtime has hidden by the time a deferred build runs (display: none on its host) is measured shown, not 0x0
+let hostAttr = null; // the host's style attribute: absent until showing it sets one
+const host = { nodeType: 1, getAttribute: () => hostAttr, setAttribute: (_, s) => { hostAttr = s; host.style.display = /display/.test(s) ? "block" : ""; },
+  removeAttribute: () => { hostAttr = null; host.style.display = ""; }, style: { setProperty(k, v) { this[k] = v; hostAttr = `${k}: ${v} !important;`; } } };
+frame.nodeType = 1; frame.parentElement = host; els["#b"].nodeType = 1; els["#b"].parentElement = frame; frame.style = { setProperty() {}, getPropertyValue: () => "", getPropertyPriority: () => "" };
+const laidOut = () => host.style.display === "block";
+const realRect = frame.getBoundingClientRect, realB = els["#b"].getBoundingClientRect;
+frame.getBoundingClientRect = () => (laidOut() ? realRect() : rect(0, 0, 0, 0));
+els["#b"].getBoundingClientRect = () => (laidOut() ? realB() : rect(0, 0, 0, 0));
+const gcs = globalThis.getComputedStyle;
+globalThis.getComputedStyle = (n) => (n === host ? { display: host.style.display === "block" ? "block" : "none" } : gcs(n));
+keepClear = [Object.assign(node(rect(760, 460, 420, 120)), { id: "hidden-label" })];
+try { window.showhowCast(tl, "#b").enter(1); fail("a hidden scene measured 0x0 and missed the label"); } catch (e) { if (!/#hidden-label/.test(e.message)) throw e; }
+if (host.style.display !== "") fail("measuring left the hidden scene shown");
+if (hostAttr !== null) fail(`measuring left a style attribute on the hidden scene: ${hostAttr}`);
+keepClear = [];
+globalThis.getComputedStyle = gcs; frame.getBoundingClientRect = realRect; els["#b"].getBoundingClientRect = realB; delete frame.parentElement; delete els["#b"].parentElement; document.body = frame;
 
 for (const bad of [() => b.pose(1, { tail: 10 }), () => window.showhowCast(tl, "#ghost"), () => b.mouth(1, "yell"), () => b.enter(1, { from: "middle" }), () => b.enter(1, { from: "top", style: "walk" }), () => b.look(1, "sideways")]) {
   try { bad(); fail("a missing part, character, shape or side did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }

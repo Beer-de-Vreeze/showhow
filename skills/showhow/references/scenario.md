@@ -7,6 +7,7 @@ The worked example is `scripts/fixtures/scenario-demo/`: `compositions/wrong.htm
 
 A point is a `wrong` beat and then a `right` beat with the same focus prop, one scene each.
 Each beat is its own composition file with its own copy of the set, so every beat starts from the states its `Params` name.
+Build its moves and its camera inside `document.fonts.ready`, as the fixture does: a synchronous build measures the set where the render does not lay it out (`step-3-compose.md`, "Place highlights and the cursor by element").
 The reset is that start: the right beat opens on the set as the wrong beat found it, with no animation back.
 
 - **Wrong:** the doer does the behaviour, then the consequence plays, so the viewer sees why the rule exists.
@@ -58,7 +59,13 @@ A push keeps the region's horizontal centre and its top where they show already 
 All the shots on a set are one camera, a function of time: one tween writes it into the set's CSS `translate` and `scale` (leave those two properties to it, the format keeps `transform`), the checks read the same function, and the calls may come in any order; shots on one set may not overlap in time.
 The kit's `kit.cam` is not used for sets: it needs its own wrapper markup and works through CSS zoom, which changes the boxes the cast's checks measure.
 Labels and captions sit outside the set's container and never move with it.
-Each call checks the set under the camera and throws naming what fails: a person made with `inFrame: true` cut by the frame, or a person or prop (any `data-prop` in the set) under a `data-keep-clear` label, at every rest and from the end of each shot until the next one (a label that appears during the hold counts).
+Each call checks the set under the camera and throws naming what fails, at every rest and from the end of each shot until the next one (a label that appears during the hold counts):
+
+- a person made with `inFrame: true` cut by the frame;
+- under one of the scene's own `data-keep-clear` labels: a person, a carried prop or any placed prop (`data-prop`) in view;
+- under a `data-keep-clear` caption plate of `index.html`: a person, a carried prop, a prop switched with `kit.state` or a prop in the shot's list; the set's other furniture (the desk under the caption band in a push-in) may pass under it.
+
+The cast checks the `data-keep-clear` elements of the scene's own file and of `index.html`, and no others: write the caption plates as children of `index.html`'s root, never in a sub-composition (a `captions.html` host), or no caption is checked at all.
 A person with a part in a shot's list (`#wr-pass-head`) is framed on purpose: while that shot is current their body may leave the frame, their head may not, at the end of the shot or at any later rest.
 A peeking person cannot be framed.
 It does not check a `data-keep-clear` element inside the set's container, or the frames between rests and shot ends; keep labels outside the set.
@@ -69,6 +76,8 @@ Write it after the moves of the people it frames.
 - The right beat opens wide (its own copy of the set, at the format's layout) and has no camera move.
 - Look at a still at the end of the push-in in every format: no set feature cut to a sliver at an edge, the label clear of the action.
   A sliver at one edge and another at the opposite edge are not fixed by the margin (pushing less brings one in, more the other): add an element on the far side to the list, which moves the push's centre (the fixture adds the passer-by's other arm).
+- To keep a wall feature of the set (the clock, the window) whole in a push, list it: the set draws it in one SVG, so add an empty absolutely positioned `<div id="s3-clock">` inside the set's container over the feature's box and put `#s3-clock` in the shot's list.
+  The boxes are the set's `features` in `assets/sets/<set>/set.json`, `[x0, y0, x1, y1]` in set pixels (`left: x0px; top: y0px`, width `x1 - x0`, height `y1 - y0`); a feature the push cannot keep whole has to leave the frame, by a stronger push or a centre moved away from it.
 
 ## Per-format layout
 
@@ -77,11 +86,11 @@ The set's container is 1920x1080 set pixels with `transform-origin: 0 0`; each f
 
 1. Find the region that must show: the focus prop's box and the doer's box over the whole beat (where they stand and where each `carry` ends), plus the props whose state changes.
 2. Pick `s` so that region fills the frame's narrow side: in vertical and square the width, `s = frame width / region width`.
-3. Set `tx = -x0 * s` and `ty = -y0 * s` for the region's top-left set pixel; where the set is shorter than the frame (vertical), put the set at the bottom and the label in the band above it.
+3. Set `tx = -x0 * s` and `ty = -y0 * s` for the region's top-left set pixel; where the set is shorter than the frame (vertical), put the set at the bottom; the label goes at the top of the safe zone (`design-floor.md`) and may overlap the set's wall, as long as it stays clear of the people and the props the beat is about (the cast checks both).
 4. Keep the labels clear of the people: each format may place the label (`.sc-label` in the fixture) elsewhere, in the same `index.html` block.
 5. Leave a set feature either whole or out of the frame: a sliver of a clock at the edge reads as a mistake.
 
-The fixture's numbers: landscape `s` 1.4 from set pixel (549, 200); vertical `s` 1.5 from x 1050, the set under a 300px band; square `s` 1.244 from (935, 100).
+The fixture's numbers: landscape `s` 1.4 from set pixel (549, 200); vertical `s` 1.5 from x 1050, the set from 300px down, its wall under the label; square `s` 1.244 from (935, 100).
 
 ## Check
 

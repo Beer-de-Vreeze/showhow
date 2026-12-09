@@ -40,25 +40,28 @@
   <script src="assets/kit/showhow-cast.js"></script>
   <script>
     const tl = gsap.timeline({ paused: true });
-    const kit = showhowKit(tl, { root: "#root" });
-    tl.fromTo("#rt-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
-    // the doer comes back to the same place, takes the note off the screen and carries it to the open drawer, stepping out
-    // beside the desk; then lowers it in, the drawer shuts and locks, and the screen locks
-    showhowCast(tl, "#rt-doer", { inFrame: true })
-      .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
-      .look(1.5, "left", { hold: Infinity })
-      .point(1.8, { at: "#rt-note", hold: Infinity, touch: true })   // reaches, the open hand onto the note
-      .carry(2.4, { prop: "#rt-note", to: "desk-right", dur: 1.2 })
-      .pose(3.8, { "arm-r": -20 }, { dur: 0.45 })                      // lowers the note into the drawer
-      .pose(4.4, { "arm-r": 0 })
-      .look(5.2, "left", { hold: 1 }).mouth(5.6, "smile").nod(6.2);
-    kit.state(2.1, "#rt-drawer", "open");
-    // drops in behind the drawer's front, and is gone (inside) only once most of it is hidden
-    tl.fromTo("#rt-drop", { y: 0 }, { y: 110, duration: 0.45, ease: "power2.in", immediateRender: false }, 3.8);
-    tl.fromTo("#rt-drop", { opacity: 1 }, { opacity: 0, duration: 0.15, ease: "none", immediateRender: false }, 4.1);
-    kit.state(4.4, "#rt-drawer", "closed");
-    kit.state(4.9, "#rt-drawer", "locked");
-    kit.state(5.6, "#rt-mon", "locked");
-    window.__timelines["right"] = tl;
+    // build once the fonts are in, so labels measure as they render; the cast measures a scene the runtime has hidden by then
+    document.fonts.ready.then(() => {
+      const kit = showhowKit(tl, { root: '[data-composition-id="right"]' });
+      tl.fromTo("#rt-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
+      // the doer comes back to the same place, takes the note off the screen and carries it to the open drawer, stepping out
+      // beside the desk; then lowers it in, the drawer shuts and locks, and the screen locks
+      showhowCast(tl, "#rt-doer", { inFrame: true })
+        .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
+        .look(1.5, "left", { hold: Infinity })
+        .point(1.8, { at: "#rt-note", hold: Infinity, touch: true })   // reaches, the open hand onto the note
+        .carry(2.4, { prop: "#rt-note", to: "desk-right", dur: 1.2 })
+        .pose(3.8, { "arm-r": -20 }, { dur: 0.45 })                      // lowers the note into the drawer
+        .pose(4.4, { "arm-r": 0 })
+        .look(5.2, "left", { hold: 1 }).mouth(5.6, "smile").nod(6.2);
+      kit.state(2.1, "#rt-drawer", "open");
+      // drops in behind the drawer's front, and is gone (inside) only once most of it is hidden
+      tl.fromTo("#rt-drop", { y: 0 }, { y: 110, duration: 0.45, ease: "power2.in", immediateRender: false }, 3.8);
+      tl.fromTo("#rt-drop", { opacity: 1 }, { opacity: 0, duration: 0.15, ease: "none", immediateRender: false }, 4.1);
+      kit.state(4.4, "#rt-drawer", "closed");
+      kit.state(4.9, "#rt-drawer", "locked");
+      kit.state(5.6, "#rt-mon", "locked");
+      window.__timelines["right"] = tl;
+    });
   </script>
 </template>

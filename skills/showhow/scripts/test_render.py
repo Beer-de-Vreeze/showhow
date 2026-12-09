@@ -154,6 +154,31 @@ def main() -> None:
         assert "--experimental-fast-capture=false" in slow.calls[0], slow.calls[0]
         out.unlink()
 
+        # script_error_fails_at_once: HyperFrames renders on past a scene script that threw (the scene then shows no
+        # animation, a blank scenario beat) and exits 0; the wrapper fails naming the scene and the error, without a retry.
+        threw = FakeRunner(out, 0, 1024, "[Browser:ERROR] [HyperFrames] composition script error: wrong Error: showhowCast: #wr-doer enter at 1.4s would rest partly outside the 1080x1920 frame (inFrame)\n"
+                           "[FrameCapture:script_error_isolated] A composition script failed, so its animation was skipped and the render went on: wrong\nencode done\n")
+        expect_exit(lambda: render(comp, out, work, run=threw), "wrong Error: showhowCast: #wr-doer enter at 1.4s")
+        assert len(threw.calls) == 1, threw.calls
+        out.unlink()
+        # script_error_async_fails: a throw inside document.fonts.ready (how scenes build) is a page error, not a
+        # "composition script error"; HyperFrames' own lines for it (as 0.10.25 prints them) fail the render, naming the scene.
+        late = FakeRunner(out, 0, 1024, "[Browser:PAGEERROR] planted async throw\n"
+                          "[FrameCapture] Sub-composition timeline wait cut short after 5243ms: script(s) failed (runtime-error:Error: planted async throw)\n"
+                          "[FrameCapture:script_error_isolated] A composition script failed, so its animation was skipped and the render went on: wrong (runtime-error:Error: planted async throw [thrown at: hyperframes-composition://body:1317:13]). {\n"
+                          '[WARN] Render completed capture with correctness warnings {"warningCodes":["script_error_isolated"]}\nencode done\n')
+        expect_exit(lambda: render(comp, out, work, run=late), "wrong (runtime-error:Error: planted async throw")
+        expect_exit(lambda: render(comp, out, work, run=late), "planted async throw")
+        out.unlink()
+        # a timeline script that failed to load is the same failure under another code
+        failed_load = FakeRunner(out, 0, 1024, '[WARN] Render completed capture with correctness warnings {"warningCodes":["sub_timeline_script_failure"]}\n')
+        expect_exit(lambda: render(comp, out, work, run=failed_load), "sub_timeline_script_failure")
+        out.unlink()
+        # an ordinary line that merely says "error" (a missing favicon, an encoder note) is not a scene script error
+        noisy = FakeRunner(out, 0, 1024, "[Browser:ERROR] Failed to load resource: favicon.ico 404\nencoder: error resilience on\nencode done\n")
+        render(comp, out, work, run=noisy)
+        out.unlink()
+
         # extra_flags_pass_through: --docker and --quality reach the CLI unchanged.
         extra = FakeRunner(out, 0, 1024)
         render(comp, out, work, extra=["--docker", "--quality", "high"], run=extra)
@@ -283,6 +308,15 @@ def main() -> None:
         expect_exit(lambda: normalize_loudness(out, work, run=broken), "normalisation")
         assert out.read_bytes() == b"rendered"
         assert not list(root.glob("*.loudnorm.mp4")), "temp file left behind"
+
+        # loudnorm_file_in_use: another process holding the mp4 (gates reading it, a player) makes ffmpeg answer
+        # "Permission denied" on Windows; the error says the file is in use, and the mp4 is left as it was.
+        class Locked(FakeFfmpeg):
+            def __call__(self, cmd):
+                self.calls.append(cmd)
+                return 1, f"{out}: Permission denied\n"
+        expect_exit(lambda: normalize_loudness(out, work, run=Locked()), "in use by another process")
+        assert out.read_bytes() == b"rendered"
 
         # loudnorm_silent_video_skips: no audio stream, no ffmpeg pass.
         silent = FakeFfmpeg(probe="")

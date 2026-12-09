@@ -26,7 +26,7 @@
     .lw-note { max-width: 1200px; margin: 16px 0 0; font: 400 32px/1.3 var(--font-body); color: var(--muted); text-wrap: balance; opacity: 0; }
     /* Feed 4:5 and vertical 9:16: the block centres between the chip row (top 14%) and the caption band (about 59%
        down, video_gates.py). */
-    .lw[data-shape="tall"] .lw-stage { top: 360px; height: 760px; }
+    .lw[data-shape="tall"] .lw-stage { top: 360px; height: 440px; left: 120px; right: 192px; } /* vertical safe zone (showhow-kit.js, VERTICAL): 120-888px across, all of it above 840px down */
     .lw[data-shape="feed"] .lw-stage { top: 264px; height: 520px; }
     /* Inside the 6% side margins: the block is at most 952px wide, a logo image at most 600px, the note wraps. */
     .lw:not([data-shape="wide"]) .lw-block { max-width: 952px; }

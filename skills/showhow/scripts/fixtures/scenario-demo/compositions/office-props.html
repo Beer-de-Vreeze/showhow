@@ -23,14 +23,17 @@
   <script src="assets/kit/showhow-cast.js"></script><!-- kit.state checks data-keep-clear with its geometry -->
   <script>
     const tl = gsap.timeline({ paused: true });
-    const kit = showhowKit(tl, { root: "#root" });
-    kit.state(6, "#op-door", "closed");
-    kit.state(6, "#op-board", "wiped");
-    kit.state(6, "#op-printer", "empty");
-    kit.state(6, "#op-drawer", "closed");
-    kit.state(8, "#op-drawer", "locked");
-    kit.state(6, "#op-laptop", "closed");
-    kit.state(6, "#op-papers", "stacked");
-    window.__timelines["office-props"] = tl;
+    // build once the fonts are in, so labels measure as they render; the cast measures a scene the runtime has hidden by then
+    document.fonts.ready.then(() => {
+      const kit = showhowKit(tl, { root: '[data-composition-id="office-props"]' });
+      kit.state(6, "#op-door", "closed");
+      kit.state(6, "#op-board", "wiped");
+      kit.state(6, "#op-printer", "empty");
+      kit.state(6, "#op-drawer", "closed");
+      kit.state(8, "#op-drawer", "locked");
+      kit.state(6, "#op-laptop", "closed");
+      kit.state(6, "#op-papers", "stacked");
+      window.__timelines["office-props"] = tl;
+    });
   </script>
 </template>

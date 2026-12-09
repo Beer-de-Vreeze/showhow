@@ -55,9 +55,12 @@ expectThrow(() => kit.ring(1, "#hidden", "#ring", 1), "has no size");
 expectThrow(() => kit.ring(1, "#orphan", "#ring", 1), "not inside a positioned");
 // A later scene's host is display:none at build time: R shows it for the measurement, then hides it again.
 {
+  // a style attribute as the DOM keeps it: absent (null) until something sets a property
   const props = {};
-  const host = { nodeType: 1, parentElement: null, style: { getPropertyValue: (k) => props[k]?.[0] || "", getPropertyPriority: (k) => props[k]?.[1] || "",
-    setProperty: (k, v, pr) => { props[k] = v ? [v, pr] : undefined; } } };
+  let attr = null;
+  const host = { nodeType: 1, parentElement: null, getAttribute: () => attr, removeAttribute: () => { attr = null; delete props.display; },
+    setAttribute: (_, s) => { attr = s; if (!/display/.test(s)) delete props.display; },
+    style: { setProperty: (k, v, pr) => { props[k] = [v, pr]; attr = `${k}: ${v}${pr ? " !" + pr : ""};`; } } };
   globalThis.getComputedStyle = (n) => ({ display: n === host && !props.display ? "none" : "block" });
   const late = node("#late", nodes["#root"]);
   Object.assign(late, { nodeType: 1, parentElement: host });
@@ -65,6 +68,7 @@ expectThrow(() => kit.ring(1, "#orphan", "#ring", 1), "not inside a positioned")
   const r = kit.R("#late", 0);
   if (r[2] !== 100) throw new Error(`R measured a hidden scene as ${r}`);
   if (props.display) throw new Error("R left the hidden host shown");
+  if (attr !== null) throw new Error(`R left a style attribute on the hidden host: ${attr}`);
 }
 expectThrow(() => kit.counter(1, 1), "must be 2 or more");
 expectThrow(() => kit.move(1, "#btn"), "no element #sh-cursor");
@@ -309,13 +313,13 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
 // the top 14% or the side 6% throws once the scene's script has run, naming it; landscape and square are not checked.
 {
   // boxes are rendered boxes (getBoundingClientRect); the root is drawn at half size here, so the kit must scale back
-  const scene = (w, h, top, height = 120, comp = null, { svg = false, sized = true } = {}) => {
+  const scene = (w, h, top, height = 120, comp = null, { svg = false, sized = true, x = 72, bw = w - 144 } = {}) => {
     const root = { matches: (s) => s === "#sz", offsetLeft: 0, offsetTop: 0, offsetParent: null, offsetWidth: sized ? w : 0, offsetHeight: sized ? h : 0, style: {},
       getAttribute: (a) => ({ "data-width": String(w), "data-height": String(h) })[a] ?? null,
       getBoundingClientRect: () => ({ left: 10, top: 20, width: sized ? w / 2 : 0, height: sized ? h / 2 : 0 }) };
     const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, style: {},
-      ...(svg ? {} : { offsetLeft: 72, offsetTop: top, offsetParent: root, offsetWidth: w - 144, offsetHeight: height }), // an <svg> has no offset box
-      getBoundingClientRect: () => ({ left: 10 + 36, top: 20 + top / 2, width: (w - 144) / 2, height: height / 2 }),
+      ...(svg ? {} : { offsetLeft: x, offsetTop: top, offsetParent: root, offsetWidth: bw, offsetHeight: height }), // an <svg> has no offset box
+      getBoundingClientRect: () => ({ left: 10 + x / 2, top: 20 + top / 2, width: bw / 2, height: height / 2 }),
       closest: () => (comp ? { getAttribute: () => comp } : null) };
     nodes["#sz"] = Object.assign(root, { querySelectorAll: (s) => (s === "[data-keep-clear]" ? [label] : []) });
     globalThis.getComputedStyle = () => ({ display: "block" });
@@ -324,14 +328,19 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
     if (queued.length !== 1) throw new Error("the kit must queue one safe-zone check per scene");
     queued[0]();
   };
-  expectThrow(() => scene(1080, 1920, 1200), "#sz-label"); // 1200-1320px: into the bottom 35% (from 1248px)
-  expectThrow(() => scene(1080, 1920, 1200), "vertical safe zone");
-  scene(1080, 1920, 1000); // 1000-1120px: clear
-  expectThrow(() => scene(1080, 1920, 200), "#sz-label"); // the top 14% ends at 268px
+  // vertical: the area `hyperframes check` warns outside of, 120-888px across and 288-1248px down, 780px across below 840px
+  const v = { x: 120, bw: 660 };
+  expectThrow(() => scene(1080, 1920, 1200, 120, null, v), "#sz-label"); // 1200-1320px: past 1248px
+  expectThrow(() => scene(1080, 1920, 1200, 120, null, v), "vertical safe zone");
+  scene(1080, 1920, 1000, 120, null, v); // 1000-1120px, 120-780px: clear
+  expectThrow(() => scene(1080, 1920, 200, 120, null, v), "#sz-label"); // the top ends at 288px
+  expectThrow(() => scene(1080, 1920, 1000), "#sz-label"); // 72px from the left: inside the old 6% margin, not HyperFrames' 120px
+  scene(1080, 1920, 400, 120, null, { x: 120, bw: 768 }); // up to 888px across above 840px
+  expectThrow(() => scene(1080, 1920, 1000, 120, null, { x: 120, bw: 768 }), "780px right edge below 840px"); // TikTok's rail
   expectThrow(() => scene(1080, 1350, 820), "feed safe zone"); // feed: the bottom 35% starts at 878px
   scene(1920, 1080, 940); // landscape: not checked
   scene(1080, 1080, 940); // square: not checked
-  expectThrow(() => scene(1080, 1920, 1200, 120, null, { svg: true }), "#sz-label"); // an <svg data-keep-clear> measures as drawn
+  expectThrow(() => scene(1080, 1920, 1200, 120, null, { svg: true, ...v }), "#sz-label"); // an <svg data-keep-clear> measures as drawn
   scene(1920, 1080, 940, 120, null, { sized: false }); // a root with no size yet: never throws in landscape or square
   scene(1080, 1080, 940, 120, null, { sized: false });
   scene(1080, 1920, 1200, 120, null, { sized: false }); // nor in vertical: nothing can be measured
@@ -339,7 +348,7 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   globalThis.__timelines = {};
   scene(1080, 1920, 1200, 120, "rail-window");
   globalThis.__timelines["rail-window"] = {};
-  expectThrow(() => scene(1080, 1920, 1200, 120, "rail-window"), "#sz-label");
+  expectThrow(() => scene(1080, 1920, 1200, 120, "rail-window", v), "#sz-label");
   delete globalThis.__timelines;
 }
 

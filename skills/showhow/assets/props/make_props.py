@@ -463,6 +463,13 @@ SLOTS = {"desk": [DESK_X, FLOOR], "desk-left": [DESK_X - 260, DESK_TOP], "desk-c
          "wall-door": [200, SEAM], "wall-board": [1610, 470],
          # a note stuck on the lower right corner of the monitor's bezel, with the monitor on desk-centre
          "monitor-corner": [DESK_X + 142, round(DESK_TOP - 42.3, 1)]}
+WINDOW, CLOCK, BOARD, BOARD_SHIFT = (400, 110, 740, 440), (860, 210), (1500, 200, 1800, 460), (-480, -72)
+# The set's wall features as [x0, y0, x1, y1] in set pixels, shadows and sills included, so a push-in can list one to keep
+# it whole (references/scenario.md, "Camera"): the plant is cut by the frame on purpose and is not one.
+FEATURES = {"window": [WINDOW[0] - 26, WINDOW[1], WINDOW[2] + 26, WINDOW[3] + 30],
+            "clock": [CLOCK[0] - 64, CLOCK[1] - 64, CLOCK[0] + 72, CLOCK[1] + 74],
+            "pinboard": [BOARD[0] + BOARD_SHIFT[0], BOARD[1] + BOARD_SHIFT[1], BOARD[2] + BOARD_SHIFT[0] + 8, BOARD[3] + BOARD_SHIFT[1] + 10],
+            "cabinet": [round((CAB_X0 + CAB_X1) / 2 - (CAB_X1 - CAB_X0) * 0.54, 1), CAB_TOP, round((CAB_X0 + CAB_X1) / 2 + (CAB_X1 - CAB_X0) * 0.54, 1), CAB_FEET + 11]}
 
 
 def leaf(x, y, length, angle, fill, vein):
@@ -489,7 +496,7 @@ def office():
          path(f"M{DESK_X - 560} {FLOOR - 50} H{DESK_X + 540} L{DESK_X + 640} {FLOOR + 90} H{DESK_X - 660} z", st(TINT, W)),
          path(f"M{DESK_X - 530} {FLOOR - 36} H{DESK_X + 512} L{DESK_X + 594} {FLOOR + 76} H{DESK_X - 612} z", nf(TINT_LIGHT))]
     # the window: sky, a distant skyline, a sheen, mullions and a sill (between the door and the clock)
-    wx0, wy0, wx1, wy1 = 400, 110, 740, 440
+    wx0, wy0, wx1, wy1 = WINDOW
     b += [rect(wx0, wy0, wx1 - wx0, wy1 - wy0, st(P, W), 6),
           rect(wx0 + 18, wy0 + 18, wx1 - wx0 - 36, wy1 - wy0 - 36, nf(mix("accent", 26, "paper")))]
     bx = wx0 + 24
@@ -505,15 +512,15 @@ def office():
           rect(wx0 - 26, wy1 - 6, wx1 - wx0 + 52, 26, st(P, W), 4),
           rect(wx0 - 18, wy1 + 20, wx1 - wx0 + 36, 10, nf(I), extra=' opacity="0.08"')]
     # a wall clock
-    cx, cy = 860, 210
+    cx, cy = CLOCK
     b += [ellipse(cx + 6, cy + 8, 66, 66, nf(I), extra=' opacity="0.07"'), ellipse(cx, cy, 64, 64, st(DARK, W)), ellipse(cx, cy, 50, 50, nf(P)),
           *(f'<g transform="rotate({k * 30} {cx} {cy})">' + rect(cx - 2.5, cy - 46, 5, 10 if k % 3 else 14, nf(I)) + "</g>" for k in range(12)),
           f'<g transform="rotate(-50 {cx} {cy})">' + rect(cx - 4, cy - 30, 8, 34, nf(I), 4) + "</g>",
           f'<g transform="rotate(75 {cx} {cy})">' + rect(cx - 3, cy - 42, 6, 46, nf(I), 3) + "</g>",
           ellipse(cx, cy, 8, 8, nf(A))]
     # a pinboard with notes and a chart, moved over the desk to leave the right of the wall to the whiteboard
-    b.append('<g transform="translate(-480 -72)">')
-    px0, py0, px1, py1 = 1500, 200, 1800, 460
+    b.append(f'<g transform="translate({BOARD_SHIFT[0]} {BOARD_SHIFT[1]})">')
+    px0, py0, px1, py1 = BOARD
     b += [rect(px0 + 8, py0 + 10, px1 - px0, py1 - py0, nf(I), extra=' opacity="0.07"'),
           rect(px0, py0, px1 - px0, py1 - py0, st(WOOD_DARK, W), 6), rect(px0 + 16, py0 + 16, px1 - px0 - 32, py1 - py0 - 32, nf(WOOD_LIGHT), 3)]
     for x, y, w, h, fill, rot in ((1532, 236, 100, 76, P, -4), (1652, 228, 110, 120, P, 3), (1540, 340, 80, 80, TINT, 5), (1640, 372, 120, 62, TINT_LIGHT, -3)):
@@ -557,7 +564,7 @@ def build_all(props_dir: Path = HERE, sets_dir: Path = HERE.parent / "sets") -> 
         drawing, meta = draw()
         spoken = {"spoken": SPOKEN[name]} if name in SPOKEN else {}
         out.append(prop.write(props_dir, name, drawing, {**meta, **spoken, "source": SOURCE, "licence": CC0}))
-    out.append(prop.write_set(sets_dir, "office", office(), {"props": list(PROPS), "slots": SLOTS, "source": SOURCE, "licence": CC0}))
+    out.append(prop.write_set(sets_dir, "office", office(), {"props": list(PROPS), "slots": SLOTS, "features": FEATURES, "source": SOURCE, "licence": CC0}))
     return out
 
 

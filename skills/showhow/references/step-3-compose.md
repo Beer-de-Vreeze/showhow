@@ -173,7 +173,7 @@ Use JS only if CSS can't do it.
 A script in `index.html` can read the root's `data-format`; a scene script in `compositions/*.html` can't see the main root, so it reads its own root's `data-width` and `data-height` (sized per format by the wrapper) and picks the layout from the aspect ratio.
 To snapshot one format yourself, snapshot its copy in `work/formats/<format>/` (`render.py ... --stills` writes the copies and the preview stills).
 A 3D canvas is sized in pixels, so size it with `fitToRoot` (the root's `data-width` and `data-height`) or `getComputedStyle(el).width`, never `clientWidth` (it is 0 for a scene that starts later, which is hidden at build time, and gives a blank screen), and pass the result to `createStage`; widen `viewHeight` on narrow frames so the object fits (`references/3d-scenes.md`).
-Vertical: keep captions clear of the right-hand app rail (`check` warns `outside_safe_zone`): a caption box inset more on the right than the left, about 38px type.
+Vertical: keep captions clear of the right-hand app rail (`check` warns `outside_safe_zone`): a caption box from 120px to 780px across, with type small enough that a full G-captions line fits on one line in it (the kit's karaoke plate uses 31px).
 In vertical and feed the kit throws when a `data-keep-clear` element rests outside the safe zone (`design-floor.md`, "Safe zone"), naming it, and that format's `check` fails: move it in that format's CSS.
 
 ### First second in the narrow formats
@@ -224,6 +224,13 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
    Keep the counter inside the 80% title-safe box.
 5. Call the kit after fonts load, then register the timeline.
    In a scene file (`compositions/*.html`), pass the scene root by its composition id, `root: '[data-composition-id="<scene-id>"]'`: HyperFrames drops the scene root's `id` when it inlines the scene, so `#root` finds only the main root, or nothing, and the kit throws "not inside a positioned".
+   A scene the runtime has hidden by then is measured as if shown; the kit and the cast do that themselves.
+
+Build every scene (the kit, the cast, any measuring) inside `document.fonts.ready`, never synchronously at script load.
+At load the scene root is not laid out yet: HyperFrames rewrites the scene's `#root` rule to `[data-composition-id="<scene-id>"] [data-hf-authored-id="root"]`, which misses the root itself, so the root is static.
+`check` and `snapshot` hide the later scenes then, so the error is a few pixels; the render lays every scene out at once in normal flow, so a later scene's root sits thousands of pixels below its absolutely placed set, and the cast measures everything there wrong.
+By `document.fonts.ready` the runtime has placed the root (absolute, at the frame's top left, hidden until its scene shows), and the kit and the cast measure a hidden scene as if shown.
+A synchronous build fails loudly: the cast throws naming the scene root ("not positioned while its script runs"), and `render.py` fails naming any scene whose script threw in the render, in or after `fonts.ready`.
 
 ```html
 <div class="sh-counter"><span id="sh-count-1">Step 1 of 2</span><span id="sh-count-2">Step 2 of 2</span></div>

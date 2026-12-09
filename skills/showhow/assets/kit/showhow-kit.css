@@ -162,5 +162,6 @@
   text-align: center;
   opacity: 0;
 }
-.sh-karaoke-tall .sh-kara-cue { padding: 12px 24px; font-size: 38px; }
+/* 31px: a 37-character line (G-captions) fits the vertical plate, 120px to 780px across (showhow-kit.js, VERTICAL) */
+.sh-karaoke-tall .sh-kara-cue { padding: 12px 24px; font-size: 31px; }
 .sh-kara-cue > span { color: var(--sh-kara-grey, var(--ink)); }

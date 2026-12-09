@@ -4,8 +4,8 @@
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/transcript.py showhow-plan.md [-o transcript.md]
 
 Heard is the scene's narration verbatim, "[no speech]" for an unvoiced scene. Seen is the scene's "Seen:" line (required
-in a scenario scene, used in any scene that has one; a placeholder never counts), otherwise its screen, action, result and
-on-screen text. The plan's own words are used in its own language; nothing is translated. It serves as the media
+in a scenario scene, used in any scene that has one; a placeholder never counts), otherwise its result and on-screen text,
+never the Screen: or Action: production notes. The plan's own words are used in its own language; nothing is translated. It serves as the media
 alternative of WCAG 1.2.3 Audio Description or Media Alternative (Prerecorded), Level A; whether the Seen: lines describe
 the picture well is left to a person. Writes next to the plan by default.
 """
@@ -27,7 +27,8 @@ def cell(text: str) -> str:
 def seen(scene: dict) -> str:
     if written(scene["seen"]):  # any scene's Seen: line; a placeholder is never printed as what is seen
         return scene["seen"]
-    parts = [scene[k] for k in ("screen", "action", "result") if filled(scene[k])]
+    # Screen: and Action: are production notes ("settled from the first frame"); a viewer sees the result and the text
+    parts = [scene["result"]] if filled(scene["result"]) else []
     if filled(scene["on_screen"]):
         parts.append(f"On screen: {scene['on_screen']}")
     return "; ".join(parts) or "[nothing described]"

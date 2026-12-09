@@ -54,10 +54,11 @@
       const undo = [];
       for (let n = node; n && n.nodeType === 1; n = n.parentElement)
         if (getComputedStyle(n).display === "none") {
-          undo.push([n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
+          undo.push([n, n.getAttribute("style")]);
           n.style.setProperty("display", "block", "important");
         }
-      try { return fn(); } finally { for (const [n, v, pr] of undo) n.style.setProperty("display", v, pr); }
+      // restore the style attribute exactly, removing it where showing the element added it
+      try { return fn(); } finally { for (const [n, s] of undo) s === null ? n.removeAttribute("style") : n.setAttribute("style", s); }
     }
     function box(sel, p) {
       let e = el(sel);
@@ -269,7 +270,7 @@
       if (!(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= pw && y + h <= ph)) throw new Error(`showhowKit: dim rect ${rect} on ${viewport} is outside the ${pw}x${ph} page`);
       // The lit region must show while it holds: never under a [data-keep-clear] element of the root (a recipe's rail and
       // its scrim, KEEP_CLEAR_PAD larger) or the caption plate's band, at any tenth of a second of the hold.
-      const [, , fw, fh] = R(o.root, 0), bottom = fh - karaBottom(fw, fh), plate = KARA_TWO_LINES[fh > fw ? "tall" : "wide"];
+      const [fw, fh] = canvas(), bottom = fh - karaBottom(fw, fh), plate = KARA_TWO_LINES[fh > fw ? "tall" : "wide"];
       const clear = [...el(o.root).querySelectorAll("[data-keep-clear]")].filter((n) => !n.classList.contains("sh-karaoke"))
         .map((n) => [n.id ? `#${n.id}` : `.${n.className}`, R(n, KEEP_CLEAR_PAD)]).concat([["the caption plate", [0, bottom - plate, fw, plate]]]);
       const steps = Math.max(1, Math.ceil(d * 10));
@@ -288,11 +289,31 @@
       tl.fromTo(e, { opacity: 1 }, { opacity: 0, duration: fadeOut, ease: "power2.in", immediateRender: false }, t + fadeIn + d);
     }
 
-    // The safe zone of vertical and feed (a frame taller than wide): the margins as shares of the frame, on the 4px grid,
-    // where the platforms' own controls cover the picture. This is the skill's rule; no platform page confirmed the
-    // figures. Square and landscape have none. The one home of these numbers (design-floor.md names the check).
+    // The safe zone of a frame taller than wide, where the platforms' own controls cover the picture; square and landscape
+    // have none. The one home of these numbers (design-floor.md names the check).
+    // Vertical (9:16): the area `hyperframes check` warns outside of (outside_safe_zone), its TikTok, Reels and Shorts areas
+    // together, in 1080x1920 pixels: 288-1248 down, 120-888 across, the right edge at 780 below 840 down (TikTok's rail).
+    // HyperFrames publishes it (types/vertical.md) and it is the same from 0.9.86 to the pinned version.
+    // Feed (4:5), which HyperFrames does not check: the skill's own margins as shares of the frame (no platform page
+    // confirmed them).
+    const VERTICAL = { top: 288, bottom: 1248, left: 120, right: 888, railFrom: 840, railRight: 780 };
     const SAFE = { top: 0.14, bottom: 0.35, side: 0.06 };
     const grid = (v) => Math.round(v / 4) * 4;
+    // The frame's size: the root's data-width and data-height (the wrapper sets them per format), else its laid-out box. An
+    // index.html root is not laid out at the frame's size while scripts run (it is static, inside the body's margin).
+    function canvas() {
+      const r = el(o.root), w = Number(r.getAttribute?.("data-width")), h = Number(r.getAttribute?.("data-height"));
+      return w && h ? [w, h] : R(o.root, 0).slice(2);
+    }
+    // [left, top, right, bottom, rail] in root pixels, rail [from y, right edge below it] or null; null when not tall.
+    function zone(w, h) {
+      if (!(h > w)) return null;
+      if (Math.abs(w / h - 9 / 16) < 0.01) {
+        const x = (v) => (v * w) / 1080, y = (v) => (v * h) / 1920, V = VERTICAL;
+        return [x(V.left), y(V.top), x(V.right), y(V.bottom), [y(V.railFrom), x(V.railRight)]];
+      }
+      return [grid(w * SAFE.side), grid(h * SAFE.top), w - grid(w * SAFE.side), h - grid(h * SAFE.bottom), null];
+    }
     // Once the scene's script has run (a microtask, so recipes have laid out their format first): every data-keep-clear
     // element of the root must rest inside the safe zone, or this throws naming it and `hyperframes check` fails. Boxes are
     // rendered boxes (getBoundingClientRect, as the cast's geometry measures), in root pixels, so an <svg> or a fixed
@@ -304,8 +325,8 @@
       shown(root, () => {
         const w = root.offsetWidth || Number(root.getAttribute?.("data-width")) || 0, h = root.offsetHeight || Number(root.getAttribute?.("data-height")) || 0;
         const f = root.getBoundingClientRect();
-        if (!(h > w) || !f.width) return; // landscape, square, or a root with no size yet: nothing to check
-        const k = f.width / w, [l, t, r, b] = [grid(w * SAFE.side), grid(h * SAFE.top), w - grid(w * SAFE.side), h - grid(h * SAFE.bottom)];
+        if (!zone(w, h) || !f.width) return; // landscape, square, or a root with no size yet: nothing to check
+        const k = f.width / w, [l, t, r, b, rail] = zone(w, h);
         // Only elements whose composition has registered its timeline: a scene laid out later by its own script (a recipe
         // that sets its format shape once its image decodes) is checked by its own kit, after that.
         // shortcut: a composition that registers its timeline in a later task than its kit is not checked; check it if one does.
@@ -320,8 +341,9 @@
             if (!q.width || !q.height) continue; // empty: covers nothing
             const [x, y, bw, bh] = [(q.left - f.left) / k, (q.top - f.top) / k, q.width / k, q.height / k].map(Math.round);
             const name = m.id ? `#${m.id}` : `${m.tagName?.toLowerCase() ?? ""}.${m.getAttribute?.("class") ?? m.className}`;
-            if (x < l - 1 || y < t - 1 || x + bw > r + 1 || y + bh > b + 1) // a box rounds to whole pixels: 1px slack
-              throw new Error(`showhowKit: ${name} rests outside the ${h / w > 1.5 ? "vertical" : "feed"} safe zone at ${x},${y} ${bw}x${bh}; keep it within ${l}-${r}px across and ${t}-${b}px down`);
+            const right = rail && y + bh > rail[0] ? rail[1] : r;
+            if (x < l - 1 || y < t - 1 || x + bw > right + 1 || y + bh > b + 1) // a box rounds to whole pixels: 1px slack
+              throw new Error(`showhowKit: ${name} rests outside the ${h / w > 1.5 ? "vertical" : "feed"} safe zone at ${x},${y} ${bw}x${bh}; keep it within ${l}-${right}px across and ${t}-${b}px down${rail ? ` (${rail[1]}px right edge below ${rail[0]}px down)` : ""}`);
           }
         }
       });
@@ -334,9 +356,10 @@
     function chip(sel, kind) {
       if (!Object.hasOwn(CHIPS, kind)) throw new Error(`showhowKit: chip kind ${kind}; use mark or example`);
       const e = el(sel);
-      const [, , w, h] = R(o.root, 0), tall = h > w;
+      const [w, h] = canvas(), z = zone(w, h);
       e.classList.add("sh-chip", `sh-chip-${kind}`);
-      Object.assign(e.style, { top: `${grid(h * (tall ? SAFE.top : 0.06))}px`, [CHIPS[kind]]: `${grid(w * (tall ? SAFE.side : 0.05))}px` });
+      const side = z ? (kind === "mark" ? z[0] : w - z[2]) : w * 0.05;
+      Object.assign(e.style, { top: `${grid(z ? z[1] : h * 0.06)}px`, [CHIPS[kind]]: `${grid(side)}px` });
     }
 
     // Film grain: the element holds an SVG with one feTurbulence (see showhow-kit.css). Its seed steps once a frame
@@ -366,7 +389,7 @@
     // sub-label's must hold 4.5:1 over the scrim with a white or a black page under it, or slam throws.
     const SLAM_SCRIM = 0.82;
     function slam(t, sel) {
-      const [x, y, w, h] = R(sel, 0), e = el(sel), layer = e.parentElement, [, , fw, fh] = R(o.root, 0);
+      const [x, y, w, h] = R(sel, 0), e = el(sel), layer = e.parentElement, [fw, fh] = canvas();
       if (!(t >= 0.25)) throw new Error(`showhowKit: slam ${sel} at ${t}s; the drop starts 0.23s before the impact, so t must be 0.25 or later`);
       const sub = e.querySelector(".sh-slam-sub"), [rx, ry, rw, rh] = sub ? R(sub.previousElementSibling || e, 0) : [x, y, w, h];
       e.insertAdjacentHTML("beforebegin", `<div class="sh-slam-scrim" data-layout-ignore></div><svg class="sh-slam-ring" data-layout-ignore><circle cx="${rx + rw / 2}" cy="${ry + rh / 2}" r="80" /></svg>`);
@@ -423,8 +446,8 @@
     const KARAOKE_SPAN = 0.7;
     // The plate's bottom offset (landscape 80px; taller than wide, on the safe zone's bottom line) and two lines of
     // .sh-kara-cue in showhow-kit.css (test_video_gates.py checks both against the G-still crop). dim keeps clear of that band.
-    const karaBottom = (w, h) => grid(h > w ? h * SAFE.bottom : 80);
-    const KARA_TWO_LINES = { wide: 144, tall: 119 };
+    const karaBottom = (w, h) => { const z = zone(w, h); return z ? grid(h - z[3]) : 80; };
+    const KARA_TWO_LINES = { wide: 144, tall: 102 };
     const KEEP_CLEAR_PAD = 48; // about the scrim's fade beyond a recipe's rail
     function karaoke(t, sel, cues) {
       const layer = el(sel);
@@ -433,13 +456,16 @@
         // A third line lifts the plate into the content on feed and vertical (G-captions, video_gates.py).
         if (c.text.split("\n").length > 2) throw new Error(`showhowKit: karaoke cue ${i + 1} has ${c.text.split("\n").length} lines; split it, 2 at most`);
       });
-      const [, , w, h] = R(o.root, 0), tall = h > w;
+      const [w, h] = canvas(), tall = h > w;
       // Landscape: 80px from the bottom. Taller than wide: the bottom edge at 35% up, the lowest the safe zone allows.
       // The plate floats over the scene, a full-bleed screen included; recipes keep their text and focus above it.
       layer.classList.add("sh-karaoke");
       layer.classList.toggle("sh-karaoke-tall", tall);
       layer.setAttribute("data-keep-clear", "");
       layer.style.bottom = `${karaBottom(w, h)}px`;
+      // vertical: the plates centre between the left edge and the rail on the right, where `hyperframes check` wants them
+      const z = zone(w, h);
+      if (z?.[4]) Object.assign(layer.style, { left: `${z[0]}px`, right: `${w - z[4][1]}px` });
       const groups = cues.map((c) => {
         const p = document.createElement("p");
         p.className = "sh-kara-cue";

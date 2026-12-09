@@ -173,7 +173,7 @@ Excellent for big moments and transitions.
 | `impactGlass_medium_000.ogg`, `_002.ogg`, `_004.ogg` | Glass tap | Mid-weight accent |
 | `impactGlass_heavy_002.ogg` | Glass shatter | Chaotic hit |
 | `impactMining_001.ogg` | Mining strike | Industrial, heavy |
-| `footstep_carpet_*`, `footstep_concrete_*`, `footstep_grass_*`, `footstep_snow_*`, `footstep_wood_*` (000-004) | Footsteps on that surface | Walking to a device, a room or a station in physical how-tos and topic videos; match the surface on screen |
+| `footstep_carpet_000.ogg`, `_003.ogg`, `_004.ogg`, `footstep_concrete_000–004.ogg`, `footstep_grass_000–004.ogg`, `footstep_snow_000–004.ogg`, `footstep_wood_000–004.ogg` | Footsteps on that surface | Walking to a device, a room or a station in physical how-tos and topic videos; match the surface on screen |
 
 ### `casino/` - Card and chip sounds
 
@@ -203,7 +203,7 @@ Specific but great for swipe/deal/stack moments.
 | `click1–5.ogg` | Various click tones | Button tap, cleaner than interface clicks |
 | `mouseclick1.ogg` | Mouse click | Simulated cursor interaction |
 | `rollover1–2.ogg`, `rollover4–5.ogg` | Hover/rollover | Subtle hover feedback, very soft accent |
-| `switch1–38.ogg` (most variants) | Switch variants | Toggle, mode change - pick by character |
+| `switch1–38.ogg` | Switch variants | Toggle, mode change - pick by character |
 
 ---
 

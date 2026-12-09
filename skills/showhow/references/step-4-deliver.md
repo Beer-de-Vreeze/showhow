@@ -11,6 +11,7 @@ Each contrast finding carries a suggested compliant color; apply it or adjust wi
 The only bypass is `check --no-contrast`, which skips the whole WCAG 1.4.3 Contrast (Minimum) (Level AA) pass; don't use it for real text.
 For thresholds, follow the current hyperframes-cli `check` guidance.
 Contrast warnings on a caption at the exact moment it fades in are expected; errors are not.
+A vertical video ships with no `outside_safe_zone` warning: `check` only warns, so run it on the vertical copy (`work/formats/vertical`, written by `render.py --stills`) and move every text it names inside the safe zone (`design-floor.md`), including text on its way in.
 
 ### Intentional overlaps (dialogs, sheets, menus, callouts)
 
@@ -287,7 +288,7 @@ Generate it from the plan, never by hand (from `<output-dir>`):
 uv run --project <skill-dir>/scripts <skill-dir>/scripts/transcript.py showhow-plan.md
 ```
 
-Heard is the narration verbatim, `[no speech]` for an unvoiced scene; seen is the scene's `Seen:` line (required in a `scenario` scene, used wherever one is written), else its screen, action, result and on-screen text; a placeholder never prints.
+Heard is the narration verbatim, `[no speech]` for an unvoiced scene; seen is the scene's `Seen:` line (required in a `scenario` scene, used wherever one is written), else its result and on-screen text, never the `Screen:` and `Action:` production notes; a placeholder never prints.
 With `--lang`, run it on each `showhow-plan.<lang>.md` with `-o transcript.<lang>.md`; it uses the plan's own words and translates nothing.
 Read it once without the video: a row that makes no sense without the picture is a plan to fix.
 

@@ -25,9 +25,9 @@
     /* The unit in the accent, lifted toward the paper so it holds 3:1 on the near-black ground. */
     .sl-num small { font-size: 0.45em; letter-spacing: -0.02em; color: color-mix(in srgb, var(--accent) 70%, var(--paper)); }
     /* Feed and vertical: the figure centred on the camera's focus, above the caption pill. */
-    .sl[data-shape="tall"] .sl-slam { padding-bottom: 320px; } /* centre at 800px, the camera's focus */
+    .sl[data-shape="tall"] .sl-slam { padding-bottom: 720px; } /* centre at 600px, the camera's focus: above 840px, where the safe zone narrows */
     .sl-sub { max-width: 1200px; margin-top: 20px; font: 400 44px/1.25 var(--font-body); text-wrap: balance; } /* colour: kit .sh-slam-sub */
-    .sl[data-shape="tall"] .sl-num { font-size: 280px; }
+    .sl[data-shape="tall"] .sl-num { font-size: 200px; } /* vertical safe zone (showhow-kit.js, VERTICAL): 120-888px across, all of it above 840px down */
     .sl[data-shape="tall"] .sl-sub { max-width: 824px; font-size: 34px; }
     .sl[data-shape="feed"] .sl-slam { padding-bottom: 352px; } /* centre at 499px: the sub-label clears a two-line caption pill */
     .sl[data-shape="feed"] .sl-num { font-size: 260px; }
@@ -67,7 +67,7 @@
       const T_DIM = 1.4, IMPACT = 2.8, END = 6.0; // FILL: dim on the card's words, impact on the figure's word, scene length
 
       // Feed and vertical: the focus above the caption pill (ox, oy from the frame centre), the zoom scaled by z.
-      const PORTRAIT = { feed: { z: 0.8, ox: 0, oy: -80 }, tall: { z: 1, ox: 0, oy: -160 } };
+      const PORTRAIT = { feed: { z: 0.8, ox: 0, oy: -80 }, tall: { z: 1, ox: 0, oy: -360 } };
 
       const tl = gsap.timeline({ paused: true });
       const root = document.querySelector(ROOT), img = root.querySelector(".sh-cam-page img"); // plain-string selectors: hyperframes check rejects template literals in them

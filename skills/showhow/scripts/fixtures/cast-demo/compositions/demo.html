@@ -22,17 +22,20 @@
   <script src="assets/kit/showhow-cast.js"></script>
   <script>
     const tl = gsap.timeline({ paused: true });
-    showhowCast(tl, "#cd-b")
-      .enter(0.2, { from: "left", style: "hop" })   // lands with a squash by 0.7s
-      .wave(0.9, { times: 3 })                     // arm up 0.9-1.15, waves to 1.9
-      .mouth(1.0, "open").mouth(1.8, "smile")
-      .blink(2.0).wiggle(2.0, "ear-l")
-      .point(2.4, { at: "#demo-tag", hold: 1 })    // the left arm aims at the chip 2.4-3.7
-      .talk(3.9, { dur: 0.8 }).look(4.0, "right", { hold: 0.6 })
-      .exit(5.0, { to: "bottom", style: "hop" });  // gone by 5.6
-    showhowCast(tl, "#cd-o").peek(1.2, { from: "bottom-right", hold: 2.2 });  // corner peek, head only, 1.65-3.85
-    showhowCast(tl, "#cd-p").peek(3.0, { from: "top", hold: 1.6 })            // hangs upside down from the top, 3.45-5.05
-      .enter(5.6, { style: "pop" }).pose(6.1, { "arm-l": 40, head: -8 }).mouth(6.1, "frown").idle(6.4, { dur: 1.4 });
-    window.__timelines["demo"] = tl;
+    // build once the fonts are in, so labels measure as they render; the cast measures a scene the runtime has hidden by then
+    document.fonts.ready.then(() => {
+      showhowCast(tl, "#cd-b")
+        .enter(0.2, { from: "left", style: "hop" })   // lands with a squash by 0.7s
+        .wave(0.9, { times: 3 })                     // arm up 0.9-1.15, waves to 1.9
+        .mouth(1.0, "open").mouth(1.8, "smile")
+        .blink(2.0).wiggle(2.0, "ear-l")
+        .point(2.4, { at: "#demo-tag", hold: 1 })    // the left arm aims at the chip 2.4-3.7
+        .talk(3.9, { dur: 0.8 }).look(4.0, "right", { hold: 0.6 })
+        .exit(5.0, { to: "bottom", style: "hop" });  // gone by 5.6
+      showhowCast(tl, "#cd-o").peek(1.2, { from: "bottom-right", hold: 2.2 });  // corner peek, head only, 1.65-3.85
+      showhowCast(tl, "#cd-p").peek(3.0, { from: "top", hold: 1.6 })            // hangs upside down from the top, 3.45-5.05
+        .enter(5.6, { style: "pop" }).pose(6.1, { "arm-l": 40, head: -8 }).mouth(6.1, "frown").idle(6.4, { dur: 1.4 });
+      window.__timelines["demo"] = tl;
+    });
   </script>
 </template>
