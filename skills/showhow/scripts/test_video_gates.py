@@ -76,6 +76,14 @@ def caption_units() -> None:
     (warn,) = caption_warnings(cue(ten, "00:00:03,000"))
     assert "cue at 0.00s" in warn and "200 words a minute" in warn and "160" in warn, warn
     assert caption_warnings(cue(ten)) == []
+    # fix pass C: words are tokens with a letter or digit, and a cue under 3 words never warns
+    assert caption_warnings(cue("Go", "00:00:00,100")) == [] and caption_warnings(cue("Save it", "00:00:00,300")) == []
+    assert caption_warnings(cue("Save – … — now", "00:00:01,000")) == []  # five tokens, but dashes and an ellipsis are no words: two
+    assert caption_warnings(cue("Save it now", "00:00:01,000"))  # 180 a minute
+    # fix pass C: the earliest cue by time, whatever the file order; no captions passes and says so
+    late_first = "1\n00:00:05,000 --> 00:00:06,000\nLater\n\n2\n00:00:00,500 --> 00:00:01,000\nFirst\n"
+    assert first_cue_problem(late_first, narrow=True) == ""
+    assert first_cue_problem("", narrow=True) == "" and first_cue_problem("1\n00:00:01 --> x\nbroken\n", narrow=True) == ""
     # The voice starts within the first second in the narrow formats (G-first): the first cue's start, from the captions file.
     def first(start: str) -> str:
         return f"1\n00:00:{start} --> 00:00:04,000\nHello\n"
@@ -189,6 +197,10 @@ def end_to_end() -> None:
         # G-first reads the format from the frame: a late first cue fails a portrait video, not a landscape one.
         srt.write_text("1\n00:00:01,400 --> 00:00:05,200\nHello\n", encoding="utf-8")
         assert "G-first FAIL" in gates(portrait, srt).stdout and "G-first PASS" in gates(video, srt).stdout
+        # fix pass C: the rate warning prints when G-captions fails too; an srt with no cues passes G-first, saying so
+        srt.write_text(cue("x" * 38 + "\none two three four five six seven", "00:00:01,000"), encoding="utf-8")
+        out = gates(portrait, srt).stdout
+        assert "G-captions FAIL" in out and "words a minute" in out, out
         still_end_to_end(d)
         flash_end_to_end(d)
 

@@ -49,6 +49,7 @@ END_TAIL_MIN = 0.5
 CAPTION_LINE_MAX = 37  # characters per line
 CAPTION_SECONDS_PER_WORD = 0.3
 CAPTION_WPM_MAX = 160  # words a minute: the DCMP Captioning Key's upper-level rate for educational media; faster warns
+CAPTION_RATE_MIN_WORDS = 3  # a shorter cue ("Go", "Save it") has no reading rate worth a warning
 FIRST_VOICE_MAX = 1.0  # seconds: the first caption (the voice) starts by then in vertical, square and feed
 CAPTION_LINES_MAX = 2  # every format: on feed and vertical a third line lifts the plate into the content
 # G-still. A frame is compared with the one STILL_LAG frames earlier (so slow drift adds up), after both are averaged
@@ -101,7 +102,8 @@ def last_caption_end(srt: Path) -> float:
 
 
 def cues(srt_text: str):
-    """Each cue as (start, end, lines), or as a message string when its timing line does not read."""
+    """Each cue as (start, end, lines, problem): problem is "" for a cue that reads, else the message for its timing line
+    (and start, end and lines are then 0, 0 and [])."""
     for block in re.split(r"\r?\n\s*\r?\n", srt_text.strip()):
         rows = block.splitlines()
         timing = next((i for i, r in enumerate(rows) if "-->" in r), None)
@@ -109,41 +111,45 @@ def cues(srt_text: str):
             continue
         t = [int(x) for x in re.findall(r"\d+", rows[timing])]
         if len(t) < 8:
-            yield f"cue {rows[0].strip()}: timing {rows[timing].strip()!r} is not HH:MM:SS,mmm --> HH:MM:SS,mmm"
+            yield 0.0, 0.0, [], f"cue {rows[0].strip()}: timing {rows[timing].strip()!r} is not HH:MM:SS,mmm --> HH:MM:SS,mmm"
             continue
-        yield t[0] * 3600 + t[1] * 60 + t[2] + t[3] / 1000, t[4] * 3600 + t[5] * 60 + t[6] + t[7] / 1000, [r for r in rows[timing + 1:] if r.strip()]
+        yield t[0] * 3600 + t[1] * 60 + t[2] + t[3] / 1000, t[4] * 3600 + t[5] * 60 + t[6] + t[7] / 1000, [r for r in rows[timing + 1:] if r.strip()], ""
+
+
+def word_count(lines: list[str]) -> int:
+    """Words as a reader counts them: tokens with a letter or a digit (a dash or an ellipsis is none)."""
+    return sum(1 for t in " ".join(lines).split() if re.search(r"[^\W_]", t))
 
 
 def caption_warnings(srt_text: str) -> list[str]:
-    """G-captions warnings: cues shown faster than CAPTION_WPM_MAX. Captions match the voice verbatim, so the fix is
-    slower narration, not shorter captions."""
+    """G-captions warnings: cues of CAPTION_RATE_MIN_WORDS words or more shown faster than CAPTION_WPM_MAX. Captions match
+    the voice verbatim, so the fix is slower narration, not shorter captions."""
     out = []
-    for c in cues(srt_text):
-        if isinstance(c, str) or c[1] <= c[0]:
+    for start, end, lines, problem in cues(srt_text):
+        words = word_count(lines)
+        if problem or end <= start or words < CAPTION_RATE_MIN_WORDS:
             continue
-        start, end, lines = c
-        rate = len(" ".join(lines).split()) / (end - start) * 60
+        rate = words / (end - start) * 60
         if rate > CAPTION_WPM_MAX + 1e-9:
             out.append(f"cue at {start:.2f}s runs {rate:.0f} words a minute (DCMP upper rate {CAPTION_WPM_MAX})")
     return out
 
 
 def first_cue_problem(srt_text: str, narrow: bool) -> str:
-    """G-first: in vertical, square and feed (narrow) the voice starts within FIRST_VOICE_MAX, read from the first cue."""
-    first = next((c for c in cues(srt_text) if not isinstance(c, str)), None)
-    if not narrow or first is None or first[0] <= FIRST_VOICE_MAX:
+    """G-first: in vertical, square and feed (narrow) the voice starts within FIRST_VOICE_MAX, read from the earliest cue."""
+    first = min((start for start, _, _, problem in cues(srt_text) if not problem), default=None)
+    if not narrow or first is None or first <= FIRST_VOICE_MAX:
         return ""
-    return f"the first caption starts at {first[0]:.1f}s; in a narrow format the voice starts within {FIRST_VOICE_MAX:.0f}s"
+    return f"the first caption starts at {first:.1f}s; in a narrow format the voice starts within {FIRST_VOICE_MAX:.0f}s"
 
 
 def caption_problems(srt_text: str) -> list[str]:
     """One message per broken rule per cue; empty means G-captions passes."""
     problems = []
-    for c in cues(srt_text):
-        if isinstance(c, str):
-            problems.append(c)
+    for start, end, lines, problem in cues(srt_text):
+        if problem:
+            problems.append(problem)
             continue
-        start, end, lines = c
         where = f"cue at {start:.2f}s"
         for line in lines:
             if len(line) > CAPTION_LINE_MAX:
@@ -373,18 +379,20 @@ def main() -> int:
     if args.srt:
         srt_text = args.srt.read_text(encoding="utf-8")
         problems, warnings = caption_problems(srt_text), caption_warnings(srt_text)
+        warned = "; warning: " + "; ".join(warnings) + "; slow the narration, the captions match it" if warnings else ""
         if problems:
             failed = True
-            print("G-captions FAIL: " + "; ".join(problems))
+            print("G-captions FAIL: " + "; ".join(problems) + warned)
         else:
-            print(f"G-captions PASS: lines within {CAPTION_LINE_MAX} characters, line count and reading time within limits"
-                  + ("; warning: " + "; ".join(warnings) + "; slow the narration, the captions match it" if warnings else ""))
+            print(f"G-captions PASS: lines within {CAPTION_LINE_MAX} characters, line count and reading time within limits" + warned)
         width, height = frame_size(args.video)
         if problem := first_cue_problem(srt_text, narrow=width <= height):
             failed = True
             print(f"G-first FAIL: {problem}; start the narration sooner")
+        elif not any(not p for *_, p in cues(srt_text)):
+            print("G-first PASS: no captions")
         else:
-            print("G-first PASS: " + ("the voice starts within the first second" if width <= height else "landscape: no first-second limit"))
+            print("G-first PASS: " + ("the voice starts in time" if width <= height else "landscape: no first-second limit"))
         tail = duration - last_caption_end(args.srt)
         credits = (args.srt.parent / "credits.txt").exists()
         limit = END_TAIL_MAX_CREDITS if credits else END_TAIL_MAX
