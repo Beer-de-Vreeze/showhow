@@ -140,7 +140,7 @@ Add the share of cues within 40 ms to the delivery report, next to the wrapper's
 ## Pick the poster frame
 
 The poster is the still shown before the video plays.
-For instructional videos the best poster is the **title card** (how-to: the goal line; update: "What's new in [version]"), or the finished result with the title over it.
+For instructional videos the best poster is the **title card** over or beside its subject (how-to: the goal line on the product's screen; update: "What's new in [version]"; explainer: the split opening), or the finished result with the title over it.
 Pick a settled moment: text fully in, not mid-transition, and no caption on screen (half a sentence under the title looks broken as a thumbnail).
 A poster that is only a line of text on a plain ground is a composition fault, not a poster-time fault: the first scene shows the subject beside its line (`step-3-compose.md`, "First frame and first second"), in every format's own layout.
 

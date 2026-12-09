@@ -68,6 +68,7 @@ After, the opening, the first point and the recap, as storyboard scenes (the fac
 ```
 ### Scene 1 - Outcome - 9s
 Narration: Two axolotls in one tank can bite each other's legs. [NEED: source] Three habits keep yours healthy, and each has a reason.
+Screen: a close-up of the tank with a big and a small axolotl in it, the keeper beside it; the line on a panel
 Visual: flat-scene
 Seen: Beside the line, a close-up of the tank: a big axolotl and a small one, and the keeper leaning in to look.
 On screen: Axolotls bite each other.
@@ -84,6 +85,7 @@ Seen: The keeper lifts the big axolotl into a tank of its own.
 
 ### Scene 4 - Recap - 6s
 Narration: Same size, cool water, regular food: that is how two axolotls stay whole. [NEED: sources for water and food]
+Screen: the same close-up, two axolotls of one size in the tank; the answer on the panel
 Visual: flat-scene
 Seen: The same close-up: two axolotls of one size in the tank, and the keeper smiling beside it.
 ```
@@ -123,7 +125,7 @@ The first frame of every video shows the subject and the claim, never text alone
   How to build and lay it out in each format is in `references/scenario.md`, "Opening and recap"; `scripts/fixtures/scenario-opening/` is the worked example.
 - **Without a cast** (`no-cast`, or a topic with no scenario scenes), the same split holds with the subject's own picture: a licensed photo, a map, the first state of the diagram or the 3D stage, with the claim beside or over it.
 - Both are settled from the scene's first frame: nothing fades or rises in, and a part that moves (an underline under the key word as it is said, the person's lean) starts from a complete picture.
-- In the plan both scenes are `Visual: flat-scene` (or the type of the picture: `photo`, `map`, `scene3d`), with a `Screen:` line naming the close-up and a `Seen:` line saying what the person does; `transcript.md` reuses `Seen:`.
+- In the plan both scenes are `Visual: flat-scene` (or the type of the picture: `photo`, `map`, `scene3d`), with a `Screen:` line naming the close-up and a `Seen:` line saying what the person does, or without a cast what the picture shows; `transcript.md` reuses `Seen:`.
   `card` and `kinetic-type` are text only: P-picture warns on either in the outcome or the recap.
 
 ## Visual menu

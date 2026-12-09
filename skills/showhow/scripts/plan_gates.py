@@ -822,14 +822,15 @@ def check_script(plan: dict) -> list[tuple[str, bool, str]]:
 
 
 def check_structure(plan: dict) -> list[tuple[str, bool, str]]:
-    """Every explainer, pasted too: P-actor (a behaviour topic is acted out) and P-text (the body is not mostly text)."""
+    """Every explainer, pasted too: P-actor (a behaviour topic is acted out), P-text (the body is not mostly text) and
+    P-picture (a warning: the outcome and the recap show a picture)."""
     _, body, _ = explainer_parts(plan["scenes"])
     said = [(s["n"], t) for s in body for t in sentences(s["narration"])]
     orders = [(n, t) for n, t in said if imperative(t)]
     msg = f"{len(orders)} of {len(said)} body sentences are instructions"
     ok = True
+    acted = any(s["visual"] == "scenario" for s in plan["scenes"])
     if said and len(orders) >= BEHAVIOUR_SHARE * len(said):
-        acted = any(s["visual"] == "scenario" for s in plan["scenes"])
         ok = acted or plan["no_cast"]
         msg += (", acted in scenario scenes" if acted else ", no-cast" if ok else
                 f" (scenes {', '.join(dict.fromkeys(str(n) for n, _ in orders))}: {' '.join(repr(t) for _, t in orders)}), a behaviour topic "
@@ -842,9 +843,8 @@ def check_structure(plan: dict) -> list[tuple[str, bool, str]]:
                     f" (scenes {', '.join(str(s['n']) for s in text)}); give them a picture: a scenario, flow, photo or another visual that is not {' or '.join(TEXT_ONLY)}")))
     first, _, recap = explainer_parts(plan["scenes"])
     bare = [s for s in ([first] if recap is first else [first, recap]) if s["visual"] in TEXT_ONLY]
-    cast = any(s["visual"] == "scenario" for s in plan["scenes"]) and not plan["no_cast"]
     how = ("the split frame: the line on a panel beside a close-up of the set with a person (references/scenario.md, \"Opening and recap\")"
-           if cast else "a picture of the subject beside the line (photo, flat-scene or another visual)")
+           if acted and not plan["no_cast"] else "a picture of the subject beside the line (photo, flat-scene or another visual)")
     names = " and ".join(f"scene {s['n']} ({s['name']}, {s['visual']})" for s in bare)
     results.append(("P-picture", True, "the opening and the recap show a picture" if not bare else
                     f"warning: {names} {'is' if len(bare) == 1 else 'are'} text only; the opening is the poster and the recap answers it, so show {how}"))
