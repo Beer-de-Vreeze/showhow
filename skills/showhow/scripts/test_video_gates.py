@@ -207,14 +207,16 @@ if __name__ == "__main__":
     css, js = (kit / "showhow-kit.css").read_text(encoding="utf-8"), (kit / "showhow-kit.js").read_text(encoding="utf-8")
     cue = re.search(r"\.sh-kara-cue \{[^}]*padding: (\d+)px[^}]*font: 700 (\d+)px/([\d.]+)", css)
     tall = re.search(r"\.sh-karaoke-tall \.sh-kara-cue \{ padding: (\d+)px \d+px; font-size: (\d+)px; \}", css)
-    lift = re.search(r"const karaBottom = \(w, h\) => Math\.round\(\(h > w \? h \* ([\d.]+) : (\d+)\) / 4\) \* 4;", js)
+    # taller than wide, the plate sits on the safe zone's bottom line (SAFE.bottom); landscape a fixed offset
+    safe = re.search(r"const SAFE = \{ top: [\d.]+, bottom: ([\d.]+), side: [\d.]+ \};", js)
+    lift = re.search(r"const karaBottom = \(w, h\) => grid\(h > w \? h \* SAFE\.bottom : (\d+)\);", js)
     plates = re.search(r"const KARA_TWO_LINES = \{ wide: (\d+), tall: (\d+) \};", js)
-    assert cue and tall and lift and plates, "karaoke plate CSS or offsets changed shape; update this check"
+    assert cue and tall and safe and lift and plates, "karaoke plate CSS or offsets changed shape; update this check"
     lh = float(cue.group(3))
     for w, h in ((1920, 1080), (1080, 1350), (1080, 1920)):
         portrait = h > w
         pad, size = (int(tall.group(1)), int(tall.group(2))) if portrait else (int(cue.group(1)), int(cue.group(2)))
-        bottom = round((h * float(lift.group(1)) if portrait else int(lift.group(2))) / 4) * 4
+        bottom = round((h * float(safe.group(1)) if portrait else int(lift.group(1))) / 4) * 4
         # kit.dim keeps lit regions clear of the plate using KARA_TWO_LINES: it must be the CSS's two-line height.
         assert abs(int(plates.group(2 if portrait else 1)) - (2 * size * lh + 2 * pad)) < 1, (w, h, plates.groups())
         top = h - bottom - (2 * size * lh + 2 * pad)

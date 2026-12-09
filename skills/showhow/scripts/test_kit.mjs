@@ -28,6 +28,9 @@ globalThis.gsap = { set: (target, vars) => sets.push([target, vars]) };
 globalThis.SplitText = { create: () => ({ words: ["w1", "w2"] }) };
 Object.assign(globalThis, { DrawSVGPlugin: {}, MorphSVGPlugin: {}, MotionPathPlugin: {} });
 globalThis.window = globalThis;
+// The kit checks the safe zone once the scene's script has run (a microtask); keep those checks for the test that runs them.
+const queued = [];
+globalThis.queueMicrotask = (f) => queued.push(f);
 new Function(readFileSync(new URL("../assets/kit/showhow-kit.js", import.meta.url), "utf8"))();
 
 const tweens = [];
@@ -300,6 +303,28 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(() => window.showhowKit({ fromTo: () => {} }, { root: "#root" }).state(1, "#dr", "closed"), "#label");
   keep = [{ id: "label", closest: () => null, getBoundingClientRect: box(56, 48, 400, 80) }];
   window.showhowKit({ fromTo: () => {} }, { root: "#root" }).state(1, "#dr", "closed");
+}
+
+// Safe zone (spec #86): in a frame taller than wide (vertical, feed) a data-keep-clear element resting in the bottom 35%,
+// the top 14% or the side 6% throws once the scene's script has run, naming it; landscape and square are not checked.
+{
+  const scene = (w, h, top, height = 120) => {
+    const root = { matches: (s) => s === "#sz", offsetLeft: 0, offsetTop: 0, offsetParent: null, offsetWidth: w, offsetHeight: h, style: {} };
+    const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, offsetLeft: 72, offsetTop: top, offsetParent: root, offsetWidth: w - 144, offsetHeight: height, style: {} };
+    nodes["#sz"] = Object.assign(root, { querySelectorAll: (s) => (s === "[data-keep-clear]" ? [label] : []) });
+    globalThis.getComputedStyle = () => ({ display: "block" });
+    queued.length = 0;
+    window.showhowKit({ fromTo: () => {} }, { root: "#sz" });
+    if (queued.length !== 1) throw new Error("the kit must queue one safe-zone check per scene");
+    queued[0]();
+  };
+  expectThrow(() => scene(1080, 1920, 1200), "#sz-label"); // 1200-1320px: into the bottom 35% (from 1248px)
+  expectThrow(() => scene(1080, 1920, 1200), "vertical safe zone");
+  scene(1080, 1920, 1000); // 1000-1120px: clear
+  expectThrow(() => scene(1080, 1920, 200), "#sz-label"); // the top 14% ends at 268px
+  expectThrow(() => scene(1080, 1350, 820), "feed safe zone"); // feed: the bottom 35% starts at 878px
+  scene(1920, 1080, 940); // landscape: not checked
+  scene(1080, 1080, 940); // square: not checked
 }
 
 console.log("ok");
