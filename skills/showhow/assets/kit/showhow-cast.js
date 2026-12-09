@@ -29,14 +29,25 @@
   const TAKE = { lead: 0.1, anticipate: 0.2, share: 0.2, act: 0.3, settle: 0.4 };
   const CLEAR = 16; // px the character keeps from a data-keep-clear element
 
-  // ---- geometry, in composition pixels of a scene's frame; read once the scene is laid out (hidden scenes keep their layout)
+  // ---- geometry, in composition pixels of a scene's frame, measured with any hidden scene shown (see `shown`)
   const frameOf = (n) => n.closest("[data-composition-id]") || document.body;
   const geometry = (frameEl) => {
-    const f = frameEl.getBoundingClientRect();
+    const name = () => frameEl.getAttribute("data-composition-id") || "body";
+    // HyperFrames rewrites a scene's `#root` rule to a selector that misses the root itself, so while the scripts run the
+    // root is static unless positioned inline: the set then lays out against the page, not the frame, and in the render,
+    // which lays every scene out at once in normal flow, a later scene's frame sits thousands of pixels below its set.
+    if (frameEl !== document.body && getComputedStyle(frameEl).position === "static") {
+      throw new Error(`showhowCast: the scene root ${name()} is not positioned while its script runs; put style="position: absolute; inset: 0" on it inline (references/step-3-compose.md)`);
+    }
+    const f = shown(frameEl, () => frameEl.getBoundingClientRect());
+    if (frameEl !== document.body && !(f.width > 0 && f.height > 0)) throw new Error(`showhowCast: the scene root ${name()} has no size, so nothing in it can be measured; is it in the document?`);
     const W = Number(frameEl.getAttribute("data-width")) || f.width || 1920;
     const H = Number(frameEl.getAttribute("data-height")) || f.height || 1080;
     const k = f.width ? f.width / W : 1;
-    const box = (n) => { const r = n.getBoundingClientRect(); return { x: (r.left - f.left) / k, y: (r.top - f.top) / k, w: r.width / k, h: r.height / k }; };
+    const box = (n) => shown(n, () => {
+      const o = frameEl.getBoundingClientRect(), r = n.getBoundingClientRect();
+      return { x: (r.left - o.left) / k, y: (r.top - o.top) / k, w: r.width / k, h: r.height / k };
+    });
     return { W, H, box };
   };
   // The data-keep-clear element (its name) that box b, in frameEl's pixels, would cover from t to `until`; null when none.

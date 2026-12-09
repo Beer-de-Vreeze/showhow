@@ -17,7 +17,7 @@
     .sc-line { font-size: 32px; line-height: 1.3; }
     #wr-then { font-weight: 700; opacity: 0; }
   </style>
-  <div id="root" data-composition-id="wrong" data-width="1920" data-height="1080">
+  <div id="root" data-composition-id="wrong" data-width="1920" data-height="1080" style="position: absolute; inset: 0">
     <div id="wr-set" data-layout-allow-overflow>
       <!-- back to front: the wall, the people behind the desk, the desk, what stands on it, the front layer -->
       <svg id="wr-back" data-set="office" data-set-layer="back"></svg>
@@ -46,35 +46,38 @@
   <script src="assets/kit/showhow-cast.js"></script>
   <script>
     const tl = gsap.timeline({ paused: true });
-    showhowKit(tl, { root: "#root" });
-    tl.fromTo("#wr-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
-    // the behaviour: the doer comes to the desk with the note, sticks it on the monitor and walks off, the screen left
-    // unlocked. One take plays the action: the head leads the look at the monitor, the arm winds back and rises to -62
-    // degrees (where the hand is at the height the note's hold anchor has on the monitor's corner, so the carry is a step
-    // along behind the desk) by 2s, holds through the carry, and settles from 3s.
-    showhowCast(tl, "#wr-doer", { inFrame: true })
-      .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
-      .take(1.4, { head: -10, eyes: { x: -5 }, "arm-r": -62 }, { hold: 1 })
-      .carry(2.0, { prop: "#wr-note", to: "monitor-corner", arm: "arm-r", dur: 0.8 })
-      .face(3.6, "right").exit(3.8, { to: "right", dur: 0.9 });
-    // the note shows as the hand comes up with it, then stays where it was left
-    tl.fromTo("#wr-note", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.out", immediateRender: false }, 2.0);
-    // the consequence: a passer-by stops at the same place, looks, leans in and points at the note, and reacts (surprise:
-    // brows up, eyes wide, mouth open, a squash), held to the end of the beat
-    showhowCast(tl, "#wr-pass", { inFrame: true })
-      .face(0, "left").enter(4.6, { from: "right", style: "walk", dur: 1.1 })
-      .look(5.8, "left", { hold: Infinity })
-      .move(6.1, { x: 60, rotation: -4, dur: 0.4 })   // leans in, the feet just out of reach of the note, so the pointing hand stops beside it
-      .point(6.1, { at: "#wr-note", hold: Infinity })
-      .brows(6.5, "up").eyes(6.5, "wide").mouth(6.5, "open").squash(6.5, { amount: 0.94 })
-      .blink(8.3);
-    tl.fromTo("#wr-then", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out", immediateRender: false }, 6.6);
-    // the one push-in of the beat, once the reaction holds: on the note and the passer-by's head, held to the end; her other
-    // arm widens the region to the right, so the push takes the clock out on the left and leaves a whole leaf of the plant
-    // on the right. Square has the least room under its label, so it pushes in less.
-    const root = document.querySelector("#wr-set").closest("[data-composition-id]");
-    const [w, h] = ["data-width", "data-height"].map((a) => Number(root.getAttribute(a)));
-    showhowCast.frame(tl, "#wr-set", 7.0, ["#wr-note", "#wr-pass-head", "#wr-pass-arm-l"], { dur: 0.8, margin: w === h ? 2 : 1.3 });
-    window.__timelines["wrong"] = tl;
+    // build once the fonts are in, so labels measure as they render; the cast measures a scene the runtime has hidden by then
+    document.fonts.ready.then(() => {
+      showhowKit(tl, { root: "#root" });
+      tl.fromTo("#wr-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
+      // the behaviour: the doer comes to the desk with the note, sticks it on the monitor and walks off, the screen left
+      // unlocked. One take plays the action: the head leads the look at the monitor, the arm winds back and rises to -62
+      // degrees (where the hand is at the height the note's hold anchor has on the monitor's corner, so the carry is a step
+      // along behind the desk) by 2s, holds through the carry, and settles from 3s.
+      showhowCast(tl, "#wr-doer", { inFrame: true })
+        .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
+        .take(1.4, { head: -10, eyes: { x: -5 }, "arm-r": -62 }, { hold: 1 })
+        .carry(2.0, { prop: "#wr-note", to: "monitor-corner", arm: "arm-r", dur: 0.8 })
+        .face(3.6, "right").exit(3.8, { to: "right", dur: 0.9 });
+      // the note shows as the hand comes up with it, then stays where it was left
+      tl.fromTo("#wr-note", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.out", immediateRender: false }, 2.0);
+      // the consequence: a passer-by stops at the same place, looks, leans in and points at the note, and reacts (surprise:
+      // brows up, eyes wide, mouth open, a squash), held to the end of the beat
+      showhowCast(tl, "#wr-pass", { inFrame: true })
+        .face(0, "left").enter(4.6, { from: "right", style: "walk", dur: 1.1 })
+        .look(5.8, "left", { hold: Infinity })
+        .move(6.1, { x: 60, rotation: -4, dur: 0.4 })   // leans in, the feet just out of reach of the note, so the pointing hand stops beside it
+        .point(6.1, { at: "#wr-note", hold: Infinity })
+        .brows(6.5, "up").eyes(6.5, "wide").mouth(6.5, "open").squash(6.5, { amount: 0.94 })
+        .blink(8.3);
+      tl.fromTo("#wr-then", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out", immediateRender: false }, 6.6);
+      // the one push-in of the beat, once the reaction holds: on the note and the passer-by's head, held to the end; her other
+      // arm widens the region to the right, so the push takes the clock out on the left and leaves a whole leaf of the plant
+      // on the right. Square has the least room under its label, so it pushes in less.
+      const root = document.querySelector("#wr-set").closest("[data-composition-id]");
+      const [w, h] = ["data-width", "data-height"].map((a) => Number(root.getAttribute(a)));
+      showhowCast.frame(tl, "#wr-set", 7.0, ["#wr-note", "#wr-pass-head", "#wr-pass-arm-l"], { dur: 0.8, margin: w === h ? 2 : 1.3 });
+      window.__timelines["wrong"] = tl;
+    });
   </script>
 </template>

@@ -18,7 +18,7 @@ const els = {
 let keepClear = [];
 frame.contains = () => true;
 globalThis.document = { querySelector: (s) => els[s] || null, querySelectorAll: (s) => (s === "[data-keep-clear]" ? keepClear : []), body: frame };
-globalThis.getComputedStyle = (n) => ({ opacity: n.opacity, display: "block", transformOrigin: n.transformOrigin ?? "0px 0px" });
+globalThis.getComputedStyle = (n) => ({ opacity: n.opacity, display: "block", position: n.position, transformOrigin: n.transformOrigin ?? "0px 0px" });
 globalThis.window = globalThis;
 eval(readFileSync(new URL("../assets/kit/showhow-cast.js", import.meta.url), "utf8"));
 
@@ -402,6 +402,27 @@ for (const fmt of Object.keys(FORMATS)) {
     console.log("real GSAP seek test: ran");
   }
 }
+
+// a scene root that is static while the script runs (HyperFrames' rewritten `#root` rule misses it) is a named error: the
+// set would lay out against the page, which the render stacks every scene down (scenario-demo's beats rendered blank)
+document.body = {}; // the frame is a scene root here, not the page
+frame.position = "static";
+try { window.showhowCast(tl, "#b").enter(1); fail("a static scene root did not throw"); } catch (e) { if (!/not positioned while its script runs/.test(e.message)) throw e; }
+delete frame.position;
+// a scene the runtime has hidden by the time a deferred build runs (display: none on its host) is measured shown, not 0x0
+const host = { nodeType: 1, style: { setProperty(k, v) { this[k] = v; }, getPropertyValue: (k) => "", getPropertyPriority: () => "" } };
+frame.nodeType = 1; frame.parentElement = host; els["#b"].nodeType = 1; els["#b"].parentElement = frame; frame.style = { setProperty() {}, getPropertyValue: () => "", getPropertyPriority: () => "" };
+const laidOut = () => host.style.display === "block";
+const realRect = frame.getBoundingClientRect, realB = els["#b"].getBoundingClientRect;
+frame.getBoundingClientRect = () => (laidOut() ? realRect() : rect(0, 0, 0, 0));
+els["#b"].getBoundingClientRect = () => (laidOut() ? realB() : rect(0, 0, 0, 0));
+const gcs = globalThis.getComputedStyle;
+globalThis.getComputedStyle = (n) => (n === host ? { display: host.style.display === "block" ? "block" : "none" } : gcs(n));
+keepClear = [Object.assign(node(rect(760, 460, 420, 120)), { id: "hidden-label" })];
+try { window.showhowCast(tl, "#b").enter(1); fail("a hidden scene measured 0x0 and missed the label"); } catch (e) { if (!/#hidden-label/.test(e.message)) throw e; }
+if (host.style.display !== "") fail("measuring left the hidden scene shown");
+keepClear = [];
+globalThis.getComputedStyle = gcs; frame.getBoundingClientRect = realRect; els["#b"].getBoundingClientRect = realB; delete frame.parentElement; delete els["#b"].parentElement; document.body = frame;
 
 for (const bad of [() => b.pose(1, { tail: 10 }), () => window.showhowCast(tl, "#ghost"), () => b.mouth(1, "yell"), () => b.enter(1, { from: "middle" }), () => b.enter(1, { from: "top", style: "walk" }), () => b.look(1, "sideways")]) {
   try { bad(); fail("a missing part, character, shape or side did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }

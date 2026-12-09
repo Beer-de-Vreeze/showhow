@@ -11,6 +11,9 @@ A fixture named after a recipe (assets/recipes/<fixture>.html) gets the staged r
 compositions/<fixture>.html, the step the agent takes, and must pass `hyperframes check` there (lint, layout,
 contrast), as the agent's composition must before its stills. --format checks resized copies (render.size_copy, as
 render.py makes them) instead, each with `hyperframes check` and its stills in scripts/out/<fixture>/<format>/stills.
+--render also renders the first half second of each copy through render.py, which fails when a scene script throws there: only the
+render lays every scene out at once, so a script that measures layout can pass `check` and the snapshots and still throw in it
+(about 20s a format; run it on scenario-demo before a release, scripts/fixtures/scenario-demo/README.md).
 --captions also checks the caption band of the first still, taken mid-cue on a plain ground: the ink and the grey of
 the unspoken words must each have at least 4.5:1 on the plate (design-floor.md), and the grey must not be the ink.
 """
@@ -27,7 +30,7 @@ from PIL import Image, ImageChops
 
 from cast import inject
 from prop import inject as inject_props
-from render import parse_formats, size_copy, write_stills
+from render import parse_formats, render, size_copy, write_stills
 from tools import hyperframes, run_cli
 from video_gates import KEEP_ABOVE_CAPTIONS
 from stage import contrast, resolve, stage
@@ -85,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--theme", default="showhow")
     p.add_argument("--at", default="3,10,3", help="snapshot times; the first and last must match")
     p.add_argument("--format", help="a comma list of formats to check as resized copies, as render.py makes them")
+    p.add_argument("--render", action="store_true", help="also render the first 0.5s of each copy and fail on a scene script error")
     p.add_argument("--captions", action="store_true", help="also check the ink and grey caption contrast on the first still")
     args = p.parse_args(argv)
     src = HERE / "fixtures" / args.fixture
@@ -114,6 +118,12 @@ def main(argv: list[str] | None = None) -> int:
         n = changed_pixels(first, last)
         print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")
         failed += bool(n)
+        if args.render:
+            try:
+                render(target, target.parent / "render.mp4", target.parent / "render-work", extra=["--end", "0.5"])
+            except SystemExit as e:
+                print(f"{name}: {e}")
+                failed += 1
         if args.captions:
             ink, grey = caption_contrast(first)
             ok = ink >= 4.5 and 4.5 <= grey < ink

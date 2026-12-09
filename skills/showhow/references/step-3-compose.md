@@ -224,6 +224,12 @@ Use the showhow kit for rings, the cursor, click ripples and the step counter: i
    Keep the counter inside the 80% title-safe box.
 5. Call the kit after fonts load, then register the timeline.
    In a scene file (`compositions/*.html`), pass the scene root by its composition id, `root: '[data-composition-id="<scene-id>"]'`: HyperFrames drops the scene root's `id` when it inlines the scene, so `#root` finds only the main root, or nothing, and the kit throws "not inside a positioned".
+   A scene the runtime has hidden by then is measured as if shown; the kit and the cast do that themselves.
+
+Position every scene root inline: `<div id="root" data-composition-id="<scene-id>" data-width="1920" data-height="1080" style="position: absolute; inset: 0">`.
+HyperFrames rewrites the scene's `#root` rule to a selector that misses the root itself, so while the scene scripts run the root is static and absolutely placed content (a set) lays out against the page.
+`check` and `snapshot` hide the later scenes then, which hides the error; the render lays every scene out at once in normal flow, so a later scene's frame sits thousands of pixels below its set, the cast throws there and the scene renders without animation.
+The cast throws naming a scene root that is not positioned, and `render.py` fails when any scene script throws in the render.
 
 ```html
 <div class="sh-counter"><span id="sh-count-1">Step 1 of 2</span><span id="sh-count-2">Step 2 of 2</span></div>

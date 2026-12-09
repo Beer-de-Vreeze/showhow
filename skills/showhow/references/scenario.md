@@ -7,6 +7,7 @@ The worked example is `scripts/fixtures/scenario-demo/`: `compositions/wrong.htm
 
 A point is a `wrong` beat and then a `right` beat with the same focus prop, one scene each.
 Each beat is its own composition file with its own copy of the set, so every beat starts from the states its `Params` name.
+Its root is positioned inline and its moves are built inside `document.fonts.ready`, as in the fixture (`step-3-compose.md`, "Place highlights and the cursor by element").
 The reset is that start: the right beat opens on the set as the wrong beat found it, with no animation back.
 
 - **Wrong:** the doer does the behaviour, then the consequence plays, so the viewer sees why the rule exists.

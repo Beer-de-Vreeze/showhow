@@ -5,7 +5,7 @@
     /* a person 600px tall, feet on the rug in front of the desk (the desk is 290px tall, the monitor 280px): the starter kit is 300x480 */
     #cs-p { position: absolute; left: 462px; top: 410px; width: 375px; height: 600px; opacity: 0; }
   </style>
-  <div id="root" data-composition-id="carry" data-width="1920" data-height="1080">
+  <div id="root" data-composition-id="carry" data-width="1920" data-height="1080" style="position: absolute; inset: 0">
     <div id="cs-set">
       <svg id="cs-back" data-set="office" data-set-layer="back"></svg>
       <svg id="cs-desk" data-prop="desk" data-slot="desk"></svg>
@@ -17,12 +17,15 @@
   <script src="assets/kit/showhow-cast.js"></script>
   <script>
     const tl = gsap.timeline({ paused: true });
-    showhowCast(tl, "#cs-p")
-      .enter(0.2, { from: "left", style: "walk" })                      // walks in, lands by 1.1s
-      .point(1.4, { at: "#cs-note", hold: Infinity, touch: true }).mouth(1.4, "open") // reaches for the note on the desk's left
-      .carry(2.2, { prop: "#cs-note", to: "desk-right", dur: 2 })        // carries it along the desk to its right
-      .pose(4.4, { "arm-r": 0 }).mouth(4.4, "smile").squash(4.6)         // lets go, lowers the arm, a small settle
-      .blink(5.2);
-    window.__timelines["carry"] = tl;
+    // build once the fonts are in, so labels measure as they render; the cast measures a scene the runtime has hidden by then
+    document.fonts.ready.then(() => {
+      showhowCast(tl, "#cs-p")
+        .enter(0.2, { from: "left", style: "walk" })                      // walks in, lands by 1.1s
+        .point(1.4, { at: "#cs-note", hold: Infinity, touch: true }).mouth(1.4, "open") // reaches for the note on the desk's left
+        .carry(2.2, { prop: "#cs-note", to: "desk-right", dur: 2 })        // carries it along the desk to its right
+        .pose(4.4, { "arm-r": 0 }).mouth(4.4, "smile").squash(4.6)         // lets go, lowers the arm, a small settle
+        .blink(5.2);
+      window.__timelines["carry"] = tl;
+    });
   </script>
 </template>

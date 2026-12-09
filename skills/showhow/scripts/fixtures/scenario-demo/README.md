@@ -42,3 +42,11 @@ uv run --project . python check_fixture.py scenario-demo --format landscape,vert
 - 33s: the arm lowers and the note drops behind the drawer's front.
 - 36s: the drawer shut with a padlock, the screen locked, the doer smiling beside the desk.
 - In vertical the label sits in a band above the set; in every format the note and the doer are whole in the frame, and square pushes in less than the others.
+
+Before a release, and after changing the cast, the kit, a scene's layout or the HyperFrames pin, render the first half second of every format too (about 20s a format, too slow for CI):
+
+```bash
+uv run --project . python check_fixture.py scenario-demo --format landscape,vertical,square --render --at 28.2,28.2
+```
+
+Only the render lays every scene out at once, so a scene script that measures layout can pass `check` and the stills and still throw there; `render.py` fails on that, naming the scene.
