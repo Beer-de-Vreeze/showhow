@@ -204,5 +204,5 @@ Date read for every source: 2026-11-27.
 22. https://www.sciencedirect.com/science/article/abs/pii/S1747938X12000413 - Rey 2012, via search summary.
 23. https://www.sciencedirect.com/science/article/abs/pii/S1071581902910177 - Tversky, Morrison and Betrancourt 2002, abstract via search summary.
 24. https://www.sciencedirect.com/science/article/abs/pii/S0959475207001077 - Hoffler and Leutner 2007, abstract via search summary.
-25. Local: C:\Users\BeerdeVreeze\repos\showhow\skills\showhow\references\design-floor.md and references\general.md (house motion rules, 3D rule).
-26. Local: C:\Users\BeerdeVreeze\repos\showhow\skills\showhow\assets\kit\showhow-kit.js (seek-safe `fromTo` tweens).
+25. Local: skills/showhow/references\design-floor.md and references\general.md (house motion rules, 3D rule).
+26. Local: skills/showhow/assets\kit\showhow-kit.js (seek-safe `fromTo` tweens).

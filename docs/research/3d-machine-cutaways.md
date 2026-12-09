@@ -173,7 +173,7 @@ What Hyperframes does (heygen-com/hyperframes repo, issues and DeepWiki; all sec
 - It probes for hardware WebGL; with no GPU it launches with `--use-gl=angle --use-angle=swiftshader`, so WebGL runs on CPU.
 - An issue reports, on one setup, two renders differing in 61 of 2768 frames under load; earlier failures were BeginFrame on an NVIDIA GPU with `--use-angle=gl-egl`.
 - Under WSL2 the GPU is not used; native Windows with `--browser-gpu` is reported about 5x faster than SwiftShader.
-  Beer works on native Windows, so this matters.
+  The owner works on native Windows, so this matters.
 
 Practical rules:
 - New headless with `--disable-gpu` has no WebGL at all; since Chrome 137 the automatic SwiftShader fallback is gone, so launch flags `--use-gl=angle --use-angle=swiftshader` (and `--enable-unsafe-swiftshader` on some builds) are needed (secondary).

@@ -160,7 +160,7 @@ Like the explainer:
 
 ## Partner products
 
-A promo for a partner's product (for example a Microsoft service Beer resells) declares it in the plan's `## Partner` section: `partner:`, `products:`, and `status:` only when the user states it.
+A promo for a partner's product (for example a Microsoft service the user resells) declares it in the plan's `## Partner` section: `partner:`, `products:`, and `status:` only when the user states it.
 Research: `docs/research/commercial-video.md`, section 4.
 P-partner checks the plan text; it runs only when the section exists.
 

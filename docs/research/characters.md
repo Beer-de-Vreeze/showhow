@@ -175,7 +175,7 @@ Avoid CC BY styles unless you add credits to the end card.
 
 ### 3.4 AI avatars (HeyGen, Synthesia) via media-use
 
-- `media-use` routes avatar video through HeyGen: `--type video` for a presenter speaking; credits and sign-in rules are in `C:\Users\BeerdeVreeze\.agents\skills\media-use\SKILL.md` (read 2026-11-27).
+- `media-use` routes avatar video through HeyGen: `--type video` for a presenter speaking; credits and sign-in rules are in `~/.agents/skills/media-use\SKILL.md` (read 2026-11-27).
   Do not volunteer prices; use `--plan`.
 - HeyGen API pay-as-you-go prices are in flux; sources disagree, so do not budget from this file.
   One consistent set: Avatar III digital twin about $0.60/min, Avatar IV photo about $2.31/min, Avatar V twin about $7.20/min; HeyGen's own blog quotes $0.05 to $0.10 per second for newer models [S].
@@ -265,7 +265,7 @@ v1:
 Later:
 
 5. Option B chips for dialogue-only videos, once voices are in place.
-6. Option D for tech or physical explainers (Quaternius characters, Mixamo animations only if Beer downloads them himself), with morph-target lip sync driven by the same Rhubarb JSON.
+6. Option D for tech or physical explainers (Quaternius characters, Mixamo animations only if the owner downloads them personally), with morph-target lip sync driven by the same Rhubarb JSON.
 7. Option F only for announcement-style videos, behind an explicit user request, with consent and disclosure checks and a counsel review for public use.
 8. Skip: Ready Player Me, CC BY styles unless credited, Rive for agent-built scenes, any real person's likeness.
 

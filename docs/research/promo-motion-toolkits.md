@@ -230,7 +230,7 @@ All checked 2026-11-30 unless noted.
 | Rive | https://rive.app/pricing and https://github.com/rive-app/rive-wasm | pricing page curl, grepped; repo API |
 | Lottie, dotLottie | https://github.com/airbnb/lottie-web, https://github.com/LottieFiles/dotlottie-web, https://lottiefiles.com/page/license | API metadata; license page did not render |
 | Theatre.js | https://github.com/theatre-js/theatre | API metadata only |
-| Local house rules | `C:\Users\BeerdeVreeze\.claude\skills\hyperframes\references\types\launch.md`, `film.md`, `hyperframes-registry\references\discovery.md` | Read |
+| Local house rules | `~/.claude/skills/hyperframes\references\types\launch.md`, `film.md`, `hyperframes-registry\references\discovery.md` | Read |
 
 ## Not verified
 

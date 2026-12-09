@@ -250,8 +250,8 @@ Prefer glTF or GLB; use Draco or Meshopt and KTX2 only if load time matters, sin
 
 Read 2026-11-27 unless marked otherwise.
 
-1. `C:\Users\BeerdeVreeze\.agents\skills\hyperframes\references\types\3d.md` (local)
-2. `C:\Users\BeerdeVreeze\.agents\skills\hyperframes\references\runtimes.md` (local)
+1. `~/.agents/skills/hyperframes\references\types\3d.md` (local)
+2. `~/.agents/skills/hyperframes\references\runtimes.md` (local)
 3. https://raw.githubusercontent.com/vasturiano/three-globe/master/README.md
 4. https://github.com/vasturiano/globe.gl
 5. https://www.naturalearthdata.com/about/terms-of-use/
