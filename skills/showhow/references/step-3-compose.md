@@ -176,8 +176,10 @@ A 3D canvas is sized in pixels, so size it with `fitToRoot` (the root's `data-wi
 Vertical: keep captions clear of the right-hand app rail (`check` warns `outside_safe_zone`): a caption box from 120px to 780px across, with type small enough that a full G-captions line fits on one line in it (the kit's karaoke plate uses 31px).
 In vertical and feed the kit throws when a `data-keep-clear` element rests outside the safe zone (`design-floor.md`, "Safe zone"), naming it, and that format's `check` fails: move it in that format's CSS.
 
-### First second in the narrow formats
+### First frame and first second
 
+In every format the first scene shows the subject and its line from its first frame, never text alone on a plain ground: the poster is taken from this scene (`step-4-deliver.md`, "Pick the poster frame").
+An explainer's opening is the split frame of `explainer.md`, "Opening and recap picture"; lay it out again for vertical and square (the panel on top, the picture below), never leave those two on the landscape layout or on a text page.
 In vertical, square and feed a viewer decides in the first second whether to stay.
 The outcome's on-screen text is settled from the first frame (the poster frame), not rising in, and the first narration starts within one second.
 G-first checks the voice from `captions.srt`; the picture follows the rule that each scene's picture enters on its first frame.
@@ -347,6 +349,7 @@ Before moving to delivery, verify:
 - [ ] The narration names every result that matters; nothing important is only visible.
 - [ ] Mute test: with the sound off, the first 3 seconds and every title or change card still say what the video is about.
 - [ ] No flash frames or strobing (the "No flashing" law; G-flash checks the render).
+- [ ] Every format: the first scene shows the subject beside its line from the first frame, laid out for that format; a still of it would work as the thumbnail.
 - [ ] Vertical, square and feed: the outcome's text is on screen from the first frame and the voice starts in the first second.
 - [ ] Total duration is within the mode limits.
 - [ ] `hyperframes check` passes with zero errors.

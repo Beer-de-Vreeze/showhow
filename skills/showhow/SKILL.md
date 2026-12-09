@@ -134,6 +134,7 @@ Every promise on a change card is pictured in its demo, and each change opens on
 
 **Shape (explainer):** Outcome -> Name the parts -> one scene per voiced sentence, each with one `Visual:`, grouped in sections -> Recap (`references/explainer.md`).
 A drafted script opens on a short claim or question about the viewer's world, never a topic label, then promises the answer; every rule carries its reason, the strongest fact comes first, and the recap answers the opening in its own words (`references/explainer.md`, "Script rules").
+The outcome and the recap show the subject beside their line: with a cast, a split frame of the claim and a close-up of the set with a person (`references/explainer.md`, "Opening and recap picture").
 No step counter; chapters per section.
 Target 60-120s, hard limit 180s.
 
@@ -147,6 +148,7 @@ Length: the P-time gate holds the target and the limit.
 
 - **One job per video.** One task, or one release.
 - **Outcome first.** Within 5 seconds the viewer knows what they'll be able to do, or what's new; in an explainer, the question the video answers and the promise of the answer.
+  The first frame shows the subject with that line, never text alone on a plain ground: it becomes the poster (how-to and update: the product's screen; promo: `references/promo.md`; explainer: `references/explainer.md`, "Opening and recap picture").
 - **Show the real product** (the source rule for `--source codebase`; `--source general` follows `references/general.md`). Render the project's own components with fictional data, or screenshot the running app (dev server, fictional data, never production), or rebuild the screen from its styles and exact copy - in that order of preference.
   No abstract filler where a real screen exists.
   Reuse the product's own icons and logos (often inline SVG in shared components), never letter badges.

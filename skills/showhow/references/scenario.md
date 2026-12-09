@@ -92,6 +92,35 @@ The set's container is 1920x1080 set pixels with `transform-origin: 0 0`; each f
 
 The fixture's numbers: landscape `s` 1.4 from set pixel (549, 200); vertical `s` 1.5 from x 1050, the set from 300px down, its wall under the label; square `s` 1.244 from (935, 100).
 
+## Opening and recap
+
+The outcome and the recap of a video with a cast are one split frame (`explainer.md`, "Opening and recap picture"): a close-up of the set and a paper panel with the line.
+The worked example is `scripts/fixtures/scenario-opening/`: `compositions/opening.html` and `compositions/recap.html`, laid out per format and captioned in its `index.html`.
+
+- **The close-up** is the set's own container, scaled per format onto the desk.
+  The opening puts every problem of the video on it at once, each prop in the state its `wrong` beat shows (the monitor `unlocked`, the note on the `monitor-corner` slot, the papers `loose`); the recap has every prop in the state its `right` beat ends in, and what was put away is gone.
+  Leave out the set's front layer: a foreground plant is a sliver in a close-up.
+- **The person** stands where the passer-by stands, behind the desk and right of the focus, with no `enter`: present on the first frame.
+  In the opening it is a person the point scenes do not use (the stranger), who looks at the screen, leans in (`move` with a small `x` and `rotation`) and `point`s at it with `hold: Infinity`; in the recap it is the doer, with a glance at the screen, a smile and a `nod`.
+  Make both with `inFrame: true`; the close-up is laid out so the whole box, the lean included, is inside every format's frame.
+- **The panel** comes after the set in the DOM, in `var(--paper)` with a 6px `var(--ink)` edge on the side that meets the picture, so its edge cuts the close-up.
+  The line is the outcome's `On screen:` text in the display face, marked `data-keep-clear`; the one word that carries the claim gets an accent underline that draws (`scaleX` from 0) as the voice says it.
+- **Nothing fades in.** No `opacity: 0` start on the scene, the panel, the person or a prop: the scene's first frame is a finished picture, and the poster moment a few seconds in shows the person mid-action.
+
+Per format, in `index.html`:
+
+| Format | Panel | Close-up (fixture) | Captions |
+|---|---|---|---|
+| Landscape | Left, 800px wide, the line at 112px | Scale 1.367 from set pixel (915, 290) to the set's foot | On the panel, bottom left, at most 700px wide |
+| Vertical | Top, down to 840px, the line at 96px from 470px, inside the safe zone's 120-888px | Scale 1.33 from set pixel (905, 290), under the panel | The top of the safe zone (288px), on the panel above the line |
+| Square | Top, down to 300px, the line at 80px | Scale 0.95 from set pixel (775, 290), under the panel | The bottom band, under the person's feet |
+
+- Start the close-up under a wall feature it cannot show whole (the clock ends at set pixel y 284, so every format starts at 290) and keep the monitor clear of the panel's edge; `index.motion.json` holds a `staysInFrame` assertion for it.
+- The cast counts a person's whole box, the legs behind the desk included, against every caption plate of `index.html`, at all times.
+  So the plates go where no person's box rests: on the panel in landscape and vertical, and in square below the feet, which is why square is the least close.
+  A bottom-centre caption under a person at the desk fails the check; move the plate, never drop the captions to pass.
+- Check it with the caption plates in place, in every format, and look at the stills: the monitor whole, no sliver of a wall feature, the line unbroken, the person's head clear of the panel.
+
 ## Check
 
 Add `composition/index.motion.json` with a `staysInFrame` assertion for each focus prop, so `hyperframes check` fails a format where it leaves the frame:
