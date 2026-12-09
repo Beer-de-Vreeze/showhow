@@ -133,7 +133,7 @@ Spoken: [optional: the narration as the voice should say it, figures and symbols
 Visual: [explainer only: exactly one type from the visual menu in `references/explainer.md` (`VISUALS` in plan_gates.py)]
 Layout: [promo and update only, on every voiced body scene: one entry from the layout menu in `references/motion-blocks.md` (L1-L12 or its name); never the same one twice in a row, at most one L3 (P-layout)]
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
-Seen: [`scenario` scenes only, required: one sentence of what the people do that carries the meaning ("The passer-by stops and reads the note on the monitor"); the transcript reuses it]
+Seen: [required in `scenario` scenes, and written for an explainer's outcome and recap: one sentence of what the people do that carries the meaning ("The passer-by stops and reads the note on the monitor"); the transcript reuses it]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
 On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described); in a `scenario` scene one label line per line or `;`, each spoken in its own words]
 Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
@@ -178,7 +178,7 @@ Each language has its own plan, gated as today (`plan_gates.py`):
 
 | Scene | Purpose | Typical duration |
 |---|---|---|
-| Outcome | Title + one line: what you'll be able to do. Show the finished result briefly if it is visual. | 3-5s |
+| Outcome | Title + one line: what you'll be able to do, over or beside the product's screen with the finished result, from the first frame: it is the poster, and text alone on a plain ground is a blank thumbnail. | 3-5s |
 | Before you start | Prerequisites, only if any. | 3-5s |
 | Step 1..N | One action each: point, act, show the result. | 6-15s each |
 | Result | The end state, clearly visible, with where to find it later. | 3-6s |
@@ -190,6 +190,7 @@ Mark each subtask boundary in the storyboard (the end of a group of steps that f
 
 Scenes, visuals and the script input rules are in `references/explainer.md`.
 One voiced sentence per scene, each with a `Visual:`, no counters, a recap before the outro.
+The outcome and the recap show the subject beside their line, as a split frame with a person when the video has a cast (`references/explainer.md`, "Opening and recap picture"); P-picture warns when either is text only.
 
 ### promo
 

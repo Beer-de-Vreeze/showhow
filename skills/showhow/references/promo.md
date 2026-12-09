@@ -131,7 +131,7 @@ A partner product's screens also follow "Partner products" below, with either so
 - Formats: landscape, feed and vertical by default, from the plan's `## Formats`; square on request.
 - The plan states how many videos will render (`## Render count`).
 - Vertical and feed safe zone: keep text and logos inside it (`design-floor.md`, "Safe zone"); the kit checks every `data-keep-clear` element.
-- First second in feed and vertical: as in `step-3-compose.md`, "First second in the narrow formats".
+- First second in feed and vertical: as in `step-3-compose.md`, "First frame and first second".
 - Brand: the chrome (title, cards, CTA, mark) uses the brand kit; a separate product kit only when the product has its own logo and colours.
 
 ## Teaser

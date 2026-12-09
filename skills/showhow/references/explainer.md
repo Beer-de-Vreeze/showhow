@@ -37,6 +37,7 @@ Check each rule yourself before running the gate; `scripts/plan_gates.py` owns e
 - **Opening.** The outcome scene's first voiced sentence is a concrete claim or question about the viewer's world that names the topic, short enough for P-opening.
   The next sentence promises the answer.
   The outcome scene's `On screen:` repeats the claim in a few words, so the first seconds work muted.
+  The claim stands beside a picture of the subject, never on a blank page: the outcome scene is the poster ("Opening and recap picture").
   Never open on a topic label ("This is how to ..."); P-opening fails the openers in `OPENERS`.
   This is still "outcome first": the outcome is the question the video answers plus the promise of the answer.
 - **Reasons.** A point is the rule, then one sentence of why that names who or what is affected ("a bigger axolotl bites the smaller one's gills", not "this can cause injury").
@@ -67,7 +68,9 @@ After, the opening, the first point and the recap, as storyboard scenes (the fac
 ```
 ### Scene 1 - Outcome - 9s
 Narration: Two axolotls in one tank can bite each other's legs. [NEED: source] Three habits keep yours healthy, and each has a reason.
-Visual: photo
+Screen: a close-up of the tank with a big and a small axolotl in it, the keeper beside it; the line on a panel
+Visual: flat-scene
+Seen: Beside the line, a close-up of the tank: a big axolotl and a small one, and the keeper leaning in to look.
 On screen: Axolotls bite each other.
 
 ### Scene 2 - Same size, wrong - 6s
@@ -82,12 +85,15 @@ Seen: The keeper lifts the big axolotl into a tank of its own.
 
 ### Scene 4 - Recap - 6s
 Narration: Same size, cool water, regular food: that is how two axolotls stay whole. [NEED: sources for water and food]
-Visual: card
+Screen: the same close-up, two axolotls of one size in the tank; the answer on the panel
+Visual: flat-scene
+Seen: The same close-up: two axolotls of one size in the tank, and the keeper smiling beside it.
 ```
 
 The bite is the strongest fact: it opens the video and is the reason for the first point.
 The reason comes first as the wrong beat and names who is hurt; the rule follows with its anchor ("same size") and says why again ("so").
 The recap answers the opening in its nouns ("axolotls").
+The opening and the recap are the same split frame, the line beside the tank and the keeper: first with the problem in it, then with the answer.
 
 ## Shape
 
@@ -95,10 +101,10 @@ Outcome -> Name the parts -> one scene per voiced sentence, grouped into section
 
 | Scene | Purpose | Typical duration |
 |---|---|---|
-| Outcome | The opening claim or question about the viewer's world, then the promise of the answer ("Script rules"); `On screen:` repeats the claim. Reads with the sound off. | 3-5s |
+| Outcome | The opening claim or question about the viewer's world, then the promise of the answer ("Script rules"); `On screen:` repeats the claim beside a picture of the subject ("Opening and recap picture"). Reads with the sound off, and is the poster. | 3-5s |
 | Name the parts | One short scene: the 2-4 parts the explanation uses, each labelled on one picture with what it does in a few words (pre-training: Mayer, Mathias & Wetzell 2002). | 5-8s |
 | Sentence scenes | One voiced sentence, one visual, as long as the narration plus 0.5-1.0s of hold. No step minimum. | 3-10s each |
-| Recap | The answer to the opening, in its own nouns, in one picture and one or two sentences. | 4-8s |
+| Recap | The answer to the opening, in its own nouns, in one picture and one or two sentences; the opening's picture with the answer in it ("Opening and recap picture"). | 4-8s |
 
 - No step counter anywhere ("2 of 5" turns an explainer into a checklist).
 - Each scene's picture starts entering on the scene's first frame; later parts wait for their words.
@@ -109,6 +115,18 @@ Outcome -> Name the parts -> one scene per voiced sentence, grouped into section
 - Style `friendly` unless the user names another.
   Music is on by default, bundled and ducked under the voice (`references/audio.md`); `--no-music` wins.
 - Readability, one-picture-per-point and "works muted" from the teaching laws still apply.
+
+## Opening and recap picture
+
+The first frame of every video shows the subject and the claim, never text alone: the render takes the poster from the outcome scene, so a line of type on a plain ground becomes a blank thumbnail.
+
+- **With a cast** (the plan has `scenario` scenes), the outcome is the split frame: the claim on a paper panel, and beside it a close-up of the set with every problem of the video in view and one person acting on it (a stranger reading the unlocked screen).
+  The recap mirrors it: the same close-up with every prop in its safe state, the doer where the stranger stood, and the answer on the panel.
+  How to build and lay it out in each format is in `references/scenario.md`, "Opening and recap"; `scripts/fixtures/scenario-opening/` is the worked example.
+- **Without a cast** (`no-cast`, or a topic with no scenario scenes), the same split holds with the subject's own picture: a licensed photo, a map, the first state of the diagram or the 3D stage, with the claim beside or over it.
+- Both are settled from the scene's first frame: nothing fades or rises in, and a part that moves (an underline under the key word as it is said, the person's lean) starts from a complete picture.
+- In the plan both scenes are `Visual: flat-scene` (or the type of the picture: `photo`, `map`, `scene3d`), with a `Screen:` line naming the close-up and a `Seen:` line saying what the person does, or without a cast what the picture shows; `transcript.md` reuses `Seen:`.
+  `card` and `kinetic-type` are text only: P-picture warns on either in the outcome or the recap.
 
 ## Visual menu
 
@@ -140,7 +158,7 @@ Every fact shown in a visual is also spoken in that scene (P-described).
 ## Scenario
 
 Use `scenario` for the point scenes of an explainer whose topic is a behaviour or a policy (what people should or should not do).
-The outcome and recap keep their existing visuals.
+The outcome and the recap are not `scenario` scenes (they have no beat); they show the same set as the split frame of "Opening and recap picture".
 A mechanism (how something works) still gets a schematic, and the 3D rule is unchanged.
 `--no-cast` turns the default off: write `no-cast` under `## Cast` in the plan, and the video uses the other visual types.
 Scenario is explainer-only.
@@ -228,6 +246,7 @@ On top of `references/step-2-plan.md`:
 - A `## Script source` that is absent or still the placeholder counts as drafted, and the failure says so.
 - **P-actor:** a behaviour topic has a `scenario` scene, or `## Cast` is `no-cast`.
 - **P-text:** the voiced body scenes are not mostly `card` or `kinetic-type`.
+- **P-picture** (warning, pasted too): the outcome or the recap is `card` or `kinetic-type`; the warning names the split frame when the plan has a cast.
 - A warning prints and passes, as P-time's does.
 - **P-render** (with `--chapters` and `--video`): one chapter per `### ` section heading in `## Narration script`, or 2-4 chapters when the script has no headings.
 - There is no P-steps or P-action: explainers have no counters.

@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--paper); overflow: hidden; }
+  </style>
+  <div id="root" data-composition-id="recap" data-width="1920" data-height="1080">
+    <!-- The opening's frame with the answer: the same close-up, every prop in its safe state, the doer where the stranger stood. -->
+    <div id="rc-set" class="sp-set" data-layout-allow-overflow>
+      <svg id="rc-back" data-set="office" data-set-layer="back"></svg>
+      <svg id="rc-doer" class="sp-person" data-cast="person"></svg>
+      <svg id="rc-desk" data-prop="desk" data-slot="desk"></svg>
+      <!-- the screen locked, no note, the papers locked in the drawer -->
+      <svg id="rc-mon" data-prop="monitor" data-state="locked" data-slot="desk-centre"></svg>
+      <svg id="rc-drawer" data-prop="drawer" data-state="locked" data-slot="desk-drawer"></svg>
+    </div>
+    <div class="sp-panel">
+      <p id="rc-line" class="sp-line" data-keep-clear>A clear desk tells strangers <span class="hl">nothing<span id="rc-under" class="sp-under"></span></span></p>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script src="assets/kit/showhow-cast.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    document.fonts.ready.then(() => {
+      showhowKit(tl, { root: '[data-composition-id="recap"]' });
+      tl.fromTo("#rc-under", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, 1.6);
+      // the doer, there from the first frame: a glance at the locked screen, then a smile and a nod to the viewer
+      showhowCast(tl, "#rc-doer", { inFrame: true })
+        .look(0.3, "left", { hold: 1.2 })
+        .mouth(2.1, "smile").nod(2.6)
+        .blink(4.2).blink(6);
+      window.__timelines["recap"] = tl;
+    });
+  </script>
+</template>

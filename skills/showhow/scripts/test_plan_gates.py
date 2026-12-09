@@ -314,6 +314,17 @@ def main() -> None:
     ok, msg = gate(body(("card", "card", "card", "flow")), "P-text")
     assert not ok and "scenes 2, 3, 4" in msg and "3 of 4" in msg, msg
     assert gate(body(("card", "kinetic-type", "flow", "photo")), "P-text")[0]
+    # P-picture warns and passes: a text-only outcome or recap, with the split frame named when the plan has a cast (spec #94).
+    ok, msg = gate(expl(), "P-picture")
+    assert ok and "warning" in msg and "scene 1 (Outcome, card) and scene 5 (Recap, card) are text only" in msg and "picture of the subject" in msg, msg
+    ok, msg = gate(expl(vOutcome="kinetic-type", vRecap="flat-scene"), "P-picture")
+    assert ok and "scene 1 (Outcome, kinetic-type) is text only" in msg and "scene 5" not in msg, msg
+    assert "warning" not in gate(expl(vOutcome="flat-scene", vRecap="flat-scene"), "P-picture")[1]
+    ok, msg = gate(acted, "P-picture")
+    assert ok and "scene 7 (Recap, card) is text only" in msg and "split frame" in msg, msg
+    pasted_text = expl().replace("## Storyboard", "## Script source\npasted\n\n## Storyboard")
+    assert "warning" in gate(pasted_text, "P-picture")[1] and "P-opening" not in verdicts(pasted_text)  # a pasted script too
+    assert "split frame" not in gate(acted.replace("## Storyboard", "## Cast\nno-cast\n\n## Storyboard"), "P-picture")[1]
 
     # Warnings print and pass: an instruction with no reason near it, and a recap that does not answer the opening.
     ok, msg = gate(source(expl(**{"Air in": "Keep the water cool."})), "P-reason")

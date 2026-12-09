@@ -1,0 +1,6 @@
+{
+  "assertions": [
+    { "kind": "staysInFrame", "selector": "#op-mon" },
+    { "kind": "staysInFrame", "selector": "#rc-mon" }
+  ]
+}

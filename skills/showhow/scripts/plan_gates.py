@@ -98,6 +98,8 @@ Every explainer, pasted too (body: the voiced scenes between the outcome and the
 P-actor:  a behaviour topic (at least BEHAVIOUR_SHARE of the body sentences are instructions) has a scenario scene, or
           the plan's "## Cast" starts with no-cast; the failure names the scenes and quotes the instructions.
 P-text:   at most TEXT_SHARE of the body scenes use a TEXT_ONLY visual; the failure names them.
+P-picture: (warning) the outcome or the recap uses a TEXT_ONLY visual: the outcome is the poster, so it shows the subject
+          beside its line; the warning names the split frame when the plan has a scenario scene and no no-cast.
 Warnings pass and print, as P-time's does.
 Promo mode (scenes named by role: Hook, Promise, Benefit, Proof, CTA, optional Outro; no counters):
 P-need:   as explainer, also over the on-screen text and the CTA, Proof and Teaser sections.
@@ -820,14 +822,15 @@ def check_script(plan: dict) -> list[tuple[str, bool, str]]:
 
 
 def check_structure(plan: dict) -> list[tuple[str, bool, str]]:
-    """Every explainer, pasted too: P-actor (a behaviour topic is acted out) and P-text (the body is not mostly text)."""
+    """Every explainer, pasted too: P-actor (a behaviour topic is acted out), P-text (the body is not mostly text) and
+    P-picture (a warning: the outcome and the recap show a picture)."""
     _, body, _ = explainer_parts(plan["scenes"])
     said = [(s["n"], t) for s in body for t in sentences(s["narration"])]
     orders = [(n, t) for n, t in said if imperative(t)]
     msg = f"{len(orders)} of {len(said)} body sentences are instructions"
     ok = True
+    acted = any(s["visual"] == "scenario" for s in plan["scenes"])
     if said and len(orders) >= BEHAVIOUR_SHARE * len(said):
-        acted = any(s["visual"] == "scenario" for s in plan["scenes"])
         ok = acted or plan["no_cast"]
         msg += (", acted in scenario scenes" if acted else ", no-cast" if ok else
                 f" (scenes {', '.join(dict.fromkeys(str(n) for n, _ in orders))}: {' '.join(repr(t) for _, t in orders)}), a behaviour topic "
@@ -838,6 +841,13 @@ def check_structure(plan: dict) -> list[tuple[str, bool, str]]:
     ok = len(text) <= TEXT_SHARE * len(body)
     results.append(("P-text", ok, f"{len(text)} of {len(body)} body scenes are text only" + ("" if ok else
                     f" (scenes {', '.join(str(s['n']) for s in text)}); give them a picture: a scenario, flow, photo or another visual that is not {' or '.join(TEXT_ONLY)}")))
+    first, _, recap = explainer_parts(plan["scenes"])
+    bare = [s for s in ([first] if recap is first else [first, recap]) if s["visual"] in TEXT_ONLY]
+    how = ("the split frame: the line on a panel beside a close-up of the set with a person (references/scenario.md, \"Opening and recap\")"
+           if acted and not plan["no_cast"] else "a picture of the subject beside the line (photo, flat-scene or another visual)")
+    names = " and ".join(f"scene {s['n']} ({s['name']}, {s['visual']})" for s in bare)
+    results.append(("P-picture", True, "the opening and the recap show a picture" if not bare else
+                    f"warning: {names} {'is' if len(bare) == 1 else 'are'} text only; the opening is the poster and the recap answers it, so show {how}"))
     return results
 
 

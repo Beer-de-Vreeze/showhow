@@ -1,0 +1,41 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--paper); overflow: hidden; }
+  </style>
+  <div id="root" data-composition-id="opening" data-width="1920" data-height="1080">
+    <!-- Nothing here fades in: the scene is settled from its first frame, which is the poster. index.html lays the set
+         and the panel out per format. Back to front: the wall, the person behind the desk, the desk, what is on it;
+         the set's front layer (the plant) is left out of the close-up. -->
+    <div id="op-set" class="sp-set" data-layout-allow-overflow>
+      <svg id="op-back" data-set="office" data-set-layer="back"></svg>
+      <svg id="op-snoop" class="sp-person" data-cast="presenter"></svg>
+      <svg id="op-desk" data-prop="desk" data-slot="desk"></svg>
+      <!-- every problem of the video at once: the screen unlocked, the note on it, loose papers -->
+      <svg id="op-mon" data-prop="monitor" data-state="unlocked" data-slot="desk-centre"></svg>
+      <svg id="op-note" data-prop="sticky-note" data-slot="monitor-corner"></svg>
+      <svg id="op-papers" data-prop="papers" data-state="loose" data-slot="desk-front"></svg>
+      <svg id="op-drawer" data-prop="drawer" data-state="closed" data-slot="desk-drawer"></svg>
+    </div>
+    <!-- after the set, so the panel's edge cuts the close-up; the line is the claim, its key word underlined as it is said -->
+    <div class="sp-panel">
+      <p id="op-line" class="sp-line" data-keep-clear>Your desk tells <span class="hl">strangers<span id="op-under" class="sp-under"></span></span> more than you think</p>
+    </div>
+  </div>
+  <script src="assets/kit/showhow-kit.js"></script>
+  <script src="assets/kit/showhow-cast.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    document.fonts.ready.then(() => {
+      showhowKit(tl, { root: '[data-composition-id="opening"]' });
+      tl.fromTo("#op-under", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, 0.9);
+      // a stranger at the desk, there from the first frame: looks at the open screen, leans in, points at it and reads on
+      showhowCast(tl, "#op-snoop", { inFrame: true })
+        .face(0, "left").look(0.05, "left", { hold: Infinity })
+        .move(0.5, { x: 40, rotation: -3, dur: 0.4 })
+        .point(0.5, { at: "#op-mon", hold: Infinity })
+        .brows(0.9, "up").eyes(0.9, "wide").mouth(0.9, "smile")
+        .blink(2.4).nod(3.6).blink(5.2);
+      window.__timelines["opening"] = tl;
+    });
+  </script>
+</template>
