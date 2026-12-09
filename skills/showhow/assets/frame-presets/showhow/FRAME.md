@@ -103,7 +103,7 @@ Chart values come from the script or the source; the sample numbers (60, 120, 18
 - **Squint** - the Garamond title is the dominant mass.
 - **Palette** - paper, ink, muted, teal only.
 - **Lines** - one stroke weight.
-- **Contrast** - muted on paper at least 4.5:1; run npx hyperframes check.
+- **Contrast** - muted on paper at least 4.5:1; run `hyperframes check` (`scripts/tools.py check`).
 - **Fabrication** - every number traces to the script.
 
 ## Known Gaps

@@ -4,6 +4,7 @@
 
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -341,12 +342,20 @@ class FakeTools:
         if "render" in cmd:
             Path(cmd[cmd.index("--output") + 1]).write_bytes(b"mp4")
         elif "snapshot" in cmd:
-            # Unpadded frame numbers on purpose: frame-10 sorts before frame-2 as text.
+            # The --json envelope (frames in --at order, then contact sheets) after a progress line, as run_cli mixes
+            # them; file names sort against --at order on purpose (z- first), so only the envelope gives the order.
+            assert "--json" in cmd, cmd
             dest = Path(cmd[cmd.index("-o") + 1])
             dest.mkdir(parents=True, exist_ok=True)
+            frames = []
             for i, t in enumerate(cmd[cmd.index("--at") + 1].split(",")):
-                (dest / f"frame-{i}-at-{t}s.png").write_text(t, encoding="utf-8")
-            (dest / "contact-sheet.jpg").write_bytes(b"sheet")
+                p = dest / f"{chr(ord('z') - i)}-at-{t}s.png"
+                p.write_text(t, encoding="utf-8")
+                frames.append({"path": str(p), "time": float(t)})
+            sheet = dest / "contact-sheet.jpg"
+            sheet.write_bytes(b"sheet")
+            envelope = {"ok": True, "outputDir": str(dest), "frames": frames, "contactSheets": [str(sheet)]}
+            return 0, f"{len(frames)} snapshots saved to {dest}\n" + json.dumps(envelope, indent=2) + "\n"
         elif "-select_streams" in cmd:
             return 0, ""
         else:  # ffmpeg: poster extract or bake writes its last argument
@@ -543,7 +552,10 @@ def plan_driven() -> None:
         assert "no poster" in said.getvalue() and not (root / "bare.jpg").exists(), said.getvalue()
 
         # stills: --stills writes each format's copy and one still per scene at its settled moment, named scene-NN.png in
-        # scene order (numeric, not text, order), removes the contact sheets, and never renders.
+        # --at order (the --json envelope's, not the file names'), removes the contact sheets, and never renders.
+        # envelope() skips progress lines and a "{" that does not parse; no envelope is {} (zero stills, a failure).
+        assert mod.envelope('saving {1 of 2}\n{not json\n{\n "frames": []\n}\n') == {"frames": []}
+        assert mod.envelope("crashed\n") == {}
         eleven = root / "eleven"
         eleven.mkdir()
         (eleven / "showhow-plan.md").write_text(plan_text("vertical, square", [1] * 11), encoding="utf-8")
