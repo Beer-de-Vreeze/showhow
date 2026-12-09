@@ -348,12 +348,13 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   // (so a square frame looked vertical), a later scene's host a frame down while its label is laid out at the top. The
   // kit measures such a root placed (absolute, at the frame's corner and size) and puts its style back.
   const inFlow = (w, h, top, hostTop, style = null) => {
-    let on = false; // true while the kit holds the root placed
+    let on = false, set = {}; // on: the kit holds the root placed, by the properties in `set`
+    const px = (p, flow) => (set.position === "absolute" && p in set ? parseFloat(set[p]) : flow); // an unset one keeps its flow value
     const root = { matches: (s) => s === "#sz", offsetWidth: w, offsetHeight: 9 * h, _style: style,
-      style: { setProperty: (p, v) => { on = true; root._style = `${root._style ?? ""}${p}:${v};`; } },
+      style: { setProperty: (p, v) => { on = true; set[p] = v; root._style = `${root._style ?? ""}${p}:${v};`; } },
       getAttribute: (a) => (a === "style" ? root._style : { "data-width": String(w), "data-height": String(h) }[a] ?? null),
-      setAttribute: (a, v) => { root._style = v; on = false; }, removeAttribute: () => { root._style = null; on = false; },
-      getBoundingClientRect: () => (on ? { left: 0, top: 0, width: w, height: h } : { left: 8, top: hostTop, width: w, height: 9 * h }) };
+      setAttribute: (a, v) => { root._style = v; on = false; set = {}; }, removeAttribute: () => { root._style = null; on = false; set = {}; },
+      getBoundingClientRect: () => ({ left: px("left", 8), top: px("top", hostTop), width: px("width", w), height: px("height", 9 * h) }) };
     const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, style: {}, closest: () => null,
       getBoundingClientRect: () => ({ left: 120, top, width: 600, height: 120 }) };
     nodes["#sz"] = Object.assign(root, { querySelectorAll: (s) => (s === "[data-keep-clear]" ? [label] : []) });

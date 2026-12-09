@@ -230,6 +230,8 @@ Build every scene (the kit, the cast, any measuring) inside `document.fonts.read
 At load the scene root is not laid out yet: HyperFrames rewrites the scene's `#root` rule to `[data-composition-id="<scene-id>"] [data-hf-authored-id="root"]`, which misses the root itself, so the root is static.
 `check` and `snapshot` hide the later scenes then, so the error is a few pixels; the render lays every scene out at once in normal flow, so a later scene's root sits thousands of pixels below its absolutely placed set, and the cast measures everything there wrong.
 By `document.fonts.ready` the runtime has placed the root (absolute, at the frame's top left, hidden until its scene shows), and the kit and the cast measure a hidden scene as if shown.
+`document.fonts.ready` waits for the fonts, not for the runtime: in the render it can resolve at once, and `index.html`'s root and a scene's host can then still be in page flow (the root as tall as every scene stacked, a host 8px or a whole frame from its content).
+The kit's safe-zone check therefore measures a root in page flow placed as the runtime places it, at the frame's size from `data-width` and `data-height`; never size or pin the root or the hosts in CSS to make it pass.
 A synchronous build fails loudly: the cast throws naming the scene root ("not positioned while its script runs"), and `render.py` fails naming any scene whose script threw in the render, in or after `fonts.ready`.
 
 ```html
