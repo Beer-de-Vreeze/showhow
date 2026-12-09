@@ -10,9 +10,10 @@ from plan_gates import FIELDS, LAYOUTS, SCENE3D_KINDS, VISUALS, check_plan, chec
 SKILL = Path(__file__).resolve().parent.parent
 
 
-def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "", layout: str | None = "auto") -> str:
+def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "", layout: str | None = "auto",
+          seen: str = "", spoken: str = "") -> str:
     layout = f"L{(n - 1) % 12 + 1}" if layout == "auto" else layout  # varied, one L3 at most, so promo and update plans pass P-layout
-    extra = (f"Layout: {layout}\n" if layout else "") + (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "")
+    extra = (f"Layout: {layout}\n" if layout else "") + (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Spoken: {spoken}\n" if spoken else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "") + (f"Seen: {seen}\n" if seen else "")
     return f"### Scene {n} - {name} - {secs}s\nCounter: {counter}\nAction: {action}\nResult: x\n{extra}\n"
 
 
@@ -212,7 +213,9 @@ def main() -> None:
 
     def scn(*params: str, last: str = "Recap") -> str:
         names = [("Outcome", "card", "")] + [(f"Point {i}", "scenario", p) for i, p in enumerate(params, 1)] + [(last, "card", "")]
-        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}.", visual=v, params=p, on_screen="Clean desks" if i == 1 else "")
+        # each scenario scene says what is seen and names its focus prop (P-described, spec #86)
+        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}, the note and the monitor.", visual=v, params=p, on_screen="Clean desks" if i == 1 else "",
+                                               seen="Ana leaves a note on the monitor." if v == "scenario" else "")
                                          for i, (n, v, p) in enumerate(names, 1)), preset="friendly")
 
     def p_scn(text: str, comp: Path | None = None) -> tuple[bool, str]:
@@ -370,6 +373,34 @@ def main() -> None:
     for name in ("P-opening", "P-imperatives", "P-reason", "P-callback", "P-actor", "P-text", "P-words"):
         ok, msg = gate(worked, name)
         assert ok and "warning" not in msg, (name, msg)
+
+    # What is seen, and spoken (spec #86): a scenario scene says what is seen (Seen:), and its label lines and its focus
+    # prop are spoken in its narration (P-described).
+    LINE = "Anyone passing can read it"
+
+    def label(on_screen: str, narration: str, focus: str = "sticky-note", seen: str = "The passer-by stops and reads the note on the monitor.",
+              spoken: str = "", visual: str = "scenario") -> tuple[bool, str]:
+        props = '{"desk": "default", "monitor": "unlocked", "sticky-note": "default"}'
+        text = plan("explainer", scene(1, "Outcome", 18, narration="Desks talk.", visual="card", on_screen="Desks talk")
+                    + scene(2, "Note, wrong", 18, narration=narration, spoken=spoken, visual=visual, on_screen=on_screen, seen=seen,
+                            params=sp("wrong", focus, props=props) if visual == "scenario" else "")
+                    + scene(3, "Note, right", 18, narration="The sticky note and the monitor are safe.", visual="scenario", params=sp("right", focus, props=props),
+                            seen="Ana puts the note away and locks the monitor.")
+                    + scene(4, "Recap", 18, narration="Desks talk.", visual="card"), preset="friendly")
+        return gate(text, "P-described")
+    ok, msg = label(LINE, "The note stays up. Anyone passing can read what is on it.", seen="")
+    assert not ok and "scene 2" in msg and "Seen:" in msg, msg
+    assert label(LINE, "The note stays up. Anyone passing can read what is on it.")[0]
+    ok, msg = label(LINE, "The note stays up. People nearby see everything.")
+    assert not ok and "scene 2" in msg and repr(LINE) in msg and "anyone, passing, read" in msg, msg
+    assert label(f"Wrong; {LINE}", "The note stays up. Anyone passing can read what is on it.")[0]  # "Wrong" and "Right" are never spoken
+    assert label("Right", "The note goes away.")[0]
+    assert label(LINE, "The sticky note stays up. Anyone passing can read it.")[0]
+    assert label(LINE, "The note stays up. Anyone passing can read it.")[0]
+    ok, msg = label(LINE, "It stays up. Anyone passing can read it.")
+    assert not ok and "scene 2" in msg and "sticky-note" in msg, msg
+    # a scene that is not a scenario keeps the old rule: only numbers and bold labels must be spoken
+    assert label(LINE, "People nearby see everything.", seen="", visual="photo")[0]
 
     for broken in ("no mode here", "## Mode\nhowto\n\n## Storyboard\nnothing\n"):
         try:

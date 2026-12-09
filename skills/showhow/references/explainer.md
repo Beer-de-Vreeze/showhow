@@ -73,10 +73,12 @@ On screen: Axolotls bite each other.
 ### Scene 2 - Same size, wrong - 6s
 Narration: A bigger axolotl can bite the legs or gills of a smaller one. [NEED: source]
 Visual: scenario
+Seen: The keeper puts a big axolotl in with a small one, and the big one snaps at its gills.
 
 ### Scene 3 - Same size, right - 9s
 Narration: Only keep axolotls of the same size in one tank. [NEED: source] If one grows faster, move it out so the smaller one keeps its gills.
 Visual: scenario
+Seen: The keeper lifts the big axolotl into a tank of its own.
 
 ### Scene 4 - Recap - 6s
 Narration: Same size, cool water, regular food: that is how two axolotls stay whole. [NEED: sources for water and food]

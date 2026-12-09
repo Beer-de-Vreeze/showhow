@@ -132,8 +132,9 @@ Spoken: [optional: the narration as the voice should say it, figures and symbols
 Visual: [explainer only: exactly one type from the visual menu in `references/explainer.md` (`VISUALS` in plan_gates.py)]
 Layout: [promo and update only, on every voiced body scene: one entry from the layout menu in `references/motion-blocks.md` (L1-L12 or its name); never the same one twice in a row, at most one L3 (P-layout)]
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
+Seen: [`scenario` scenes only, required: one sentence of what the people do that carries the meaning ("The passer-by stops and reads the note on the monitor"); the transcript reuses it]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
-On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
+On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described); in a `scenario` scene one label line per line or `;`, each spoken in its own words]
 Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
 Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 Hold: [optional: `yes` only for a deliberate still (a result held to be read); G-still skips the scene; omit otherwise]
