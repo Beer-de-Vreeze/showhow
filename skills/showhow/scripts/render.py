@@ -74,6 +74,11 @@ TAIL_LINES = 20
 TARGET = "I=-16:TP=-1:LRA=11"
 MEASURED = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
 KARAOKE_MODES = ("promo", "update")  # step-3-compose.md, "Caption style"
+# HyperFrames' own signals (0.10.25) that a scene or page script failed: a synchronous throw ("composition script error:
+# <scene> <error>"), a throw in a callback such as document.fonts.ready ("[Browser:PAGEERROR] <error>", then
+# "script_error_isolated ... went on: <scene> (<error>)"), and a timeline script that failed to load.
+SCRIPT_ERROR = re.compile(r"composition script error: (.+)|\[Browser:PAGEERROR\] (.+)"
+                          r"|script_error_isolated\] [^\n]*?went on: ([^\n]+?)\.?\s*\{?$|\b(sub_timeline_script_failure)\b", re.M)
 
 
 def uses_karaoke(composition: Path) -> bool:
@@ -112,7 +117,7 @@ def render(
             f.write(f"=== attempt {attempt}: {' '.join(cmd)}\n{text}\n=== exit {code}\n")
         # HyperFrames renders on past a scene script that threw and exits 0: that scene shows no animation. It fails the
         # same way every time, so no retry; `check` can miss it, because only the render lays every scene out at once.
-        errors = list(dict.fromkeys(re.findall(r"composition script error: (.+)", text)))
+        errors = list(dict.fromkeys(m for m in (next(g for g in f if g) for f in SCRIPT_ERROR.findall(text))))
         if errors:
             raise SystemExit(f"render failed: a scene script threw, so that scene renders without its animation (log: {log}):\n" + "\n".join(errors))
         # A non-zero exit fails even with a file: a crashed render can leave a truncated mp4.

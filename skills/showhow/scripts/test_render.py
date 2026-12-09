@@ -161,6 +161,23 @@ def main() -> None:
         expect_exit(lambda: render(comp, out, work, run=threw), "wrong Error: showhowCast: #wr-doer enter at 1.4s")
         assert len(threw.calls) == 1, threw.calls
         out.unlink()
+        # script_error_async_fails: a throw inside document.fonts.ready (how scenes build) is a page error, not a
+        # "composition script error"; HyperFrames' own lines for it (as 0.10.25 prints them) fail the render, naming the scene.
+        late = FakeRunner(out, 0, 1024, "[Browser:PAGEERROR] planted async throw\n"
+                          "[FrameCapture] Sub-composition timeline wait cut short after 5243ms: script(s) failed (runtime-error:Error: planted async throw)\n"
+                          "[FrameCapture:script_error_isolated] A composition script failed, so its animation was skipped and the render went on: wrong (runtime-error:Error: planted async throw [thrown at: hyperframes-composition://body:1317:13]). {\n"
+                          '[WARN] Render completed capture with correctness warnings {"warningCodes":["script_error_isolated"]}\nencode done\n')
+        expect_exit(lambda: render(comp, out, work, run=late), "wrong (runtime-error:Error: planted async throw")
+        expect_exit(lambda: render(comp, out, work, run=late), "planted async throw")
+        out.unlink()
+        # a timeline script that failed to load is the same failure under another code
+        failed_load = FakeRunner(out, 0, 1024, '[WARN] Render completed capture with correctness warnings {"warningCodes":["sub_timeline_script_failure"]}\n')
+        expect_exit(lambda: render(comp, out, work, run=failed_load), "sub_timeline_script_failure")
+        out.unlink()
+        # an ordinary line that merely says "error" (a missing favicon, an encoder note) is not a scene script error
+        noisy = FakeRunner(out, 0, 1024, "[Browser:ERROR] Failed to load resource: favicon.ico 404\nencoder: error resilience on\nencode done\n")
+        render(comp, out, work, run=noisy)
+        out.unlink()
 
         # extra_flags_pass_through: --docker and --quality reach the CLI unchanged.
         extra = FakeRunner(out, 0, 1024)
