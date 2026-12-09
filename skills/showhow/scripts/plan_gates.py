@@ -597,7 +597,8 @@ def scenario_gaps(scene: dict) -> list[str]:
     except (json.JSONDecodeError, AttributeError):  # P-params names a broken Params
         focus = None
     if isinstance(focus, str) and focus and not word_forms(focus.split("-")[-1]) & said:
-        gaps.append(f"{where} does not name its focus {focus!r}; say {focus.replace('-', ' ')!r} or {focus.split('-')[-1]!r}")
+        names = " or ".join(repr(n) for n in dict.fromkeys((focus.replace("-", " "), focus.split("-")[-1])))
+        gaps.append(f"{where} does not name its focus {focus!r}; say {names}")
     return gaps
 
 

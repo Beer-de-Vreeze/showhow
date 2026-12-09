@@ -401,6 +401,30 @@ def main() -> None:
     assert not ok and "scene 2" in msg and "sticky-note" in msg, msg
     # a scene that is not a scenario keeps the old rule: only numbers and bold labels must be spoken
     assert label(LINE, "People nearby see everything.", seen="", visual="photo")[0]
+    # Label and narration pairs a reasonable author calls spoken (the review attack on the rule): contractions, plurals,
+    # hyphens, punctuation, bold, quotes, two lines, a Spoken: line. Each narration names the note, the focus.
+    for line, said in (("Don't leave it unlocked", "Do not leave the note unlocked."), ("Doesn't lock itself", "The note does not lock itself."),
+                       ("Someone's password", "Someone's password is on the note."), ("Passwords on notes", "A password on a note."),
+                       ("Boxes of policies", "A box of policy notes."), ("Log-in details", "Your login details are on the note."),
+                       ("E-mail it", "Email the note."), ("Lock it, even briefly!", "Lock it even briefly, note or not."),
+                       ("**Windows + L**", "Press Windows and L before the note goes up."), ("“Just a minute” is enough", "Even just a minute is enough for the note."),
+                       ("Unlocked screen\nAnyone passing can read it", "An unlocked screen and a note: anyone passing can read it."),
+                       ("It’s readable", "The note is readable."), ("Re-lock it", "Relock the note drawer."),
+                       ("Twenty-four hours", "The note stays up twenty four hours."), ("Wrong: password on a note", "A password on a note.")):
+        assert label(line, said)[0], (line, said, label(line, said))
+    ok, msg = label("**Windows + L**", "Press the keys before the note goes up.", spoken="Press Windows and L before the note goes up.")
+    assert ok, msg  # the voice says it in the Spoken: line
+    # still literal: a paraphrase, a label word the narration leaves out after "Wrong:", a number only in words
+    ok, msg = label("Wrong: password on a note", "A password on the screen, near the note.")
+    assert ok, msg
+    ok, msg = label("Wrong: password on a sticky note", "A password on the note.")
+    assert not ok and "say sticky" in msg, msg
+    ok, msg = label("Unlocked screen", "An unlocked monitor and a note.")
+    assert not ok and "say screen" in msg, msg
+    ok, msg = label("Locks in 5 seconds", "The note locks in five seconds.")  # say "5" in the Narration, "five" in Spoken:
+    assert not ok and "missing 5" in msg, msg
+    ok, msg = label(LINE, "Anyone passing can read it.", focus="monitor")
+    assert not ok and "say 'monitor'" in msg and "or 'monitor'" not in msg, msg
 
     for broken in ("no mode here", "## Mode\nhowto\n\n## Storyboard\nnothing\n"):
         try:
