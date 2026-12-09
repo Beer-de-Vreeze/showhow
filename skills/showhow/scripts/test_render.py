@@ -154,6 +154,14 @@ def main() -> None:
         assert "--experimental-fast-capture=false" in slow.calls[0], slow.calls[0]
         out.unlink()
 
+        # script_error_fails_at_once: HyperFrames renders on past a scene script that threw (the scene then shows no
+        # animation, a blank scenario beat) and exits 0; the wrapper fails naming the scene and the error, without a retry.
+        threw = FakeRunner(out, 0, 1024, "[Browser:ERROR] [HyperFrames] composition script error: wrong Error: showhowCast: #wr-doer enter at 1.4s would rest partly outside the 1080x1920 frame (inFrame)\n"
+                           "[FrameCapture:script_error_isolated] A composition script failed, so its animation was skipped and the render went on: wrong\nencode done\n")
+        expect_exit(lambda: render(comp, out, work, run=threw), "wrong Error: showhowCast: #wr-doer enter at 1.4s")
+        assert len(threw.calls) == 1, threw.calls
+        out.unlink()
+
         # extra_flags_pass_through: --docker and --quality reach the CLI unchanged.
         extra = FakeRunner(out, 0, 1024)
         render(comp, out, work, extra=["--docker", "--quality", "high"], run=extra)

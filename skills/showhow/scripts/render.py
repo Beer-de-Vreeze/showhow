@@ -110,6 +110,11 @@ def render(
         code, text = run(cmd)
         with log.open("a", encoding="utf-8") as f:
             f.write(f"=== attempt {attempt}: {' '.join(cmd)}\n{text}\n=== exit {code}\n")
+        # HyperFrames renders on past a scene script that threw and exits 0: that scene shows no animation. It fails the
+        # same way every time, so no retry; `check` can miss it, because only the render lays every scene out at once.
+        errors = list(dict.fromkeys(re.findall(r"composition script error: (.+)", text)))
+        if errors:
+            raise SystemExit(f"render failed: a scene script threw, so that scene renders without its animation (log: {log}):\n" + "\n".join(errors))
         # A non-zero exit fails even with a file: a crashed render can leave a truncated mp4.
         if code == 0 and output.is_file() and output.stat().st_size > 0 and output.stat().st_mtime >= started:
             print(f"rendered {output} ({output.stat().st_size} bytes), log: {log}")
