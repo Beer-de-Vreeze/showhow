@@ -62,6 +62,9 @@ P-described: every number and **bold label** in a scene's optional "On screen:" 
           scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
           and on outro, credit or end-card scenes (their credit line is not narrated).
+          A "Visual: scenario" scene instead needs a "Seen:" line, its numbers spoken, every "On screen:" line (split at line
+          breaks and ";"; a lone or leading "Wrong"/"Right" exempt) spoken word for word (scenario_gaps: content words,
+          word_forms) and its Params focus named by its last word; literal on purpose, a paraphrase fails.
 P-need:   (every mode) in a plan whose languages are not just en: no "[NEED" marker left in the scenes' action,
           on-screen, narration and spoken text; a UI label with no localized string or doc stays "[NEED: ...]" until supplied.
 Explainer mode (no counters, so no P-steps or P-action; P-time has no step minimum):
@@ -545,9 +548,10 @@ def check_described(scenes: list[dict]) -> list[tuple[str, bool, str]]:
     return [("P-described", not gaps, "on-screen facts are spoken" if not gaps else "; ".join(gaps))]
 
 
-# P-described in a scenario scene: a label word under four letters, or one of these, need not be spoken. The words
+# P-described in a scenario scene: a label word under LABEL_MIN_LETTERS letters, or in LABEL_STOP, need not be spoken. The words
 # are compared without case, a contraction's ending ("don't" is "do") and a plural ending ("notes", "boxes", "policies").
 LABEL_STOP = NOT_NOUNS
+LABEL_MIN_LETTERS = 4
 BEAT_WORDS = ("wrong", "right")  # a label's beat word, alone on its line or before a colon, is the icon's word: never spoken
 WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 
@@ -577,7 +581,7 @@ def unsaid(line: str, said: set[str]) -> list[str]:
     """The content words of a label line that the narration does not say."""
     missing = []
     for t in WORD.findall(line):
-        parts = [p for p in t.split("-") if len(re.sub(r"n't$|['’]\w*$", "", p)) >= 4 and p.lower() not in LABEL_STOP]
+        parts = [p for p in t.split("-") if len(re.sub(r"n't$|['’]\w*$", "", p)) >= LABEL_MIN_LETTERS and p.lower() not in LABEL_STOP]
         if parts and not word_forms(t.replace("-", "")) & said and not all(word_forms(p) & said for p in parts):
             missing.append(t.lower())
     return missing

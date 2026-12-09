@@ -34,6 +34,12 @@ THRESHOLDS = {
     "behaviour share": (r"half (of )?(its|the) body", "plan_gates.py", "BEHAVIOUR_SHARE = 0.5"),
     "text-only share": (r"more than half", "plan_gates.py", "TEXT_SHARE = 0.5"),
     "karaoke span": (r"first 70 ?%", "../assets/kit/showhow-kit.js", "KARAOKE_SPAN = 0.7"),  # step-3-compose.md, "Caption style"
+    # spec #86: the law in SKILL.md states the flash count; every other doc names G-flash
+    "flashes a second": (r"\b(three|3) (general )?flashes(?! or below)|more than (three|3) times in any|\b3 luminance changes", "video_gates.py", "FLASH_MAX = 3"),
+    "caption rate": (r"\b160\b", "video_gates.py", "CAPTION_WPM_MAX = 160"),
+    "safe-zone margins": (r"\b(14|35|6) ?%[^.\n]{0,40}(top|bottom|side)", "../assets/kit/showhow-kit.js", "const SAFE = { top: 0.14, bottom: 0.35, side: 0.06 };"),
+    "first second": (r"(narration|voice) starts within", "video_gates.py", "FIRST_VOICE_MAX = 1.0"),  # step-3-compose.md
+    "label words": (r"four letters", "plan_gates.py", "LABEL_MIN_LETTERS = 4"),
 }
 
 

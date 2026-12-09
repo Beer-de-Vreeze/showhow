@@ -22,8 +22,10 @@ The word and the icon's shape carry the difference, never the colour alone.
 Mark the label `data-keep-clear`, so no cast move rests a person over it.
 It eases in once at the start of the beat and stays; nothing flashes, strobes or pulses to mark a wrong beat.
 The consequence can add one line to the wrong label when it happens ("Anyone walking past can read it"), so the scene works muted.
-Every line on the label is spoken in that scene (P-described).
-Keep the labels inside the safe zones of `design-floor.md`.
+Every line on the label is spoken in that scene (P-described): write the plan's `On screen:` one label line per line or `;`, and say each line's words in the narration, not a paraphrase ("Anyone passing can read it" is spoken by "anyone passing can read what is on it").
+The beat's own word ("Wrong", "Right") is the icon's word and is never spoken.
+The narration also names the focus prop, by its name ("sticky note") or its last word ("note"), and the plan's `Seen:` line says what the people do.
+Keep the labels inside the safe zone of `design-floor.md`; in vertical and feed the kit throws when a `data-keep-clear` label rests outside it.
 
 ## Where people stand
 

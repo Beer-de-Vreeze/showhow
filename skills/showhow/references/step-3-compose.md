@@ -148,7 +148,7 @@ Requirements:
 - Captions match the script verbatim and are timed to the voice.
 - Keep all text readable in the final render; UI text that the narration names must be legible at the chosen zoom.
 - Music never competes with the voice.
-- No more than three flashes in any one second: no white or black flash frames, no strobing (WCAG 2.3.1).
+- No flashing (the law in SKILL.md): no white or black flash frames, no strobing; G-flash measures the render.
 - The first 3 seconds and every title or change card read with the sound off.
 - Update videos: hook, change cards, tags and outro get high-energy motion, SFX accents and beat locks; the UI demos inside each change stay calm and follow the teaching sequence.
 - Run `hyperframes check` before render.
@@ -174,6 +174,13 @@ A script in `index.html` can read the root's `data-format`; a scene script in `c
 To snapshot one format yourself, snapshot its copy in `work/formats/<format>/` (`render.py ... --stills` writes the copies and the preview stills).
 A 3D canvas is sized in pixels, so size it with `fitToRoot` (the root's `data-width` and `data-height`) or `getComputedStyle(el).width`, never `clientWidth` (it is 0 for a scene that starts later, which is hidden at build time, and gives a blank screen), and pass the result to `createStage`; widen `viewHeight` on narrow frames so the object fits (`references/3d-scenes.md`).
 Vertical: keep captions clear of the right-hand app rail (`check` warns `outside_safe_zone`): a caption box inset more on the right than the left, about 38px type.
+In vertical and feed the kit throws when a `data-keep-clear` element rests outside the safe zone (`design-floor.md`, "Safe zone"), naming it, and that format's `check` fails: move it in that format's CSS.
+
+### First second in the narrow formats
+
+In vertical, square and feed a viewer decides in the first second whether to stay.
+The outcome's on-screen text is settled from the first frame (the poster frame), not rising in, and the first narration starts within one second.
+G-first checks the voice from `captions.srt`; the picture follows the rule that each scene's picture enters on its first frame.
 
 ## Building the screens
 
@@ -189,7 +196,7 @@ Stage the composition once `composition/index.html` exists with a `<head>` (stag
 `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/stage.py composition (--theme <name or folder> | --brand <name>)`
 
 With `--cast`, then place the characters: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/cast.py inject composition` (`characters.md`).
-Mark every caption plate, highlight, step counter and piece of key on-screen text `data-keep-clear`: the cast moves refuse to rest a character over them.
+Mark every caption plate, highlight, step counter and piece of key on-screen text `data-keep-clear`: the cast moves refuse to rest a character over them, and in vertical and feed the kit checks them against the safe zone.
 
 It copies every asset the composition may use (the kit, `scene3d` with its data, GSAP and its plugins, three.js and the hero-number typeface, the theme's fonts), writes `assets/theme.css` with `@font-face` and one `:root` token set (`--paper`, `--ink`, `--accent`, `--muted`, `--font-display`, `--font-body`) from the theme's `FRAME.md`, and puts the three.js import map and the theme link in `index.html`'s head.
 Everything is local at render time and every version pin lives in `stage.py`; never copy these by hand or load them from a CDN.
@@ -332,6 +339,7 @@ Before moving to delivery, verify:
 - [ ] No real personal data, hostnames, IDs or secrets appear anywhere.
 - [ ] The narration names every result that matters; nothing important is only visible.
 - [ ] Mute test: with the sound off, the first 3 seconds and every title or change card still say what the video is about.
-- [ ] No flash frames or strobing; nothing flashes more than three times in any second.
+- [ ] No flash frames or strobing (the "No flashing" law; G-flash checks the render).
+- [ ] Vertical, square and feed: the outcome's text is on screen from the first frame and the voice starts in the first second.
 - [ ] Total duration is within the mode limits.
 - [ ] `hyperframes check` passes with zero errors.

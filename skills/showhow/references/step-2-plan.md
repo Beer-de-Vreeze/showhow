@@ -19,7 +19,8 @@ The narration sets the pace of an instructional video, so write it before the st
 - **Second person, present tense.** "Open **Projects** and click **Add knowledge**."
 - **Name controls by their exact label**, in bold in the plan so they are easy to check against the UI.
 - **One sentence per action**, plus at most one sentence of why or what happens.
-- **Say the result.** Every result that matters gets spoken, not only shown: "The file now appears under **Knowledge**." A viewer who can't see the screen must still follow the video (WCAG 1.2.5).
+- **Say the result.** Every result that matters gets spoken, not only shown: "The file now appears under **Knowledge**." A viewer who can't see the screen must still follow the video (WCAG 1.2.5 Audio Description (Prerecorded), Level AA).
+- **Say what is seen in a scenario.** A `scenario` scene's `Seen:` line says what the people do; its narration says the words of its label and names its focus prop (P-described), so the scene works without the picture.
 - **Short sentences.** 8-16 words. No nested clauses. TTS reads lists and parentheses badly.
 - **Write for the ear.** Spell out symbols and abbreviations the way they should be said ("two point four", not "2.4.0" if the TTS stumbles on it).
 - **No filler.** No "In this video we're going to...", no "just", no "easily", none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`).
@@ -239,7 +240,7 @@ Never highlight more than one control at a time.
 
 Captions are on by default.
 Place them in a fixed band (bottom in landscape, lower third in vertical) and move them to the top for a scene if the highlighted target sits in that band.
-Each cue keeps the "Captions match the voice" law in SKILL.md; G-captions checks it after the render.
+Each cue keeps the "Captions match the voice" law in SKILL.md; G-captions checks it after the render and warns on a cue faster than a captioning guideline's reading rate: slow that narration, the captions stay verbatim.
 
 ## Duration check
 

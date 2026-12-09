@@ -56,7 +56,7 @@ def cue(text: str, end: str = "00:00:04,000") -> str:
 
 
 def caption_units() -> None:
-    # BBC limit of 37 characters per line: 37 passes, 38 fails.
+    # CAPTION_LINE_MAX, 37 characters per line: 37 passes, 38 fails.
     assert caption_problems(cue("x" * 37)) == []
     assert any("38 characters" in p for p in caption_problems(cue("x" * 38)))
     # 2 lines pass; 3 fail in every format (a third line lifts the plate into the content on feed and vertical).
