@@ -39,7 +39,6 @@ THRESHOLDS = {
     "caption rate": (r"\b160\b", "video_gates.py", "CAPTION_WPM_MAX = 160"),
     "safe-zone margins": (r"\b(14|35|6) ?%[^.\n]{0,40}(top|bottom|side)", "../assets/kit/showhow-kit.js", "const SAFE = { top: 0.14, bottom: 0.35, side: 0.06 };"),
     "first second": (r"(narration|voice) starts within", "video_gates.py", "FIRST_VOICE_MAX = 1.0"),  # step-3-compose.md
-    "label words": (r"four letters", "plan_gates.py", "LABEL_MIN_LETTERS = 4"),
 }
 
 

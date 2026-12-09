@@ -214,7 +214,11 @@ On top of `references/step-2-plan.md`:
 - **P-params, scenario:** a `scenario` scene has a known `set`, props that exist (in the set's library, or in `composition/props/` and passing the prop check) in a state they define, a `focus` among its `props`, a `beat` of `wrong` or `right`, and one or two names in `who`.
   A `wrong` beat is followed by a `right` beat with the same `focus` before the next focus or the recap.
   Every failure names the scene and what is allowed instead.
-- **P-described:** as in every mode; a `scenario` scene also needs a `Seen:` line, every label line of its `On screen:` spoken word for word (its content words, `LABEL_MIN_LETTERS` and `LABEL_STOP` in `plan_gates.py`, in any case, plurals and contractions read as one word; "Wrong" and "Right" exempt) and its focus prop named; the failure names the scene, the line and the missing words.
+- **P-described:** as in every mode, and on top of that a `scenario` scene needs a filled `Seen:` line (no placeholder or `[NEED`), every label line of its `On screen:` spoken word for word, and its focus prop named.
+  Every label word outside `LABEL_STOP` counts; `word_forms` in `plan_gates.py` matches case, accents, contractions, plurals, -ed and -ing, and number words against digits, but not irregular forms ("left" for "leave") or spelling variants.
+  A leading "Wrong" or "Right", alone or before a colon, hyphen, dash or comma, is exempt.
+  The focus is named by its full name, any one word of it, or a `spoken` name from its `prop.json` (the monitor's is "screen").
+  The failure names the scene, the line and the missing words.
 - **P-opening** (drafted): the outcome scene's first sentence is within the limit and opens on no topic label, and the scene has `On screen:` text within its limit.
 - **P-imperatives** (drafted): no run of instruction sentences in the narration, in scene order; the detector's verb list is `VERBS`, and a sentence it can't classify is no instruction.
 - **P-reason** (drafted, warning): a scene of instructions with no reason marker in it or the next scene, unless the next scene is a `wrong` beat.

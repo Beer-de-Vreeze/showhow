@@ -10,6 +10,9 @@
       292
     ]
   },
+  "spoken": [
+    "screen"
+  ],
   "source": "showhow office set (assets/props/make_props.py)",
   "licence": "CC0 1.0: copy, change and use it as your own"
 }
