@@ -10,9 +10,10 @@ from plan_gates import FIELDS, LAYOUTS, SCENE3D_KINDS, VISUALS, check_plan, chec
 SKILL = Path(__file__).resolve().parent.parent
 
 
-def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "", layout: str | None = "auto") -> str:
+def scene(n: int, name: str, secs: float, counter: str = "none", action: str = "none", on_screen: str = "", narration: str = "", visual: str = "", params: str = "", layout: str | None = "auto",
+          seen: str = "", spoken: str = "") -> str:
     layout = f"L{(n - 1) % 12 + 1}" if layout == "auto" else layout  # varied, one L3 at most, so promo and update plans pass P-layout
-    extra = (f"Layout: {layout}\n" if layout else "") + (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "")
+    extra = (f"Layout: {layout}\n" if layout else "") + (f"On screen: {on_screen}\n" if on_screen else "") + (f"Narration: {narration}\n" if narration else "") + (f"Spoken: {spoken}\n" if spoken else "") + (f"Visual: {visual}\n" if visual else "") + (f"Params: {params}\n" if params else "") + (f"Seen: {seen}\n" if seen else "")
     return f"### Scene {n} - {name} - {secs}s\nCounter: {counter}\nAction: {action}\nResult: x\n{extra}\n"
 
 
@@ -212,7 +213,9 @@ def main() -> None:
 
     def scn(*params: str, last: str = "Recap") -> str:
         names = [("Outcome", "card", "")] + [(f"Point {i}", "scenario", p) for i, p in enumerate(params, 1)] + [(last, "card", "")]
-        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}.", visual=v, params=p, on_screen="Clean desks" if i == 1 else "")
+        # each scenario scene says what is seen and names its focus prop (P-described, spec #86)
+        return plan("explainer", "".join(scene(i, n, 18, narration=f"Line {i}, the note and the monitor.", visual=v, params=p, on_screen="Clean desks" if i == 1 else "",
+                                               seen="Ana leaves a note on the monitor." if v == "scenario" else "")
                                          for i, (n, v, p) in enumerate(names, 1)), preset="friendly")
 
     def p_scn(text: str, comp: Path | None = None) -> tuple[bool, str]:
@@ -370,6 +373,102 @@ def main() -> None:
     for name in ("P-opening", "P-imperatives", "P-reason", "P-callback", "P-actor", "P-text", "P-words"):
         ok, msg = gate(worked, name)
         assert ok and "warning" not in msg, (name, msg)
+
+    # What is seen, and spoken (spec #86): a scenario scene says what is seen (Seen:), and its label lines and its focus
+    # prop are spoken in its narration (P-described).
+    LINE = "Anyone passing can read it"
+
+    def label(on_screen: str, narration: str, focus: str = "sticky-note", seen: str = "The passer-by stops and reads the note on the monitor.",
+              spoken: str = "", visual: str = "scenario") -> tuple[bool, str]:
+        props = '{"desk": "default", "monitor": "unlocked", "sticky-note": "default"}'
+        text = plan("explainer", scene(1, "Outcome", 18, narration="Desks talk.", visual="card", on_screen="Desks talk")
+                    + scene(2, "Note, wrong", 18, narration=narration, spoken=spoken, visual=visual, on_screen=on_screen, seen=seen,
+                            params=sp("wrong", focus, props=props) if visual == "scenario" else "")
+                    + scene(3, "Note, right", 18, narration=f"The {focus.replace('-', ' ')}, the sticky note and the monitor are safe.", visual="scenario", params=sp("right", focus, props=props),
+                            seen="Ana puts the note away and locks the monitor.")
+                    + scene(4, "Recap", 18, narration="Desks talk.", visual="card"), preset="friendly")
+        return gate(text, "P-described")
+    ok, msg = label(LINE, "The note stays up. Anyone passing can read what is on it.", seen="")
+    assert not ok and "scene 2" in msg and "Seen:" in msg, msg
+    assert label(LINE, "The note stays up. Anyone passing can read what is on it.")[0]
+    ok, msg = label(LINE, "The note stays up. People nearby see everything.")
+    assert not ok and "scene 2" in msg and repr(LINE) in msg and "anyone, passing, read" in msg, msg
+    assert label(f"Wrong; {LINE}", "The note stays up. Anyone passing can read what is on it.")[0]  # "Wrong" and "Right" are never spoken
+    assert label("Right", "The note goes away.")[0]
+    assert label(LINE, "The sticky note stays up. Anyone passing can read it.")[0]
+    assert label(LINE, "The note stays up. Anyone passing can read it.")[0]
+    ok, msg = label(LINE, "It stays up. Anyone passing can read it.")
+    assert not ok and "scene 2" in msg and "sticky-note" in msg, msg
+    # a scene that is not a scenario keeps the old rule: only numbers and bold labels must be spoken
+    assert label(LINE, "People nearby see everything.", seen="", visual="photo")[0]
+    # Label and narration pairs a reasonable author calls spoken (the review attack on the rule): contractions, plurals,
+    # hyphens, punctuation, bold, quotes, two lines, a Spoken: line. Each narration names the note, the focus.
+    for line, said in (("Don't leave it unlocked", "Do not leave the note unlocked."), ("Doesn't lock itself", "The note does not lock itself."),
+                       ("Someone's password", "Someone's password is on the note."), ("Passwords on notes", "A password on a note."),
+                       ("Boxes of policies", "A box of policy notes."), ("Log-in details", "Your login details are on the note."),
+                       ("E-mail it", "Email the note."), ("Lock it, even briefly!", "Lock it even briefly, note or not."),
+                       ("**Windows + L**", "Press **Windows + L** before the note goes up."), ("“Just a minute” is enough", "Even just a minute is enough for the note."),
+                       ("Unlocked screen\nAnyone passing can read it", "An unlocked screen and a note: anyone passing can read it."),
+                       ("It’s readable", "The note is readable."), ("Re-lock it", "Relock the note drawer."),
+                       ("Twenty-four hours", "The note stays up twenty four hours."), ("Wrong: password on a note", "A password on a note."),
+                       # fix pass A3: inflection, digits and number words, accents
+                       ("Screen locked", "Lock the screen and the note."), ("Reading the note", "Anyone can read the note."),
+                       ("Three notes", "There are 3 notes."), ("Step 3", "Step three: the note."), ("Locks in 5 seconds", "The note locks in five seconds."),
+                       ("Café note", "The cafe note."), ("Stopped", "The note stopped them."), ("Making copies", "Make copies of the note."),
+                       # fix pass A4: the beat word before a separator is the icon's word
+                       ("Wrong - share it", "Share the note."), ("Right: share", "Share the note."), ("Right, share", "Share the note.")):
+        assert label(line, said)[0], (line, said, label(line, said))
+    ok, msg = label("**Windows + L**", "Press **Windows + L** before the note goes up.", spoken="Press Windows and L before the note goes up.")
+    assert ok, msg  # the voice reads Spoken:, the captions keep the bold label
+    # still literal: a paraphrase, a label word the narration leaves out after "Wrong:", irregular forms
+    ok, msg = label("Wrong: password on a note", "A password on the screen, near the note.")
+    assert ok, msg
+    ok, msg = label("Wrong: password on a sticky note", "A password on the note.")
+    assert not ok and "say sticky" in msg, msg
+    ok, msg = label("Unlocked screen", "An unlocked monitor and a note.")
+    assert not ok and "say screen" in msg, msg
+    ok, msg = label("Papers left out", "Leave papers out by the note.")
+    assert not ok and "say left" in msg, msg
+    # fix pass A1: the bold-label and number rule of every scene still holds in a scenario scene, the word rule on top
+    ok, msg = label("**PIN** on the note", "Your code is on the note.")
+    assert not ok and "'PIN'" in msg, msg
+    ok, msg = label("**Lock screen**", "The screen does not lock, the note stays.")
+    assert not ok and "'Lock screen'" in msg, msg
+    ok, msg = label("**Windows + L**", "Press Windows and L before the note goes up.")
+    assert not ok and "'Windows + L'" in msg, msg
+    # fix pass A2: short words and words like "before" carry meaning; only the label stop list is exempt
+    for line, missing in (("Log out", "log, out"), ("Sign out", "sign, out"), ("Do it", "do"), ("Before you leave", "before, leave"), ("Only once", "only, once")):
+        ok, msg = label(line, "The note stays.")
+        assert not ok and f"say {missing}" in msg, (line, msg)
+    # fix pass A4: "Right way" is text, not the beat word
+    ok, msg = label("Right way", "The note goes.")
+    assert not ok and "say right, way" in msg, msg
+    # fix pass A5: the focus is its full name or any word of it, whole words, or a spoken name from its prop.json
+    assert label(LINE, "The shredder takes it. Anyone passing can read it.", focus="shredder-bin")[0]
+    assert label(LINE, "The bin takes it. Anyone passing can read it.", focus="shredder-bin")[0]
+    ok, msg = label(LINE, "A notebook stays up. Anyone passing can read it.")
+    assert not ok and "sticky-note" in msg, msg
+    assert label(LINE, "Lock your screen. Anyone passing can read it.", focus="monitor")[0]  # monitor's spoken name
+    ok, msg = label(LINE, "Lock your computer. Anyone passing can read it.", focus="monitor")
+    assert not ok and "'monitor'" in msg and "'screen'" in msg, msg
+    # fix pass A6: a placeholder is no Seen: line
+    for seen in ("[what the people do]", "TBD", "[NEED: what she does]", "none"):
+        ok, msg = label(LINE, "The note stays up. Anyone passing can read it.", seen=seen)
+        assert not ok and "Seen:" in msg, (seen, msg)
+    ok, msg = label(LINE, "The note stays up. Anyone passing can read it.", seen="She [NEED: what she does] at the desk.")
+    assert not ok and "[NEED" in msg, msg
+
+    # The label rule's word comparison, one function (fix pass A3): each rule and each exception.
+    from plan_gates import word_forms
+    def same(a: str, b: str) -> bool:
+        return bool(word_forms(a) & word_forms(b))
+    for a, b in (("notes", "note"), ("boxes", "box"), ("policies", "policy"), ("locked", "lock"), ("saved", "save"), ("stopped", "stop"),
+                 ("reading", "read"), ("making", "make"), ("running", "run"), ("copied", "copy"), ("don't", "do"), ("someone’s", "someone"),
+                 ("three", "3"), ("Twenty", "20"), ("zero", "0"), ("Café", "cafe"), ("PIN", "pin")):
+        assert same(a, b), (a, b, word_forms(a), word_forms(b))
+    for a, b in (("bias", "bia"), ("news", "new"), ("glass", "glas"), ("status", "statu"), ("analysis", "analysi"), ("notes", "not"),
+                 ("left", "leave"), ("children", "child"), ("mice", "mouse"), ("colour", "color"), ("twentyone", "21"), ("used", "use")):
+        assert not same(a, b), (a, b, word_forms(a), word_forms(b))
 
     for broken in ("no mode here", "## Mode\nhowto\n\n## Storyboard\nnothing\n"):
         try:

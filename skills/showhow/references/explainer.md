@@ -73,10 +73,12 @@ On screen: Axolotls bite each other.
 ### Scene 2 - Same size, wrong - 6s
 Narration: A bigger axolotl can bite the legs or gills of a smaller one. [NEED: source]
 Visual: scenario
+Seen: The keeper puts a big axolotl in with a small one, and the big one snaps at its gills.
 
 ### Scene 3 - Same size, right - 9s
 Narration: Only keep axolotls of the same size in one tank. [NEED: source] If one grows faster, move it out so the smaller one keeps its gills.
 Visual: scenario
+Seen: The keeper lifts the big axolotl into a tank of its own.
 
 ### Scene 4 - Recap - 6s
 Narration: Same size, cool water, regular food: that is how two axolotls stay whole. [NEED: sources for water and food]
@@ -161,7 +163,11 @@ How to compose the beats (labels, the reset, where people stand, the per-format 
 ```
 Visual: scenario
 Params: {"set": "office", "beat": "wrong", "who": ["person", "librarian"], "props": {"desk": "default", "monitor": "unlocked", "sticky-note": "default"}, "focus": "sticky-note"}
+Seen: The passer-by stops and reads the note on the monitor.
 ```
+
+Every scenario scene has a `Seen:` line: one sentence of what the people do that carries the meaning.
+The narration says the label's words and names the focus prop (P-described); `transcript.md` reuses `Seen:` as what is seen.
 
 A prop the library lacks is written for this video, in `composition/props/<name>/` (`prop.svg` and `prop.json`, the contract in `references/characters.md`, "Props and the office set").
 The gate accepts it only when `prop.py check` passes on it, and a prop of that name in the set's library is used instead.
@@ -208,7 +214,11 @@ On top of `references/step-2-plan.md`:
 - **P-params, scenario:** a `scenario` scene has a known `set`, props that exist (in the set's library, or in `composition/props/` and passing the prop check) in a state they define, a `focus` among its `props`, a `beat` of `wrong` or `right`, and one or two names in `who`.
   A `wrong` beat is followed by a `right` beat with the same `focus` before the next focus or the recap.
   Every failure names the scene and what is allowed instead.
-- **P-described:** as in every mode, scenario scenes included.
+- **P-described:** as in every mode, and on top of that a `scenario` scene needs a filled `Seen:` line (no placeholder or `[NEED`), every label line of its `On screen:` spoken word for word, and its focus prop named.
+  Every label word outside `LABEL_STOP` counts; `word_forms` in `plan_gates.py` matches case, accents, contractions, plurals, -ed and -ing, and number words against digits, but not irregular forms ("left" for "leave") or spelling variants.
+  A leading "Wrong" or "Right", alone or before a colon, hyphen, dash or comma, is exempt.
+  The focus is named by its full name, any one word of it, or a `spoken` name from its `prop.json` (the monitor's is "screen").
+  The failure names the scene, the line and the missing words.
 - **P-opening** (drafted): the outcome scene's first sentence is within the limit and opens on no topic label, and the scene has `On screen:` text within its limit.
 - **P-imperatives** (drafted): no run of instruction sentences in the narration, in scene order; the detector's verb list is `VERBS`, and a sentence it can't classify is no instruction.
 - **P-reason** (drafted, warning): a scene of instructions with no reason marker in it or the next scene, unless the next scene is a `wrong` beat.

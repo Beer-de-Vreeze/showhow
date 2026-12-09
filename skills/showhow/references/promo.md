@@ -86,7 +86,7 @@ Before building any of this by hand, look it up in `references/motion-blocks.md`
 - **One 3D moment:** a 3D block, such as a WebGL device hero, at most once per video, settled flat before anything on it is read; a `scene3d` stage follows `references/3d-scenes.md`.
 - **Dark hero number:** one scene per video may go dark, the biggest figure slammed full-frame (the `slam` recipe) with the brand accent on its unit; the next cut returns to the brand ground.
 - **Hook:** builds word by word on the beat and is fully readable by 3 seconds; frame 0 (the poster) shows the whole line.
-- **Transitions:** whip-pans or slides on the beat between benefit scenes (0.35-0.45 seconds, motion blur allowed); a wipe inside a before-and-after; never a flash or strobe (no more than three flashes in any second).
+- **Transitions:** whip-pans or slides on the beat between benefit scenes (0.35-0.45 seconds, motion blur allowed); a wipe inside a before-and-after; never a flash or strobe (the "No flashing" law); a whip slides the content past once, which G-flash does not count, while a flash frame or a strobe in the same place is what it fails.
 - **Captions:** grey-to-ink karaoke (step-3-compose.md, "Caption style"); within the caption gate (G-captions), inside the safe zones and never over the focused region.
 - **Sound design:** a short whoosh under each push-in or whip, a riser into the CTA, a final hit for the logo sting; none masks a spoken word.
 - **End:** the logo builds on the final hit (under a second), then holds with the end-card lines.
@@ -130,7 +130,8 @@ A partner product's screens also follow "Partner products" below, with either so
 - Style `release`, music on, unless the user names another; `hype` is opt-in.
 - Formats: landscape, feed and vertical by default, from the plan's `## Formats`; square on request.
 - The plan states how many videos will render (`## Render count`).
-- Vertical safe zone: keep text and logos clear of the top 14%, the bottom 35% and 6% on each side.
+- Vertical and feed safe zone: keep text and logos inside it (`design-floor.md`, "Safe zone"); the kit checks every `data-keep-clear` element.
+- First second in feed and vertical: as in `step-3-compose.md`, "First second in the narrow formats".
 - Brand: the chrome (title, cards, CTA, mark) uses the brand kit; a separate product kit only when the product has its own logo and colours.
 
 ## Teaser

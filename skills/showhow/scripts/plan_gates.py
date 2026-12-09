@@ -22,8 +22,9 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   formats  format names in FORMATS order: a plan whose MODE_SPECS record allows "many_formats" has its filled "## Formats" (a placeholder, empty or n/a one
            counts as absent; howto ignores it), else the one "## Format: <name> - WxH", else landscape, vertical,
            square for an explainer, landscape, feed, vertical for a promo and ["landscape"] otherwise
-  scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, spoken, visual, params};
-           start is the sum of the durations before it (seconds), line is the heading's line number,
+  scenes   in plan order, each {n, name, secs, start, line, counter, action, screen, result, on_screen, screen_lines, seen,
+           narration, spoken, visual, params}; on_screen is one line, screen_lines its lines (split at line breaks and ";"),
+           seen the "Seen:" line; start is the sum of the durations before it (seconds), line is the heading's line number,
            counter is (k, of) or None (a quick-tip numbers its action scenes itself), spoken is the optional
            "Spoken:" form the voice reads instead of the narration ("" when absent; captions keep the narration)
   script   the "## Narration script" section text
@@ -58,9 +59,12 @@ P-teaser: (update, only with a written "## Teaser" section; without it, or with 
           and the last non-credit scene, in that order, totalling at most TEASER_MAX; the hook or change line names
           the ## Product or a version (VERSION: "v2.4", "release 2.4", "2.4.0", "showhow 3.0", not "6.5 hours").
 P-described: every number and **bold label** in a scene's optional "On screen:" line is also in that
-          scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
+          scene's "Narration:" line (WCAG 1.2.5 Audio Description (Prerecorded), Level AA); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
           and on outro, credit or end-card scenes (their credit line is not narrated).
+          A "Visual: scenario" scene instead needs a "Seen:" line, its numbers spoken, every "On screen:" line (split at line
+          breaks and ";"; a lone or leading "Wrong"/"Right" exempt) spoken word for word (scenario_gaps: content words,
+          word_forms) and its Params focus named by its last word; literal on purpose, a paraphrase fails.
 P-need:   (every mode) in a plan whose languages are not just en: no "[NEED" marker left in the scenes' action,
           on-screen, narration and spoken text; a UI label with no localized string or doc stays "[NEED: ...]" until supplied.
 Explainer mode (no counters, so no P-steps or P-action; P-time has no step minimum):
@@ -128,6 +132,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import prop
@@ -176,7 +181,7 @@ MUSIC_SOURCES = ("bundled", "elevenlabs", "suno")
 SFX_SOURCES = ("bundled", "elevenlabs")
 FORMATS = ("landscape", "vertical", "square", "feed")
 # The storyboard fields of references/step-2-plan.md; a test holds the template to exactly this list.
-FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Layout", "Params", "Caption", "On screen", "Audio", "Transition", "Hold")
+FIELDS = ("Source", "Screen", "Counter", "Highlight", "Action", "Result", "Narration", "Spoken", "Visual", "Layout", "Params", "Seen", "Caption", "On screen", "Audio", "Transition", "Hold")
 PROMO_TARGET = (30, 60)  # outside it P-time warns
 TEASER_MAX = 15.0  # the teaser cut: one hook, one benefit and the CTA, at most this long
 # Counters ("Step 1 of 4", "Stap 1 van 4") and P-render's chapter titles ("Step 2: ...", "Wijziging 1: ...") in a
@@ -263,7 +268,8 @@ def parse_plan(text: str) -> dict:
         elif m := re.match(rf"[\s>*_`-]*({'|'.join(FIELDS)})[\s*_`]*:", line, re.I):
             errors.append(f"line {i}: can't read field {line.strip()!r}; write '{m.group(1).capitalize()}:' at the start of the line, no markup")
         elif field and line.strip():
-            fields[field] = (fields[field] + " " + line.strip()).strip()  # a field runs up to the next "Field:" line
+            # a field runs up to the next "Field:" line; On screen keeps its line breaks, each is a label line (P-described)
+            fields[field] = (fields[field] + ("\n" if field == "On screen" else " ") + line.strip()).strip()
 
     start = 0.0
     for sc in scenes:
@@ -276,7 +282,11 @@ def parse_plan(text: str) -> dict:
             "start": start,
             "counter": (int(c.group(1)), int(c.group(2))) if c else None,
             "action": f.get("Action", ""),
-            "on_screen": f.get("On screen", ""),
+            "screen": f.get("Screen", ""),
+            "result": f.get("Result", ""),
+            "on_screen": f.get("On screen", "").replace("\n", " "),
+            "screen_lines": [l.strip() for l in re.split(r"[;\n]", f.get("On screen", "")) if l.strip()],
+            "seen": f.get("Seen", ""),
             "narration": f.get("Narration", ""),
             "spoken": f.get("Spoken", ""),
             "visual": f.get("Visual", "").strip("[]*` ").lower(),
@@ -401,7 +411,9 @@ def described_gaps(scene: dict) -> list[str]:
     shown, said = scene["on_screen"], scene["narration"]
     labels = re.findall(r"\*\*(.+?)\*\*", shown)
     spoken = said.replace("*", "").lower()
-    return sorted(numbers(shown) - numbers(said)) + [f"'{b}'" for b in labels if b.lower() not in spoken]
+    # a figure is spoken as digits or as its number word ("3" or "three")
+    said_numbers = numbers(said) | {str(NUMBER_WORDS.index(w)) for w in map(plain, TOKEN.findall(said)) if w in NUMBER_WORDS}
+    return sorted(numbers(shown) - said_numbers) + [f"'{b}'" for b in labels if b.lower() not in spoken]
 
 
 def body_scenes(scenes: list[dict]) -> list[dict]:
@@ -473,7 +485,7 @@ def check_mode(plan: dict, composition: Path | None = None) -> list[tuple[str, b
     results = []
     layout = [check_layout(plan)] if MODE_SPECS[mode]["layouts"] else []
     if mode == "explainer":
-        return check_explainer(plan, composition) + check_described(scenes)
+        return check_explainer(plan, composition) + check_described(scenes, composition)
     if mode == "promo":
         return check_promo(plan) + layout + check_described(scenes)
 
@@ -526,12 +538,120 @@ def check_need(plan: dict, own: list[str]) -> list[tuple[str, bool, str]]:
     return [("P-need", not needs, "no [NEED] markers left" if not needs else "unfilled: " + "; ".join(needs))]
 
 
-def check_described(scenes: list[dict]) -> list[tuple[str, bool, str]]:
-    if not any(s["on_screen"] for s in scenes):
+def check_described(scenes: list[dict], composition: Path | None = None) -> list[tuple[str, bool, str]]:
+    if not any(s["on_screen"] or s["visual"] == "scenario" for s in scenes):
         return []
     # The outro's credit line ("CC BY 4.0") is a licence notice, not a fact the voice must say.
-    gaps = [f"scene {s['n']} missing {', '.join(g)}" for s in body_scenes(scenes) if s["on_screen"] and (g := described_gaps(s))]
+    gaps = []
+    for s in body_scenes(scenes):
+        if s["on_screen"] and (g := described_gaps(s)):
+            gaps.append(f"scene {s['n']} missing {', '.join(g)}")
+        if s["visual"] == "scenario":  # on top of the numbers and bold labels of every scene
+            gaps += scenario_gaps(s, composition)
     return [("P-described", not gaps, "on-screen facts are spoken" if not gaps else "; ".join(gaps))]
+
+
+# P-described in a scenario scene, the label rule: every word of a label line outside LABEL_STOP is said in the narration
+# or the Spoken: line, compared by word_forms. LABEL_STOP holds the words that carry no fact of the label: articles,
+# pronouns, auxiliaries and the commonest prepositions and conjunctions; "do", "not", "before" and "only" are not in it.
+LABEL_STOP = frozenset("a an the i you he she it we they me him her us them my your his its our their this that these those "
+                       "is are was were be been being am has have had will would can could shall should may might must "
+                       "of in on at to for with from by as into onto and or but nor so if than".split())
+NUMBER_WORDS = tuple("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+                     "seventeen eighteen nineteen twenty".split())  # the same word as their digits, both ways
+BEAT_WORDS = ("wrong", "right")  # alone on a label line, or before a colon, hyphen, dash or comma: the icon's word, never spoken
+TOKEN = re.compile(r"[^\W_]+(?:['’-][^\W_]+)*")
+UNFILLED_SEEN = ("tbd", "todo", "tba", "?", "...")
+
+
+def written(seen: str) -> bool:
+    """A Seen: line with a description in it: not empty, none, a "[...]" placeholder, TBD or a [NEED] marker."""
+    seen = seen.strip()
+    return filled(seen) and not seen.startswith("[") and "[NEED" not in seen and seen.strip("*` ").lower() not in UNFILLED_SEEN
+
+
+def plain(word: str) -> str:
+    """A word lower-cased, accents folded ("Café" is "cafe") and a contraction's ending dropped ("don't" is "do", "it's" "it")."""
+    w = "".join(c for c in unicodedata.normalize("NFKD", word.lower().replace("’", "'")) if not unicodedata.combining(c))
+    return re.sub(r"n't$|'\w*$", "", w)
+
+
+def word_forms(word: str) -> set[str]:
+    """The forms a word is compared by: plain(), a number word as its digits, and a simple stem: -s, -es after a hissing
+    sound, -ies and -ied as -y, -ed and -ing (with the silent e put back and a doubled consonant undone). A word of four
+    letters or fewer, or ending in -ss, -us or -is, is never stemmed ("bias", "news", "glass", "status")."""
+    w = plain(word)
+    if w in NUMBER_WORDS:
+        return {str(NUMBER_WORDS.index(w))}
+    forms = {w}
+    if len(w) <= 4 or w.endswith(("ss", "us", "is")):
+        return forms
+    if w.endswith(("ies", "ied")):
+        forms.add(w[:-3] + "y")
+    if re.search(r"(?:s|x|z|ch|sh)es$", w):
+        forms.add(w[:-2])
+    if w.endswith("s"):
+        forms.add(w[:-1])
+    for end in ("ing", "ed"):
+        if w.endswith(end):
+            base = w[:-len(end)]
+            forms |= {base, base + "e"} | ({base[:-1]} if len(base) > 2 and base[-1] == base[-2] else set())
+    return forms
+
+
+def said_forms(text: str) -> set[str]:
+    """Every form of every word said, a hyphenated word also as its parts and run together ("sticky-note", "e-mail")."""
+    out: set[str] = set()
+    for t in TOKEN.findall(text):
+        for part in [t, t.replace("-", "")] + t.split("-"):
+            out |= word_forms(part)
+    return out
+
+
+def unsaid(line: str, said: set[str]) -> list[str]:
+    """The words of a label line, outside LABEL_STOP, that the narration does not say."""
+    missing = []
+    for t in TOKEN.findall(line):
+        parts = [p for p in t.split("-") if plain(p) and plain(p) not in LABEL_STOP]
+        if parts and not word_forms(t.replace("-", "")) & said and not all(word_forms(p) & said for p in parts):
+            missing.append(plain(t))
+    return missing
+
+
+def focus_names(focus: str, composition: Path | None) -> list[str]:
+    """What names the focus prop: its full name, any one word of it, or a spoken name from its prop.json."""
+    words = [w for w in re.split(r"[-_\s]+", focus) if w]
+    spoken: list[str] = []
+    try:
+        folder = prop.find(focus, composition)
+        spoken = list(prop.load(folder)[2].get("spoken", [])) if folder else []
+    except ValueError:  # P-params names a prop that fails its check
+        pass
+    return list(dict.fromkeys([" ".join(words), *words, *spoken]))
+
+
+def scenario_gaps(scene: dict, composition: Path | None = None) -> list[str]:
+    """A scenario scene's own P-described failures: no Seen: line, a label line not spoken, the focus prop not named."""
+    where, gaps = f"scene {scene['n']}", []
+    seen = scene["seen"].strip()
+    if "[NEED" in seen:
+        gaps.append(f"{where} Seen: line still has {re.search(r'\[NEED[^\]]*\]?', seen).group(0)}; fill it")
+    elif not written(seen):
+        gaps.append(f"{where} has no Seen: line; write one sentence of what the people do that carries the meaning")
+    said = said_forms(f"{scene['narration']} {scene['spoken']}") if filled(scene["narration"]) else set()
+    for line in scene["screen_lines"]:
+        words = re.sub(rf"^[\s*_`]*(?:{'|'.join(BEAT_WORDS)})[\s*_`]*(?:[:,\-–—]|$)", "", line, flags=re.I)
+        if missing := unsaid(words, said):
+            gaps.append(f"{where} label line {line!r} is not spoken: say {', '.join(missing)}")
+    try:
+        focus = json.loads(scene["params"] or "{}").get("focus")
+    except (json.JSONDecodeError, AttributeError):  # P-params names a broken Params
+        focus = None
+    if isinstance(focus, str) and focus:
+        names = focus_names(focus, composition)
+        if not any(all(word_forms(w) & said for w in TOKEN.findall(n)) for n in names):
+            gaps.append(f"{where} does not name its focus {focus!r}; say {' or '.join(repr(n) for n in names)}")
+    return gaps
 
 
 def layout_number(value: str) -> int | None:

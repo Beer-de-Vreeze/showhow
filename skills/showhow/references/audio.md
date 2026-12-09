@@ -5,7 +5,7 @@ All SFX are CC0 (Kenney.nl, public domain).
 In an instructional video the **voice leads**.
 Music and SFX support it and must never compete with it.
 Action-matched SFX are on by default unless the user passes `--no-sfx` or the assets are missing.
-**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to sit `DUCK_DB` below the voice to meet WCAG 1.4.7 and keep the voice clear), on for `release`, `explainer` and `promo`.
+**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to sit `DUCK_DB` below the voice to keep the voice clear), on for `release`, `explainer` and `promo`.
 `--music` turns the bed on for any style; `--no-music` turns it off for any style and wins over `--music`.
 Clicks and typing stay in every style: they mark actions, and sound tied to an action doesn't hurt learning the way a bed does.
 
@@ -16,13 +16,14 @@ Levels with narration:
 | Layer | Volume | Notes |
 |---|---|---|
 | Narration | 1.0 | One clip per scene, own track |
-| Music under voice | about 0.035 (`DUCK_DB` below the voice, measured as below) | Duck to this whenever a narration clip plays (WCAG 1.4.7) |
+| Music under voice | about 0.035 (`DUCK_DB` below the voice, measured as below) | Duck to this whenever a narration clip plays |
 | Music with no voice (title, outro, `--no-voice`) | 0.25-0.35 | `release` goes to 0.35-0.4 on the hook, change-to-change bridges and outro |
 | SFX (clicks, typing) | 0.35-0.55 | Soft; they confirm an action, they don't announce it |
 | SFX accents in `release` (reveals, change cards, payoffs) | 0.55-0.8 | Between narration lines, or at most 0.5 under the voice |
 | Final result accent | 0.5-0.65 | One per video |
 
-`DUCK_DB` is 20 dB (WCAG 1.4.7) and has one home, `scripts/audio_common.py`; `suno_music.py` applies it to a generated bed.
+`DUCK_DB` is 20 dB and has one home, `scripts/audio_common.py`; `suno_music.py` applies it to a generated bed.
+It is good practice in the spirit of WCAG 1.4.7 Low or No Background Audio (Level AAA), not a requirement for video: that criterion covers prerecorded audio-only content, with background sounds at least 20 dB below the speech.
 Check it with numbers, not the table: measure a voice clip and the track (`ffmpeg -i <file> -af ebur128 -f null -`, the last `I:`), then pick the bed volume `10 ^ ((voice - music - DUCK_DB) / 20)`.
 Measured 2026-11-27: Kokoro `af_heart` clips sit near -22 LUFS and the bundled tracks near -14 LUFS, so a bed under the voice needs about 0.035 (0.08-0.14, the old table value, leaves only 12-16 dB).
 

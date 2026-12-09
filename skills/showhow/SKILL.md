@@ -141,7 +141,7 @@ Target 60-120s, hard limit 180s.
 No step counter; chapters follow the roles.
 Length: the P-time gate holds the target and the limit.
 
-**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo: P-need, P-shape, P-hook, P-time, P-layout, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; update: P-layout too, and P-teaser when the plan has a `## Teaser`; every mode: P-described, every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration, and P-audio, the `## Audio` engines, model ids, languages and sent-to line, waiting while a Suno track is missing; P-need in every mode for a plan whose language is not just `en`); fix the plan, never argue a FAIL.
+**Gate:** `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md` passes (first P-parse: every scene heading and field reads as in the template, or the failure names the line; explainer: P-need, P-visual, P-time, P-end, P-params; promo: P-need, P-shape, P-hook, P-time, P-layout, P-proof, P-teaser, P-words, and P-partner with a `## Partner` section; update: P-layout too, and P-teaser when the plan has a `## Teaser`; every mode: P-described, every number and bold label in a scene's `On screen:` line is also spoken in that scene's narration, and a `scenario` scene has a `Seen:` line, its label lines and its focus prop spoken, and P-audio, the `## Audio` engines, model ids, languages and sent-to line, waiting while a Suno track is missing; P-need in every mode for a plan whose language is not just `en`); fix the plan, never argue a FAIL.
 
 ## Teaching laws
 
@@ -158,7 +158,8 @@ Length: the P-time gate holds the target and the limit.
 - **Captions match the voice** verbatim, one phrase at a time, at most 37 characters per line and 2 lines in every format, each cue on screen at least 0.3s per word, never over the highlight.
 - **Works muted.** The first 3 seconds and every title or change card make sense with the sound off.
   A hook with music and no voice carries its point as on-screen text, and the first voiced line says what the video is about.
-- **No flashing.** Nothing flashes more than three times in any second, in any style: no white or black flash frames, no strobe (WCAG 2.3.1).
+- **Works unseen.** What carries the meaning is said: results, labels, and in a `scenario` scene what the people do; `transcript.md` gives the whole video as text.
+- **No flashing.** Nothing flashes more than three times in any second, in any style: no white or black flash frames, no strobe (WCAG 2.3.1 Three Flashes or Below Threshold, Level A; G-flash measures it).
 - **Every frame accurate.** A wrong label or wrong order is the worst bug a how-to can ship.
 - **Name the likely mistake** at the step where it happens, with the way out (Step 2).
 - **Grounded claims.** Anything the video says the product does, its names and its numbers, must appear in the project (for outside steps: in the user's material, the official docs or your screenshots).
@@ -179,7 +180,7 @@ All five work in every mode; freeform direction ("calm like Apple support videos
 ## Sound
 
 The voice leads: one narration clip per scene, made by `scripts/narrate.py` for either engine, and each clip sets its scene's length (`references/step-3-compose.md`, "Generate the narration first").
-A music bed stays well below the voice (WCAG 1.4.7): ducked under every narration clip to the level `references/audio.md` sets and measures, and never cut off abruptly.
+A music bed stays well below the voice (good practice in the spirit of WCAG 1.4.7 Low or No Background Audio, Level AAA, which is written for audio-only content): ducked under every narration clip to the level `references/audio.md` sets and measures, and never cut off abruptly.
 Music is a bundled track, then an Incompetech track (CC BY); it is generated only on opt-in: `--music suno` (a track the user makes on suno.com) or `--music elevenlabs` (a composed bed), as `--sfx elevenlabs` generates effects (`references/audio.md`, Music).
 SFX confirm visible actions in how-tos and score the hook, cards and outro in updates (`references/step-2-plan.md`, "Audio planning"); none masks a narrated word.
 
@@ -204,10 +205,10 @@ Keep creation and rendering local; publishing or uploading needs a separate expl
 
 ## 4. Deliver
 
-Deliver by `references/step-4-deliver.md`: the poster (the wrapper writes it), `captions.srt`, `chapters.txt`, the gates, `showhow.md`, `credits.txt`, `share-copy.md` and the report to the user.
+Deliver by `references/step-4-deliver.md`: the poster (the wrapper writes it), `captions.srt`, `chapters.txt`, the gates, `showhow.md`, `transcript.md`, `credits.txt`, `share-copy.md` and the report to the user, with its accessibility checks.
 
 - **Gates:** run both on every mp4 the wrapper wrote; fix any FAIL and re-render, never argue it, and quote every line in the report:
-  `uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --srt captions.srt --plan showhow-plan.md` (G-blank, G-still, G-captions, G-end) and
+  `uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --srt captions.srt --plan showhow-plan.md` (G-blank, G-still, G-flash, G-captions, G-first, G-end) and
   `uv run --project <skill-dir>/scripts <skill-dir>/scripts/plan_gates.py showhow-plan.md --chapters chapters.txt --video <mp4>` (P-render).
 - **Offer a brand kit.**
   A howto or update run on a repo, with no `--brand` kit in play and no kit of that name in `~/.showhow/brands/`, ends by offering once to save the theme it read as a kit (`references/brand-kits.md`); one question, and a no is final for that run.

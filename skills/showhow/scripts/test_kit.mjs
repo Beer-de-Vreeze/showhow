@@ -28,6 +28,9 @@ globalThis.gsap = { set: (target, vars) => sets.push([target, vars]) };
 globalThis.SplitText = { create: () => ({ words: ["w1", "w2"] }) };
 Object.assign(globalThis, { DrawSVGPlugin: {}, MorphSVGPlugin: {}, MotionPathPlugin: {} });
 globalThis.window = globalThis;
+// The kit checks the safe zone once the scene's script has run (a microtask); keep those checks for the test that runs them.
+const queued = [];
+globalThis.queueMicrotask = (f) => queued.push(f);
 new Function(readFileSync(new URL("../assets/kit/showhow-kit.js", import.meta.url), "utf8"))();
 
 const tweens = [];
@@ -300,6 +303,44 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(() => window.showhowKit({ fromTo: () => {} }, { root: "#root" }).state(1, "#dr", "closed"), "#label");
   keep = [{ id: "label", closest: () => null, getBoundingClientRect: box(56, 48, 400, 80) }];
   window.showhowKit({ fromTo: () => {} }, { root: "#root" }).state(1, "#dr", "closed");
+}
+
+// Safe zone (spec #86): in a frame taller than wide (vertical, feed) a data-keep-clear element resting in the bottom 35%,
+// the top 14% or the side 6% throws once the scene's script has run, naming it; landscape and square are not checked.
+{
+  // boxes are rendered boxes (getBoundingClientRect); the root is drawn at half size here, so the kit must scale back
+  const scene = (w, h, top, height = 120, comp = null, { svg = false, sized = true } = {}) => {
+    const root = { matches: (s) => s === "#sz", offsetLeft: 0, offsetTop: 0, offsetParent: null, offsetWidth: sized ? w : 0, offsetHeight: sized ? h : 0, style: {},
+      getAttribute: (a) => ({ "data-width": String(w), "data-height": String(h) })[a] ?? null,
+      getBoundingClientRect: () => ({ left: 10, top: 20, width: sized ? w / 2 : 0, height: sized ? h / 2 : 0 }) };
+    const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, style: {},
+      ...(svg ? {} : { offsetLeft: 72, offsetTop: top, offsetParent: root, offsetWidth: w - 144, offsetHeight: height }), // an <svg> has no offset box
+      getBoundingClientRect: () => ({ left: 10 + 36, top: 20 + top / 2, width: (w - 144) / 2, height: height / 2 }),
+      closest: () => (comp ? { getAttribute: () => comp } : null) };
+    nodes["#sz"] = Object.assign(root, { querySelectorAll: (s) => (s === "[data-keep-clear]" ? [label] : []) });
+    globalThis.getComputedStyle = () => ({ display: "block" });
+    queued.length = 0;
+    window.showhowKit({ fromTo: () => {} }, { root: "#sz" });
+    if (queued.length !== 1) throw new Error("the kit must queue one safe-zone check per scene");
+    queued[0]();
+  };
+  expectThrow(() => scene(1080, 1920, 1200), "#sz-label"); // 1200-1320px: into the bottom 35% (from 1248px)
+  expectThrow(() => scene(1080, 1920, 1200), "vertical safe zone");
+  scene(1080, 1920, 1000); // 1000-1120px: clear
+  expectThrow(() => scene(1080, 1920, 200), "#sz-label"); // the top 14% ends at 268px
+  expectThrow(() => scene(1080, 1350, 820), "feed safe zone"); // feed: the bottom 35% starts at 878px
+  scene(1920, 1080, 940); // landscape: not checked
+  scene(1080, 1080, 940); // square: not checked
+  expectThrow(() => scene(1080, 1920, 1200, 120, null, { svg: true }), "#sz-label"); // an <svg data-keep-clear> measures as drawn
+  scene(1920, 1080, 940, 120, null, { sized: false }); // a root with no size yet: never throws in landscape or square
+  scene(1080, 1080, 940, 120, null, { sized: false });
+  scene(1080, 1920, 1200, 120, null, { sized: false }); // nor in vertical: nothing can be measured
+  // A label in a scene whose script has not registered its timeline yet is laid out later; that scene's own kit checks it.
+  globalThis.__timelines = {};
+  scene(1080, 1920, 1200, 120, "rail-window");
+  globalThis.__timelines["rail-window"] = {};
+  expectThrow(() => scene(1080, 1920, 1200, 120, "rail-window"), "#sz-label");
+  delete globalThis.__timelines;
 }
 
 console.log("ok");
