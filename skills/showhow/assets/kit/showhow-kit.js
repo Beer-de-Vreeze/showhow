@@ -46,15 +46,18 @@
 
     // Layout box [x, y, w, h] of a target in root pixels, padded by p, ignoring transforms.
     function R(sel, p = 6) {
-      // A scene that starts later sits in a host HyperFrames hides with display:none while the kit builds;
-      // show those ancestors for the measurement only, or every target there has no size.
+      return shown(el(sel), () => box(sel, p));
+    }
+    // A scene that starts later sits in a host HyperFrames hides with display:none while the kit builds; show those
+    // ancestors while fn measures, or every target there has no size.
+    function shown(node, fn) {
       const undo = [];
-      for (let n = el(sel); n && n.nodeType === 1; n = n.parentElement)
+      for (let n = node; n && n.nodeType === 1; n = n.parentElement)
         if (getComputedStyle(n).display === "none") {
           undo.push([n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
           n.style.setProperty("display", "block", "important");
         }
-      try { return box(sel, p); } finally { for (const [n, v, pr] of undo) n.style.setProperty("display", v, pr); }
+      try { return fn(); } finally { for (const [n, v, pr] of undo) n.style.setProperty("display", v, pr); }
     }
     function box(sel, p) {
       let e = el(sel);
@@ -291,28 +294,37 @@
     const SAFE = { top: 0.14, bottom: 0.35, side: 0.06 };
     const grid = (v) => Math.round(v / 4) * 4;
     // Once the scene's script has run (a microtask, so recipes have laid out their format first): every data-keep-clear
-    // element of the root must rest inside the safe zone, or this throws naming it and `hyperframes check` fails.
+    // element of the root must rest inside the safe zone, or this throws naming it and `hyperframes check` fails. Boxes are
+    // rendered boxes (getBoundingClientRect, as the cast's geometry measures), in root pixels, so an <svg> or a fixed
+    // element measures as drawn.
+    // shortcut: it checks where each element is laid out when the scene is built, not an element that enters later from
+    // elsewhere or moves (a transform tween); check the stills of each format for those.
     function safeZone() {
-      const [, , w, h] = R(o.root, 0);
-      if (!(h > w)) return;
-      const [l, t, r, b] = [grid(w * SAFE.side), grid(h * SAFE.top), w - grid(w * SAFE.side), h - grid(h * SAFE.bottom)];
-      // Only elements whose composition has registered its timeline: a scene laid out later by its own script (a recipe
-      // that sets its format shape once its image decodes) is checked by its own kit, after that.
-      // shortcut: a composition that registers its timeline in a later task than its kit is not checked; check it if one does.
-      const ready = (n) => {
-        const c = n.closest?.("[data-composition-id]");
-        return !c || !window.__timelines || Object.hasOwn(window.__timelines, c.getAttribute("data-composition-id"));
-      };
-      for (const n of [...el(o.root).querySelectorAll("[data-keep-clear]")].filter(ready)) {
-        // the karaoke layer spans the frame's width; its plates are what must stay clear
-        for (const m of n.classList.contains("sh-karaoke") ? n.querySelectorAll(".sh-kara-cue") : [n]) {
-          let box;
-          try { box = R(m, 0); } catch (e) { if (/has no size/.test(e.message)) continue; throw e; } // empty: covers nothing
-          const [x, y, bw, bh] = box, name = m.id ? `#${m.id}` : `.${m.className}`;
-          if (x < l - 1 || y < t - 1 || x + bw > r + 1 || y + bh > b + 1) // offset sizes round to whole pixels: 1px slack
-            throw new Error(`showhowKit: ${name} rests outside the ${h / w > 1.5 ? "vertical" : "feed"} safe zone at ${x},${y} ${bw}x${bh}; keep it within ${l}-${r}px across and ${t}-${b}px down`);
+      const root = el(o.root);
+      shown(root, () => {
+        const w = root.offsetWidth || Number(root.getAttribute?.("data-width")) || 0, h = root.offsetHeight || Number(root.getAttribute?.("data-height")) || 0;
+        const f = root.getBoundingClientRect();
+        if (!(h > w) || !f.width) return; // landscape, square, or a root with no size yet: nothing to check
+        const k = f.width / w, [l, t, r, b] = [grid(w * SAFE.side), grid(h * SAFE.top), w - grid(w * SAFE.side), h - grid(h * SAFE.bottom)];
+        // Only elements whose composition has registered its timeline: a scene laid out later by its own script (a recipe
+        // that sets its format shape once its image decodes) is checked by its own kit, after that.
+        // shortcut: a composition that registers its timeline in a later task than its kit is not checked; check it if one does.
+        const ready = (n) => {
+          const c = n.closest?.("[data-composition-id]");
+          return !c || !window.__timelines || Object.hasOwn(window.__timelines, c.getAttribute("data-composition-id"));
+        };
+        for (const n of [...root.querySelectorAll("[data-keep-clear]")].filter(ready)) {
+          // the karaoke layer spans the frame's width; its plates are what must stay clear
+          for (const m of n.classList.contains("sh-karaoke") ? n.querySelectorAll(".sh-kara-cue") : [n]) {
+            const q = shown(m, () => m.getBoundingClientRect());
+            if (!q.width || !q.height) continue; // empty: covers nothing
+            const [x, y, bw, bh] = [(q.left - f.left) / k, (q.top - f.top) / k, q.width / k, q.height / k].map(Math.round);
+            const name = m.id ? `#${m.id}` : `${m.tagName?.toLowerCase() ?? ""}.${m.getAttribute?.("class") ?? m.className}`;
+            if (x < l - 1 || y < t - 1 || x + bw > r + 1 || y + bh > b + 1) // a box rounds to whole pixels: 1px slack
+              throw new Error(`showhowKit: ${name} rests outside the ${h / w > 1.5 ? "vertical" : "feed"} safe zone at ${x},${y} ${bw}x${bh}; keep it within ${l}-${r}px across and ${t}-${b}px down`);
+          }
         }
-      }
+      });
     }
     queueMicrotask(safeZone);
 

@@ -308,9 +308,14 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
 // Safe zone (spec #86): in a frame taller than wide (vertical, feed) a data-keep-clear element resting in the bottom 35%,
 // the top 14% or the side 6% throws once the scene's script has run, naming it; landscape and square are not checked.
 {
-  const scene = (w, h, top, height = 120, comp = null) => {
-    const root = { matches: (s) => s === "#sz", offsetLeft: 0, offsetTop: 0, offsetParent: null, offsetWidth: w, offsetHeight: h, style: {} };
-    const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, offsetLeft: 72, offsetTop: top, offsetParent: root, offsetWidth: w - 144, offsetHeight: height, style: {},
+  // boxes are rendered boxes (getBoundingClientRect); the root is drawn at half size here, so the kit must scale back
+  const scene = (w, h, top, height = 120, comp = null, { svg = false, sized = true } = {}) => {
+    const root = { matches: (s) => s === "#sz", offsetLeft: 0, offsetTop: 0, offsetParent: null, offsetWidth: sized ? w : 0, offsetHeight: sized ? h : 0, style: {},
+      getAttribute: (a) => ({ "data-width": String(w), "data-height": String(h) })[a] ?? null,
+      getBoundingClientRect: () => ({ left: 10, top: 20, width: sized ? w / 2 : 0, height: sized ? h / 2 : 0 }) };
+    const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, style: {},
+      ...(svg ? {} : { offsetLeft: 72, offsetTop: top, offsetParent: root, offsetWidth: w - 144, offsetHeight: height }), // an <svg> has no offset box
+      getBoundingClientRect: () => ({ left: 10 + 36, top: 20 + top / 2, width: (w - 144) / 2, height: height / 2 }),
       closest: () => (comp ? { getAttribute: () => comp } : null) };
     nodes["#sz"] = Object.assign(root, { querySelectorAll: (s) => (s === "[data-keep-clear]" ? [label] : []) });
     globalThis.getComputedStyle = () => ({ display: "block" });
@@ -326,6 +331,10 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(() => scene(1080, 1350, 820), "feed safe zone"); // feed: the bottom 35% starts at 878px
   scene(1920, 1080, 940); // landscape: not checked
   scene(1080, 1080, 940); // square: not checked
+  expectThrow(() => scene(1080, 1920, 1200, 120, null, { svg: true }), "#sz-label"); // an <svg data-keep-clear> measures as drawn
+  scene(1920, 1080, 940, 120, null, { sized: false }); // a root with no size yet: never throws in landscape or square
+  scene(1080, 1080, 940, 120, null, { sized: false });
+  scene(1080, 1920, 1200, 120, null, { sized: false }); // nor in vertical: nothing can be measured
   // A label in a scene whose script has not registered its timeline yet is laid out later; that scene's own kit checks it.
   globalThis.__timelines = {};
   scene(1080, 1920, 1200, 120, "rail-window");
