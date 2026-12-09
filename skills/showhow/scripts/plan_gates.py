@@ -22,8 +22,9 @@ parse_plan(text) returns a dict other scripts may use (render.py reads formats a
   formats  format names in FORMATS order: a plan whose MODE_SPECS record allows "many_formats" has its filled "## Formats" (a placeholder, empty or n/a one
            counts as absent; howto ignores it), else the one "## Format: <name> - WxH", else landscape, vertical,
            square for an explainer, landscape, feed, vertical for a promo and ["landscape"] otherwise
-  scenes   in plan order, each {n, name, secs, start, line, counter, action, on_screen, narration, spoken, visual, params};
-           start is the sum of the durations before it (seconds), line is the heading's line number,
+  scenes   in plan order, each {n, name, secs, start, line, counter, action, screen, result, on_screen, screen_lines, seen,
+           narration, spoken, visual, params}; on_screen is one line, screen_lines its lines (split at line breaks and ";"),
+           seen the "Seen:" line; start is the sum of the durations before it (seconds), line is the heading's line number,
            counter is (k, of) or None (a quick-tip numbers its action scenes itself), spoken is the optional
            "Spoken:" form the voice reads instead of the narration ("" when absent; captions keep the narration)
   script   the "## Narration script" section text
@@ -277,6 +278,8 @@ def parse_plan(text: str) -> dict:
             "start": start,
             "counter": (int(c.group(1)), int(c.group(2))) if c else None,
             "action": f.get("Action", ""),
+            "screen": f.get("Screen", ""),
+            "result": f.get("Result", ""),
             "on_screen": f.get("On screen", "").replace("\n", " "),
             "screen_lines": [l.strip() for l in re.split(r"[;\n]", f.get("On screen", "")) if l.strip()],
             "seen": f.get("Seen", ""),
