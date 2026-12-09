@@ -18,7 +18,7 @@ const els = {
 let keepClear = [];
 frame.contains = () => true;
 globalThis.document = { querySelector: (s) => els[s] || null, querySelectorAll: (s) => (s === "[data-keep-clear]" ? keepClear : []), body: frame };
-globalThis.getComputedStyle = (n) => ({ opacity: n.opacity });
+globalThis.getComputedStyle = (n) => ({ opacity: n.opacity, display: "block", transformOrigin: n.transformOrigin ?? "0px 0px" });
 globalThis.window = globalThis;
 eval(readFileSync(new URL("../assets/kit/showhow-cast.js", import.meta.url), "utf8"));
 
@@ -140,6 +140,268 @@ calls = [];
 keepClear = [Object.assign(node(rect(930, 600, 100, 50)), { id: "label" })];
 try { window.showhowCast(tl, "#b").carry(2, { prop: "#note", to: "desk-left", arm: "arm-r" }); fail("a carry onto a data-keep-clear element did not throw"); } catch (e) { if (!/#label/.test(e.message)) throw e; }
 keepClear = [];
+
+// ---- acting (spec #84): a person kit with brows, eye shapes and hand shapes, each shown or hidden like the mouths
+const shapes = { brows: ["flat", "up", "worry"], eyes: ["dot", "wide", "squint", "closed"], "hand-l": ["open", "grip", "point"], "hand-r": ["open", "grip", "point"] };
+els["#p"] = node(rect(800, 500, 300, 400), { "data-pivots": '{"arm-r": "30% 6%", "arm-l": "70% 6%", "head": "50% 95%"}' }, "0");
+for (const [n, r] of Object.entries({ head: rect(850, 520, 200, 200), "arm-r": rect(1040, 700, 40, 120), "arm-l": rect(820, 700, 40, 120), eyes: rect(900, 600, 100, 20), "mouth-smile": rect(930, 660, 40, 10) })) els[`#p-${n}`] = node(r);
+for (const [g, list] of Object.entries(shapes)) list.forEach((s, i) => { els[`#p-${g}-${s}`] = node(rect(900, 600, 40, 20), {}, i ? "0" : "1"); });
+els["#p-mouth-open"] = node(rect(930, 660, 40, 20), {}, "0");
+els["#button2"] = node(rect(1500, 200, 100, 50));
+// which shape of a group shows at time T: the one whose opacity is 1 (tweens are 0s swaps)
+const shown = (g, T) => shapes[g].filter((s) => (at(`#p-${g}-${s}`, "opacity", T) ?? (s === shapes[g][0] ? 1 : 0)) === 1);
+ease["back.out(1.5)"] = ease["power3.out"] = ease["sine.inOut"] = ease["power1.inOut"] = ease["power2.out"] = (p) => p; // the order is what matters here
+
+// a take: the head moves first, the arm a few frames later, and both settle back to the pose before the take
+calls = [];
+window.showhowCast(tl, "#p").take(1, { head: -10, "arm-r": -60 }, { hold: 0.5 });
+const headT = Math.min(...calls.filter((c) => c.target === "#p-head").map((c) => c.t)), armT = Math.min(...calls.filter((c) => c.target === "#p-arm-r").map((c) => c.t));
+const mid = (headT + armT) / 2;
+if (!(armT > headT && at("#p-head", "rotation", mid) !== 0 && (at("#p-arm-r", "rotation", mid) ?? 0) === 0)) fail(`take: the head does not lead the arm (head ${headT}s, arm ${armT}s)`);
+// the anticipation goes the other way first: the arm swings back (positive) before it rises (negative)
+if (!calls.some((c) => c.target === "#p-arm-r" && c.to.rotation > 0)) fail("take: no anticipation opposite the act");
+const end = Math.max(...calls.map((c) => c.t + c.to.duration));
+if (at("#p-arm-r", "rotation", end + 0.1) !== 0 || at("#p-head", "rotation", end + 0.1) !== 0) fail("take: the parts are not back at the settle pose after the take");
+if (!calls.some((c) => c.target === "#p-arm-r" && c.to.rotation === -60)) fail("take: the act pose is never reached");
+// every tween on a part starts where the one before it on that part ended, so a seek in any order shows the same pose
+for (const tg of ["#p-head", "#p-arm-r"]) {
+  const list = calls.filter((c) => c.target === tg && "rotation" in c.to).sort((x, y) => x.t - y.t);
+  for (let i = 1; i < list.length; i++) if (list[i].from.rotation !== list[i - 1].to.rotation) fail(`take: ${tg} jumps at ${list[i].t}s`);
+}
+const takePose = (T) => JSON.stringify(["#p-head", "#p-arm-r"].map((tg) => at(tg, "rotation", T)));
+const tTimes = Array.from({ length: 13 }, (_, i) => 0.9 + i * 0.15), tSeen = {};
+for (const T of tTimes) tSeen[T] = takePose(T);
+for (const T of [...tTimes].reverse()) if (takePose(T) !== tSeen[T]) fail(`take: seeking backward changes the pose at ${T}s`);
+
+// hands: pointing shows the point shape on that arm; a carry grips from the moment the prop is on the hand until it is placed
+calls = [];
+const ph = window.showhowCast(tl, "#p");
+ph.point(1, { at: "#button2", arm: "arm-r", hold: 1 });
+if (shown("hand-r", 1.2).join() !== "point") fail(`point: the hand shows ${shown("hand-r", 1.2)}, not point`);
+if (shown("hand-r", 3).join() !== "open") fail("point: the open hand does not come back after the arm lowers");
+ph.carry(4, { prop: "#note", to: "desk-left", arm: "arm-r", dur: 1 });
+if (shown("hand-r", 3.99).join() !== "open" || shown("hand-r", 4.5).join() !== "grip") fail(`carry: the hand shows ${shown("hand-r", 4.5)} mid-carry, not grip`);
+if (shown("hand-r", 5.1).join() !== "open") fail("carry: the open hand does not come back after the release");
+if (shown("hand-l", 4.5).join() !== "open") fail("carry: the other hand changed shape");
+ph.hand(6, "point", { arm: "arm-l" });
+if (shown("hand-l", 6.1).join() !== "point") fail("hand: setting a hand shape does not show it");
+// faces: a brow shape and an eye shape show that shape and hide the others
+ph.brows(7, "up").eyes(7, "wide").brows(8, "worry").eyes(8, "squint");
+if (shown("brows", 7.1).join() !== "up" || shown("eyes", 7.1).join() !== "wide") fail(`faces: ${shown("brows", 7.1)} ${shown("eyes", 7.1)} at 7.1s, not up wide`);
+if (shown("brows", 8.1).join() !== "worry" || shown("eyes", 8.1).join() !== "squint") fail("faces: the second shapes do not replace the first");
+if (shown("brows", 6.9).join() !== "flat" || shown("eyes", 6.9).join() !== "dot") fail("faces: the rest shapes do not show before the first change");
+for (const bad of [() => ph.brows(1, "angry"), () => ph.eyes(1, "sleepy"), () => ph.hand(1, "fist")]) {
+  try { bad(); fail("an unknown face or hand shape did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }
+}
+// a kit without brows, eye shapes or hand shapes (#b, like a user's own kit): the new moves run, throw nothing and change nothing
+calls = [];
+window.showhowCast(tl, "#b").brows(1, "up").eyes(1, "wide").hand(1, "grip").hand(1, "point", { arm: "arm-l" });
+if (calls.length) fail(`a kit without the new parts got ${calls.length} tweens from brows, eyes and hand`);
+window.showhowCast(tl, "#b").take(1, { head: 8, "arm-r": -40 });
+if (calls.some((c) => c.target !== "#b-head" && c.target !== "#b-arm-r")) fail(`take on a kit without the new parts touched ${[...new Set(calls.map((c) => c.target))]}`);
+window.showhowCast(tl, "#b").point(3, { at: "#button", hold: 1 }).carry(6, { prop: "#note", to: "desk-left", arm: "arm-r" });
+if (calls.some((c) => /-(hand|brows|eyes)-/.test(c.target))) fail("point or carry wrote a hand tween on a kit without hands");
+// a kit with some shapes but not the rest shape (a point but no open hand): the hand is not shaped at all, so the point
+// never shows beside the drawn hand
+els["#k"] = node(rect(800, 500, 300, 400), { "data-pivots": '{"arm-r": "30% 6%"}' }, "0");
+els["#k-head"] = node(rect(850, 520, 200, 200)); els["#k-arm-r"] = node(rect(1040, 700, 40, 120)); els["#k-hand-r-point"] = node(rect(1040, 800, 40, 20), {}, "0");
+calls = [];
+window.showhowCast(tl, "#k").point(1, { angle: -40, hold: 1 }).hand(3, "point");
+if (calls.some((c) => /-hand-/.test(c.target))) fail("a kit without an open hand got hand tweens");
+// glasses go where the eyes look, so wide eyes stay inside the rims: look shifts a kit's glasses with its eyes, and back
+els["#p-glasses"] = node(rect(900, 590, 100, 30));
+calls = [];
+window.showhowCast(tl, "#p").look(1, "left", { hold: 1 });
+if (at("#p-glasses", "x", 1.3) !== at("#p-eyes", "x", 1.3) || at("#p-glasses", "x", 1.3) >= 0 || at("#p-glasses", "x", 3) !== 0) fail(`look: the glasses do not follow the eyes (${at("#p-glasses", "x", 1.3)} vs ${at("#p-eyes", "x", 1.3)})`);
+// only arm-l and arm-r have hands: an arm-front points without touching hand-r
+els["#p-arm-front"] = node(rect(1000, 700, 40, 120));
+calls = [];
+window.showhowCast(tl, "#p").point(1, { angle: -30, arm: "arm-front", hold: 1 }).hand(3, "grip", { arm: "arm-front" });
+if (calls.some((c) => /-hand-/.test(c.target))) fail("an arm-front changed hand-r's shape");
+// G1: a target within reach: point stops the hand beside it, with a gap, not on it (people stand behind props, so a hand
+// on the prop is hidden); the arm's tip is a hand-width above the bottom of its box, around the pivot (30% 6%)
+{
+  els["#near"] = node(rect(1098, 753, 40, 40));
+  calls = [];
+  window.showhowCast(tl, "#p").point(1, { at: "#near", arm: "arm-r", hold: Infinity });
+  const deg = calls.find((c) => c.target === "#p-arm-r" && c.t === 1).to.rotation, q = (deg * Math.PI) / 180;
+  const [ox, oy, vx, vy] = [1040 + 40 * 0.3, 700 + 120 * 0.06, 1060 - 1052, 800 - 707.2];
+  const hx = ox + vx * Math.cos(q) - vy * Math.sin(q), hy = oy + vx * Math.sin(q) + vy * Math.cos(q);
+  const gap = Math.hypot(hx - Math.max(1098, Math.min(1138, hx)), hy - Math.max(753, Math.min(793, hy)));
+  if (!(gap >= 20 && gap <= 40)) fail(`point: the hand is ${gap.toFixed(1)}px from a target in reach, not beside it (20 to 40px)`);
+  // a reach before a carry (touch: true) puts the hand on the target, open, so carry's snap stays small
+  calls = [];
+  window.showhowCast(tl, "#p").point(1, { at: "#near", arm: "arm-r", hold: Infinity, touch: true });
+  const d2 = calls.find((c) => c.target === "#p-arm-r" && c.t === 1).to.rotation, q2 = (d2 * Math.PI) / 180;
+  const tx2 = ox + vx * Math.cos(q2) - vy * Math.sin(q2), ty2 = oy + vx * Math.sin(q2) + vy * Math.cos(q2);
+  if (Math.hypot(tx2 - 1118, ty2 - 773) > 15) fail(`point touch: the hand lands ${Math.hypot(tx2 - 1118, ty2 - 773).toFixed(1)}px from the target's centre`);
+  if (shown("hand-r", 1.2).join() !== "open") fail(`point touch: the hand shows ${shown("hand-r", 1.2)}, not open`);
+}
+
+// ---- the camera: showhowCast.frame pushes a set in on a region; the in-frame and keep-clear checks follow it.
+// A scene per format, as scenario-demo lays the wrong beat out (index.html): the set at translate(tx, ty) scale(s), origin 0 0;
+// in set pixels the note is at (1150, 560) 120x128, the person 375x600 at (1257, 318), their head 105x105 at (1392, 353).
+const FORMATS = { landscape: [1920, 1080, 1.4, -768.6, -280], vertical: [1080, 1920, 1.5, -1575, 300], square: [1080, 1080, 1.244, -1163.1, -124.4] };
+let scenes = 0;
+const scene = (fmt, setAttrs = {}) => {
+  const [W, H, s, tx, ty] = FORMATS[fmt], id = `c${++scenes}`;
+  const fr = { getBoundingClientRect: () => rect(0, 0, W, H), getAttribute: (n) => ({ "data-width": String(W), "data-height": String(H) })[n] ?? null, contains: () => true };
+  const at0 = (x, y, w, h) => rect(tx + s * x, ty + s * y, s * w, s * h), members = [];
+  const put = (sel, r, attrs, opacity) => { const n = Object.assign(node(r, attrs, opacity), { id: sel.slice(1), closest: () => fr }); els[sel] = n; members.push(n); return n; };
+  const set = Object.assign(node(at0(0, 0, 1920, 1080)), { closest: () => fr, offsetWidth: 1920, offsetLeft: 0, offsetTop: 0, style: { setProperty(k, v) { this[k] = v; } }, contains: (n) => members.includes(n) }, setAttrs);
+  set.querySelectorAll = (q) => (q === "[data-prop]" ? members.filter((n) => n.attrs["data-prop"]) : []);
+  els[`#${id}-set`] = set;
+  put(`#${id}-note`, at0(1150, 560, 120, 128), { "data-prop": "sticky-note" });
+  put(`#${id}-q`, at0(1257, 318, 375, 600), { "data-pivots": "{}" }, "0");
+  const parts = [put(`#${id}-q-head`, at0(1392, 353, 105, 105)), put(`#${id}-q-arm-r`, at0(1550, 520, 40, 160))];
+  els[`#${id}-q`].contains = (n) => parts.includes(n);
+  // where a set-pixel box shows under the framing { x, y, scale }
+  const onScreen = ([x, y, w, h], c) => [c.x + c.scale * x, c.y + c.scale * y, c.scale * w, c.scale * h];
+  const label = (r, clip) => {
+    const n = Object.assign(node(rect(...r)), { id: `${id}-label`, closest: (q) => (q === "[data-start]" && clip ? { getAttribute: (a) => ({ "data-start": String(clip[0]), "data-duration": String(clip[1]) })[a] } : fr) });
+    keepClear = [n];
+    return n;
+  };
+  // the framing the camera tween writes at time T: its newest driver (the camera of the set's latest frame call) at T
+  const cameraAt = (T) => {
+    const tw = calls.filter((c) => c.to.modifiers?.p).at(-1), st = set.style;
+    tw.to.modifiers.p(Math.min(1, T / tw.to.duration));
+    const [x, y] = st.translate.split(" ").map(parseFloat), k = Number(st.scale);
+    return { x: x + k * tx, y: y + k * ty, scale: k * s };
+  };
+  const frame = (t, sels, o) => window.showhowCast.frame(tl, `#${id}-set`, t, typeof sels === "string" || !sels ? sels : sels.map((q) => `#${id}-${q}`), o);
+  const person = () => window.showhowCast(tl, `#${id}-q`, { inFrame: true });
+  return { id, W, H, s, tx, ty, onScreen, label, cameraAt, frame, person };
+};
+const inside = ([x, y, w, h], W, H) => x >= -0.5 && y >= -0.5 && x + w <= W + 0.5 && y + h <= H + 0.5;
+const close = (a, b, what) => { for (const k of ["x", "y", "scale"]) if (Math.abs(a[k] - b[k]) > 1e-6) fail(`${what}: ${k} ${a[k]} is not ${b[k]}`); };
+const throws = (f, want, what) => { try { f(); } catch (e) { if (!want.test(e.message)) fail(`${what}: threw "${e.message}", not ${want}`); return; } fail(`${what}: did not throw`); };
+const NOTE = [1150, 560, 120, 128], HEAD = [1392, 353, 105, 105], PERSON = [1257, 318, 375, 600];
+keepClear = [];
+// framing a region (the note and the head looking at it) puts its box inside the frame, closer than the format's layout,
+// in every format; the camera never rewrites the format's transform: one tween writes the set's CSS translate and scale,
+// no camera before the shot and the framing at its end
+for (const fmt of Object.keys(FORMATS)) {
+  calls = [];
+  const sc = scene(fmt), cam = sc.frame(3, ["note", "q-head"]);
+  for (const [what, r] of [["note", NOTE], ["head", HEAD]]) if (!inside(sc.onScreen(r, cam), sc.W, sc.H)) fail(`frame (${fmt}): the ${what} lands at ${sc.onScreen(r, cam).map(Math.round)}, outside the ${sc.W}x${sc.H} frame`);
+  if (!(cam.scale > sc.s)) fail(`frame (${fmt}): scale ${cam.scale} is no push-in from ${sc.s}`);
+  const tw = calls.find((c) => c.to.modifiers?.p);
+  if (!tw || tw.t !== 0 || tw.to.immediateRender !== false || tw.to.ease !== "none") fail(`frame (${fmt}): no camera tween from 0`);
+  close(sc.cameraAt(0), { x: sc.tx, y: sc.ty, scale: sc.s }, `frame (${fmt}) before the shot`);
+  close(sc.cameraAt(3), { x: sc.tx, y: sc.ty, scale: sc.s }, `frame (${fmt}) at the shot's start`);
+  close(sc.cameraAt(3.8), cam, `frame (${fmt}) at the shot's end`);
+  if (calls.some((c) => c.target === `#${sc.id}-set`)) fail(`frame (${fmt}): a tween on the set itself rewrites its transform`);
+}
+// A3: the camera eases with GSAP's power2.inOut, a cubic: a quarter of the way through the shot it has gone 0.0625 of it
+{
+  calls = [];
+  const sc = scene("landscape"), cam = sc.frame(3, ["note", "q-head"]), q = sc.cameraAt(3 + 0.25 * 0.8);
+  if (Math.abs(q.scale - (sc.s + (cam.scale - sc.s) * 0.0625)) > 1e-9) fail(`frame: a quarter through the push-in the scale is ${q.scale}, not GSAP's power2.inOut`);
+}
+// A1: two shots on one set that overlap in time throw at build, naming the other shot
+{
+  const sc = scene("landscape");
+  sc.frame(3, ["note", "q"]);
+  throws(() => sc.frame(3.4, ["note", "q-head"]), /overlaps the shot at 3s/, "overlapping shots");
+}
+// A2: the camera is the same at every time whatever order the shots are written in (the later shot starts where the
+// earlier one ends in time, not in the code)
+{
+  calls = [];
+  const a = scene("landscape");
+  a.frame(3, ["note", "q-head"]); a.frame(6, ["note", "q"]);
+  const times = Array.from({ length: 33 }, (_, i) => i * 0.25), seenA = times.map((T) => a.cameraAt(T));
+  calls = [];
+  const b2 = scene("landscape");
+  b2.frame(6, ["note", "q"]); b2.frame(3, ["note", "q-head"]);
+  times.forEach((T, i) => close(b2.cameraAt(T), seenA[i], `shots written in the other order, at ${T}s`));
+  // and seeking backward gives the same as forward
+  [...times].reverse().forEach((T) => close(b2.cameraAt(T), seenA[times.indexOf(T)], `seeking back to ${T}s`));
+}
+// B: "wide" returns to the format's own layout; a region too big to frame at or above the layout's scale throws, saying so
+{
+  calls = [];
+  const sc = scene("landscape");
+  sc.frame(3, ["note", "q-head"]);
+  close(sc.frame(5, "wide"), { x: sc.tx, y: sc.ty, scale: sc.s }, "wide");
+  close(sc.cameraAt(6), { x: sc.tx, y: sc.ty, scale: sc.s }, "after the return to wide");
+  throws(() => scene("landscape").frame(3, ["note", "q"], { margin: 3 }), /below the format's layout.*use "wide"/, "a region bigger than the layout");
+}
+// C: a push-in that cuts off a person made with inFrame throws, naming the person (a push-in on the note alone)
+{
+  const sc = scene("landscape");
+  sc.person().enter(1);
+  throws(() => sc.frame(3, ["note"]), new RegExp(`#${sc.id}-q\\b`), "a push-in cutting off an inFrame person");
+}
+// C: a push-in on the person's own head may crop their body, never their head: not at the end of the move (a push-in on
+// their arm), not at any later rest while that shot is current (a step aside)
+{
+  const sc = scene("landscape");
+  sc.person().enter(1);
+  const cam = sc.frame(3, ["note", "q-head"]);
+  if (inside(sc.onScreen(PERSON, cam), sc.W, sc.H)) fail("the close-up on the head does not crop the body; this case tests nothing");
+  throws(() => sc.person().move(5, { x: 600 }), new RegExp(`#${sc.id}-q .*head`), "a step that takes the head out of a close-up");
+  const arm = scene("landscape");
+  arm.person().enter(1);
+  throws(() => arm.frame(3, ["q-arm-r"]), new RegExp(`#${arm.id}-q .*head`), "a push-in on the arm that cuts the head");
+}
+// D: input and environment errors are named
+{
+  const sc = scene("landscape");
+  throws(() => sc.frame(3, []), /give a list of selectors/, "an empty list");
+  throws(() => window.showhowCast.frame(tl, `#${sc.id}-set`, 3, `#${sc.id}-note`), /give a list of selectors/, "a string instead of a list");
+  throws(() => sc.frame(3, ["ghost"]), /#c\d+-ghost matches nothing/, "a selector that matches nothing");
+  throws(() => sc.frame(3, ["note"], { margin: 0.5 }), /margin 0.5 is below 1/, "a margin below 1");
+  throws(() => scene("landscape", { offsetWidth: 0, getBoundingClientRect: () => rect(0, 0, 0, 0) }).frame(3, ["note"]), /no size: its scene is not laid out/, "a set that is not laid out");
+  throws(() => scene("landscape", { transformOrigin: "960px 540px" }).frame(3, ["note"]), /transform-origin: 0 0/, "a set without transform-origin 0 0");
+  const peeker = scene("landscape");
+  peeker.person().peek(1, { from: "bottom", hold: Infinity });
+  throws(() => peeker.frame(3, ["q-head"]), /peeking person cannot be framed/, "a peeking person");
+}
+// a push-in that brings a prop under a data-keep-clear label throws, naming the label; the same scene without it does not.
+// E: so does a label that only appears during the hold after the push-in (its clip starts at 5s, the move ends at 3.8s).
+// The label sits where the push-in (on the note and the whole person, so the person stays in frame) puts the note's left edge.
+{
+  const dry = scene("landscape"), cam = dry.frame(3, ["note", "q"]), [nx, ny, , nh] = dry.onScreen(NOTE, cam);
+  for (const clip of [null, [5, 4]]) {
+    const build = (push) => { const sc = scene("landscape"); sc.label([nx, ny, 40, nh], clip); sc.person().enter(1); if (push) sc.frame(3, ["note", "q"]); };
+    build(false);
+    throws(() => build(true), /note.*#c\d+-label/, `a push-in that puts the note under a label${clip ? " appearing in the hold" : ""}`);
+  }
+  keepClear = [];
+}
+// A, on real GSAP when its build is in showhow's npm cache (stage.py fetches it there; not in CI, where this is skipped):
+// across two shots, every seek gives the same camera forward and backward, and the same as the checks' cameraAt
+{
+  const { gunzipSync } = await import("node:zlib"), { existsSync } = await import("node:fs"), { homedir } = await import("node:os"), vm = await import("node:vm");
+  const tgz = `${homedir()}/.cache/showhow/npm/gsap-3.14.2.tgz`;
+  if (!existsSync(tgz)) console.log(`skipped the real-GSAP seek test: no ${tgz} (run stage.py once to fetch it)`);
+  else {
+    const tar = gunzipSync(readFileSync(tgz));
+    let src = null;
+    for (let o = 0; o < tar.length && !src; ) {
+      const name = tar.subarray(o, o + 100).toString().replace(/\0.*$/s, ""), size = parseInt(tar.subarray(o + 124, o + 136).toString().trim(), 8) || 0;
+      if (name === "package/dist/gsap.min.js") src = tar.subarray(o + 512, o + 512 + size).toString();
+      o += 512 + Math.ceil(size / 512) * 512;
+    }
+    // GSAP's core alone (no window, so no CSS plugin; the camera tweens a plain object); a ticker that never runs
+    const box = { exports: {}, console, setTimeout: () => 0, clearTimeout: () => {} };
+    box.module = { exports: box.exports };
+    vm.runInNewContext(src, box);
+    const gsap = box.exports.gsap || box.exports.default;
+    calls = [];
+    const sc = scene("landscape"), real = gsap.timeline({ paused: true });
+    window.showhowCast.frame(real, `#${sc.id}-set`, 6, [`#${sc.id}-note`, `#${sc.id}-q`]);
+    window.showhowCast.frame(real, `#${sc.id}-set`, 3, [`#${sc.id}-note`, `#${sc.id}-q-head`]);
+    const st = els[`#${sc.id}-set`].style, read = (T) => { real.seek(T); return `${st.translate ?? "0px 0px"} ${st.scale ?? 1}`; }; // unset is no camera
+    const times = [0, 2.9, 3.2, 3.6, 4.5, 6.2, 6.5, 7.5, 9], fwd = times.map(read), back = [...times].reverse().map(read).reverse();
+    times.forEach((T, i) => { if (fwd[i] !== back[i]) fail(`real GSAP: at ${T}s the camera is ${fwd[i]} sought forward, ${back[i]} sought back`); });
+    // the scattered order (jumps both ways) agrees too
+    for (const T of [7.5, 3.2, 9, 0, 6.5, 3.6]) if (read(T) !== fwd[times.indexOf(T)]) fail(`real GSAP: a jump to ${T}s gives another camera`);
+    console.log("real GSAP seek test: ran");
+  }
+}
 
 for (const bad of [() => b.pose(1, { tail: 10 }), () => window.showhowCast(tl, "#ghost"), () => b.mouth(1, "yell"), () => b.enter(1, { from: "middle" }), () => b.enter(1, { from: "top", style: "walk" }), () => b.look(1, "sideways")]) {
   try { bad(); fail("a missing part, character, shape or side did not throw"); } catch (e) { if (!/showhowCast/.test(e.message)) throw e; }

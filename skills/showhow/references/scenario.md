@@ -10,7 +10,8 @@ Each beat is its own composition file with its own copy of the set, so every bea
 The reset is that start: the right beat opens on the set as the wrong beat found it, with no animation back.
 
 - **Wrong:** the doer does the behaviour, then the consequence plays, so the viewer sees why the rule exists.
-  The consequence is acted by the passer-by (`who`'s second name) where the behaviour left its trace: they stop, `look` at the focus prop, lean in with `move`, `point` at it and `mouth(t, "open")`.
+  The consequence is acted by the passer-by (`who`'s second name) where the behaviour left its trace: they stop, `look` at the focus prop, lean in with `move`, `point` at it, and react: surprise (`brows(t, "up")`, `eyes(t, "wide")`, `mouth(t, "open")` with a `squash(t, { amount: 0.94 })`) or worry (`brows(t, "worry")`, `mouth(t, "frown")`), held to the end of the beat.
+  The face changes on the squash, so it never snaps on a still body.
 - **Right:** the doer does the correct behaviour on the same set, and the props end in their safe states with `kit.state` (the drawer `locked`, the monitor `locked`).
 - At most two people on screen; in the fixture the doer leaves (`exit`) before the passer-by comes in (`enter`), so only one stands there at a time.
 
@@ -30,7 +31,8 @@ Keep the labels inside the safe zones of `design-floor.md`.
 People stand behind the desk, beside the focus prop, never in front of it.
 In the DOM, inside the set's container: the back layer, the people, the desk, the props on it, the props that hide others (the drawer's front over a note dropping in), the front layer.
 The desk then hides their legs, and every prop the scene is about stays whole.
-Place a person so the shoulder of the reaching arm is about one arm's length (the arm with the hand, about 167px for a `geo` person 600px tall) from the prop's `hold` anchor: `point` and `carry` then put the hand on the prop without a jump.
+Place a person so the shoulder of the reaching arm is about one arm's length (the arm with the hand, about 167px for a `geo` person 600px tall) from the prop's `hold` anchor: a reach (`point` with `touch: true`) and `carry` then put the hand on the prop without a jump.
+For a `point` at a prop, stand just beyond reach (the shoulder an arm and a hand, about 190px, from the prop's near edge): the hand stops short of the prop, where it shows; within reach the arm swings round the prop and can end behind another one.
 A `carry` moves the person as far as the prop moves, down included; pick a target slot near the prop's height, or the person sinks behind the desk or out of the frame.
 A step that carries a person past the end of the desk shows them beside it, legs and all; that reads as stepping out, so let it happen only on the floor in front of the back wall.
 
@@ -38,12 +40,33 @@ A step that carries a person past the end of the desk shows them beside it, legs
 
 - Create every acting person with `showhowCast(tl, sel, { inFrame: true })`: a move that would rest the person's box, or a carried prop, partly outside a format's frame then throws, and that format's `hyperframes check` fails.
 - Arrive with `enter(t, { from: "right", style: "walk" })` from the side they stand on, after `face(0, "left")` to face the props.
-- Reach with `point(t, { at: prop, hold: Infinity })` and then `carry(t + 0.6, { prop, to: slot })`.
-- Bring a prop in (the fixture's wrong beat brings the note): give it `opacity: 0` in CSS, raise the arm with `pose` to the angle where the hand is at the height the prop's `hold` anchor will have on its slot, then `carry` from that time and fade the prop in over 0.2s at the same time, so it shows in the hand and the carry neither lifts nor sinks the person.
+- Play the doer's action as one `take(t, { head, eyes, "arm-r": deg }, { hold })`: it winds up, the head leads, the arm follows and holds while the action happens, then everything settles; give `hold` the length of what happens in it (a `carry`).
+- Reach with `point(t, { at: prop, hold: Infinity, touch: true })` (a reach: the open hand onto the prop) and then `carry(t + 0.6, { prop, to: slot })`; `carry` grips the prop and lets go by itself.
+- Bring a prop in (the fixture's wrong beat brings the note): give it `opacity: 0` in CSS, raise the arm with a `take` (or `pose`) to the angle where the hand is at the height the prop's `hold` anchor will have on its slot, then `carry` from the time the arm gets there and fade the prop in over 0.2s at the same time, so it shows in the hand and the carry neither lifts nor sinks the person.
 - Put a prop away (into a drawer, a bin) by wrapping it in a `<div>` the carry does not move and tweening that wrapper down behind the hiding prop with `fromTo` and `immediateRender: false`; fade it only once it is mostly hidden.
 - Switch a prop's state with `kit.state(t, sel, state)` at the moment the action lands (the drawer opens as the hand reaches, locks after the note is in).
-- The rig has no elbow, grip, bend or sit: reading is `look`, a lean and a `point`, putting away is a lowered arm while the prop drops.
+- The rig has no elbow, bend or sit, and its grip is a fist behind the prop: reading is `look`, a lean and a `point`, putting away is a lowered arm while the prop drops.
   Do not promise a gesture the rig cannot show.
+
+## Camera
+
+`showhowCast.frame(tl, "#wr-set", t, ["#wr-note", "#wr-pass-head"], { dur: 0.8, margin: 1.3 })` is a shot: from t over `dur`, eased both ways, it pushes the set's container in so the elements given (each where it rests by `t + dur`) fill the frame with `margin` around them.
+`showhowCast.frame(tl, "#wr-set", t, "wide")` returns to the format's layout; a region that would need less than the layout's scale throws and says to use `"wide"`.
+A push keeps the region's horizontal centre and its top where they show already (it grows away from the label above the action), shifted only as far as the frame and the set's edges need, and works out the scale and offset per format.
+All the shots on a set are one camera, a function of time: one tween writes it into the set's CSS `translate` and `scale` (leave those two properties to it, the format keeps `transform`), the checks read the same function, and the calls may come in any order; shots on one set may not overlap in time.
+The kit's `kit.cam` is not used for sets: it needs its own wrapper markup and works through CSS zoom, which changes the boxes the cast's checks measure.
+Labels and captions sit outside the set's container and never move with it.
+Each call checks the set under the camera and throws naming what fails: a person made with `inFrame: true` cut by the frame, or a person or prop (any `data-prop` in the set) under a `data-keep-clear` label, at every rest and from the end of each shot until the next one (a label that appears during the hold counts).
+A person with a part in a shot's list (`#wr-pass-head`) is framed on purpose: while that shot is current their body may leave the frame, their head may not, at the end of the shot or at any later rest.
+A peeking person cannot be framed.
+It does not check a `data-keep-clear` element inside the set's container, or the frames between rests and shot ends; keep labels outside the set.
+Write it after the moves of the people it frames.
+- Move the camera only at an action's breakpoint (a person leaves, a person arrives, the consequence lands), never during a gesture, a walk or a carry.
+- One push-in per wrong beat, once the consequence lands and the reaction holds, on the focus prop and the head of the person reacting to it, held until the line ends.
+- When it throws on a label, raise `margin` (a gentler push) for that frame shape or place the label elsewhere in that format; the fixture reads the shape off the beat's root (`data-width`, `data-height`) and gives square, which has the least room under its label, margin 2.
+- The right beat opens wide (its own copy of the set, at the format's layout) and has no camera move.
+- Look at a still at the end of the push-in in every format: no set feature cut to a sliver at an edge, the label clear of the action.
+  A sliver at one edge and another at the opposite edge are not fixed by the margin (pushing less brings one in, more the other): add an element on the far side to the list, which moves the push's centre (the fixture adds the passer-by's other arm).
 
 ## Per-format layout
 

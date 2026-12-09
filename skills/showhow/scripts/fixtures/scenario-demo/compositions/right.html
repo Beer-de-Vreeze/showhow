@@ -47,7 +47,7 @@
     showhowCast(tl, "#rt-doer", { inFrame: true })
       .face(0, "left").enter(0.3, { from: "right", style: "walk", dur: 1.1 })
       .look(1.5, "left", { hold: Infinity })
-      .point(1.8, { at: "#rt-note", hold: Infinity })
+      .point(1.8, { at: "#rt-note", hold: Infinity, touch: true })   // reaches, the open hand onto the note
       .carry(2.4, { prop: "#rt-note", to: "desk-right", dur: 1.2 })
       .pose(3.8, { "arm-r": -20 }, { dur: 0.45 })                      // lowers the note into the drawer
       .pose(4.4, { "arm-r": 0 })
