@@ -16,7 +16,7 @@ file). Exit code says where the run stands:
      The plan's ## Audio gets "- track: work/music/<file>", so P-audio stops waiting.
 Also appends the Suno line to work/sources.md and removes any "Music:" line from credits.txt (Suno needs no credit).
 The cue analysis is analyze_music_cues.py through uv's `music` group; when it cannot run, the offset stays 0 and the
-output says to run `npx hyperframes beats` once the bed is wired into the composition.
+output says to run `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats` once the bed is wired into the composition.
 Voice clips default to composition/assets/voice/*.wav; the bed sits audio_common.DUCK_DB under the quietest.
 """
 
@@ -122,7 +122,7 @@ def run(out: Path, voice: list[Path] | None = None, suno_plan: str | None = None
         whole = analyze(clean, Path(tmp) / "whole", 1e6)
     first = next((c["time"] for c in (whole or {}).get("strongCues", []) if c["kind"] == "strong_beat"), 0.0)
     if whole is None:
-        notes.append("cue analysis unavailable: wire the bed into the composition, run `npx hyperframes beats <output-dir>/composition` and pick the strong beats from it")
+        notes.append("cue analysis unavailable: wire the bed into the composition, run `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats <output-dir>/composition` and pick the strong beats from it")
     if start is not None:
         offset, why = round(start, 2), "set with --start"
     elif first < MIN_OFFSET:

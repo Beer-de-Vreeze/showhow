@@ -15,7 +15,7 @@ Options (flags or plain language):
 |---|---|
 | `--mode howto\|update\|explainer\|promo` | inferred: a task -> `howto`; a version, tag, PR, range or "what's new" -> `update`; a task this project's code can't show (a process, a third-party app, a physical task) -> `howto` with `--source general`; a topic or concept ("how X works", "why Y") or a pasted script -> `explainer`; "promo", "ad", "sell", "pitch" or "commercial video for X" -> `promo` (a product whose code is not here, such as a partner product, takes `--source general`) |
 | `--source codebase\|general` | inferred: `codebase` when the subject lives in the current project; `general` when it does not (a third-party app, a process, a physical task, a partner product, a topic). Written to the plan's `## Source` line, which is required. `codebase` follows the "Show the real product" law below; `general` follows `references/general.md`, for every type |
-| `--tts kokoro\|elevenlabs` | `kokoro` (free, local, English only); `elevenlabs` works in any language, needs a model id in the plan and says the script is sent to ElevenLabs. Written to `## Audio`, checked by P-audio; a house-style default is allowed |
+| `--tts kokoro\|elevenlabs` | `kokoro` (free, local; showhow narrates it in English only, though the pinned CLI also has Spanish, French, Japanese and Mandarin voices and no Dutch or German); `elevenlabs` works in any language, needs a model id in the plan and says the script is sent to ElevenLabs. Written to `## Audio`, checked by P-audio; a house-style default is allowed |
 | `--music bundled\|elevenlabs\|suno` | `bundled` (the bundled tracks and Incompetech); `elevenlabs` composes a bed of the video's length; `suno` stops after the narration for a track you drop in the work folder (showhow never calls Suno). Not to be confused with the `--music` / `--no-music` bed switch below. A house-style default is allowed |
 | `--sfx bundled\|elevenlabs` | `bundled`; `elevenlabs` generates the effects the plan's Audio lines name. A house-style default is allowed |
 | `--lang <code>[,<code>...]` | `en`; every language but `en` needs `--tts elevenlabs`, else P-audio fails. One plan, composition and set of videos per language (`references/step-2-plan.md`, "Languages"); one script approval per language. Works in every type and both sources; a house-style default is allowed |
@@ -26,7 +26,7 @@ Options (flags or plain language):
 | `--brand <name>` (a local brand kit in `~/.showhow/brands/<name>/`; `references/brand-kits.md`) | none |
 | `--cast <name>[,<name>]` (2D characters from local cast kits in `~/.showhow/cast/<name>/`; `references/characters.md`); a house-style `cast:` default is allowed | none; an explainer with `scenario` scenes gets two starter people (cast lookup below) |
 | `--no-cast` | off; an explainer whose topic is a behaviour or a policy uses `scenario` for its point scenes (`references/explainer.md`, "Scenario"); `--no-cast` turns that off and the video uses the other visual types; written to the plan as `no-cast` under `## Cast`, which P-actor reads |
-| `--voice <Kokoro id>` (`npx hyperframes tts --list`) | `af_heart` |
+| `--voice <Kokoro id>` (`uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py tts --list`) | `af_heart` |
 | `--title <text>` | inferred |
 | `--duration <seconds>` | none: the narration sets the length; a typed value is the target the script is written to, within the limits below |
 | `--no-voice`, `--no-captions`, `--no-sfx` | all on |
@@ -192,11 +192,11 @@ With `--cast`, read `references/characters.md` first: characters may appear anyw
 Build by `references/step-3-compose.md`: narration and caption timing, the composition brief, staging, the kit (rings and the cursor placed by element), baked rings for screenshot videos, `fromTo` tweens, overlays and the outro credit line.
 Check and render by `references/step-4-deliver.md`, in this order:
 
-1. `npx hyperframes check` in `composition/` passes with zero errors, contrast included.
-2. `npx hyperframes snapshot` at every highlight, result and mid-transition; describe each still in one sentence before judging it.
-3. `npx hyperframes preview`: give the user the URL and ask them to watch for wrong labels or order; render without waiting, and redo it if they find one.
+1. `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py check` in `composition/` passes with zero errors, contrast included.
+2. `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot` at every highlight, result and mid-transition; describe each still in one sentence before judging it.
+3. `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py preview`: give the user the URL and ask them to watch for wrong labels or order; render without waiting, and redo it if they find one.
    In `explainer` and `promo` mode, write the preview stills first (the render command plus `--stills`) and wait for approval (`references/explainer.md`, "Stop 2: preview stills").
-4. Write `captions.srt`, then render with the wrapper, never `npx hyperframes render` directly:
+4. Write `captions.srt`, then render with the wrapper, never `hyperframes render` directly:
    `uv run --project <skill-dir>/scripts <skill-dir>/scripts/render.py composition <video-name>.mp4 --work work --plan showhow-plan.md [-- --docker]`.
 5. Pull frames from every mp4 at each ring and result moment; snapshots alone don't prove the render:
    `uv run --project <skill-dir>/scripts <skill-dir>/scripts/frame_sheet.py <mp4> --overlays work/rings.overlays.json -o work/check.jpg`.

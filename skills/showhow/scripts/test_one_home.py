@@ -61,6 +61,14 @@ def main() -> None:
     for word in BANNED_WORDS:
         found = docs_stating(rf'"{re.escape(word)}"')
         assert not found, f'"{word}" is quoted in {found}; name the P-words gate (BANNED_WORDS) instead'
+    # the Hyperframes version: tools.py's HYPERFRAMES is the one pin; docs and scripts call tools.py, never bare npx
+    readme = SKILL.parent.parent / "README.md"
+    texts = [p for p in [*SKILL.rglob("*.md"), *SCRIPTS.glob("*.py"), *SCRIPTS.glob("*.ps1"), readme]
+             if p.name not in ("tools.py", "test_one_home.py") and not {".venv", "out"} & set(p.relative_to(SKILL.parent.parent).parts)]
+    for p in texts:
+        text = p.read_text(encoding="utf-8")
+        assert not re.search(r"hyperframes@\d", text), f"{p.name} names a Hyperframes version; the pin lives in tools.py only"
+        assert not re.search(r"npx(\.cmd)?\s+(-y\s+)?hyperframes\b", text), f"{p.name} calls npx hyperframes unpinned; use scripts/tools.py"
     print("ok")
 
 

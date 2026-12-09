@@ -314,22 +314,36 @@ def rendered_after(composition: Path, mp4s: list[Path]) -> bool:
 
 def write_stills(copy: Path, times: list[float], dest: Path, run: Callable[[list[str]], tuple[int, str]] = run_cli,
                  extra: list[str] | None = None) -> None:
-    """One snapshot per time of the format copy, renamed in time order to dest/scene-NN.png; contact sheets removed.
+    """One snapshot per time of the format copy, renamed in --at order to dest/scene-NN.png; contact sheets removed.
     `extra` goes to the snapshot command (check_fixture.py passes --no-browser-gpu)."""
     if dest.exists():
         shutil.rmtree(dest)  # stale stills from an earlier plan would pass for this one
-    cmd = hyperframes("snapshot", copy, "--no-end", "--describe", "false", "--at", ",".join(f"{t:g}" for t in times), "-o", dest, *(extra or []))
+    cmd = hyperframes("snapshot", copy, "--no-end", "--at", ",".join(f"{t:g}" for t in times), "-o", dest, "--json", *(extra or []))
     code, text = run(cmd)
-    # The CLI numbers frames in --at order; sort by that number, since frame-10 sorts before frame-2 as text.
-    frames = sorted(dest.glob("frame-*-at-*.png"), key=lambda p: int(p.name.split("-")[1])) if dest.is_dir() else []
+    # The --json envelope lists the stills in --at order, so no file names are parsed.
+    report = envelope(text)
+    frames = [Path(f["path"]) for f in report.get("frames", []) if Path(f["path"]).is_file()]
     if code != 0 or len(frames) != len(times):
         tail = "\n".join(text.splitlines()[-TAIL_LINES:])
         raise SystemExit(f"snapshot of {copy} wrote {len(frames)} of {len(times)} stills (exit {code}):\n{tail}")
     for i, frame in enumerate(frames, 1):
         frame.replace(dest / f"scene-{i:02d}.png")
-    for sheet in dest.glob("contact-sheet*.jpg"):
-        sheet.unlink()
+    for sheet in report.get("contactSheets", []):
+        Path(sheet).unlink(missing_ok=True)
     print(f"stills: {len(frames)} in {dest}")
+
+
+def envelope(text: str) -> dict:
+    """The JSON object a `--json` Hyperframes command prints; run_cli mixes its progress lines (stderr) in, so take the
+    first line-start "{" that parses. {} when there is none."""
+    for m in re.finditer(r"^\{", text, re.M):
+        try:
+            found, _ = json.JSONDecoder().raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if isinstance(found, dict):
+            return found
+    return {}
 
 
 def bake_poster(output: Path, at: float, work: Path, run: Callable[[list[str]], tuple[int, str]] = run_cli) -> None:

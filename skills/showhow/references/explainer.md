@@ -176,7 +176,7 @@ Show its still at the script approval stop (`references/step-2-plan.md`, "Per-vi
 ## Stop 2: preview stills
 
 Explainer only.
-After `npx hyperframes check` passes and before the render, write one still per scene in each chosen format to `work/preview/<format>/scene-NN.png`, show them, and wait for the user's approval.
+After `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py check` passes and before the render, write one still per scene in each chosen format to `work/preview/<format>/scene-NN.png`, show them, and wait for the user's approval.
 Other modes keep "render without waiting".
 
 - **Command:** write `captions.srt` first (`references/step-4-deliver.md`), then

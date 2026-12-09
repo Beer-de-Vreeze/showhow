@@ -24,6 +24,10 @@ It holds nothing but these:
   Each part that moves is a `<g id="<part>">`; `head` is required.
   Usual parts: `head`, `arm-l`, `arm-r`, `leg-l`, `leg-r`, and extras the figure has (`ear-l`, `tail`, `scarf-tail`, a strand of hair).
   For faces: `eyes` (inside `head`; `blink` and `look` move it) and the mouth shapes `mouth-smile`, `mouth-open`, `mouth-flat` and `mouth-frown`, the smile shown and the others with `opacity="0"`; `person.py`'s `mouths()` draws all four from a smile path.
+  Optional, drawn by `person.py` for every person: the brow shapes `brows-flat`, `brows-up`, `brows-worry` (inside `head`), the eye shapes `eyes-dot`, `eyes-wide`, `eyes-squint`, `eyes-closed` (inside `eyes`) and per arm the hand shapes `hand-l-open`, `hand-l-grip`, `hand-l-point` (inside `arm-l`; `hand-r-*` inside `arm-r`), the first of each shown and the others with `opacity="0"`.
+  A kit without them passes the check and animates: `brows`, `eyes` and `hand` do nothing on it, and `point` and `carry` leave its hands alone.
+  A group is shaped only when its rest shape (`brows-flat`, `eyes-dot`, `hand-<side>-open`) exists, and only `arm-l` and `arm-r` have hands.
+  Keep every hand shape inside the open hand's box: the arm's box places its pivot and the hand `carry` holds a prop in.
   Draw it front-facing, in the video's line weight, with the feet on the bottom edge.
 - `cast.json`: `name` (the folder name), `source` (who drew it, from what), `licence` (and the permission for a character you do not own), and `pivots`: the point each part turns around, as a percentage of that part's box (`"arm-r": "30% 6%"` is the shoulder).
 
@@ -90,12 +94,14 @@ showhowCast(tl, "#s5b")
 | `pose(t, { part: deg, ... }, { dur, ease })` | Any parts to any angle around their pivots (0 is the drawn pose), or any transform (`{ eyes: { x: 4 } }`) |
 | `move(t, { x, y, rotation, scale, dur, ease })` | The whole character relative to its resting place: lean, slide, grow |
 | `wave(t, { arm, times, up, swing })` | Raises an arm, waves, lowers it |
-| `point(t, { at, angle, arm, hold })` | Aims an arm at an element (`at`, a selector) or an angle; picks the arm on the target's side |
+| `point(t, { at, angle, arm, hold, touch })` | Aims an arm at an element (`at`, a selector) or an angle; picks the arm on the target's side; the hand shows `point` until the arm lowers, beside a target within reach (people stand behind props, so a hand on one is hidden); `touch: true` is a reach instead: the open hand onto the target |
+| `take(t, { part: deg, ... }, { hold })` | An action as a take: each part winds up a little the other way, acts to the pose (as `pose` takes it), holds `hold` seconds (`Infinity` stays) and settles back to the pose before; `head` and `eyes` lead, the other parts follow; the timings are `TAKE` in `showhow-cast.js` |
+| `hand(t, shape, { arm })`, `brows(t, shape)`, `eyes(t, shape)` | Hand `open`, `grip` or `point` on one arm (default `arm-r`); brows `flat`, `up` or `worry`; eyes `dot`, `wide`, `squint` or `closed`. Each does nothing on a kit without that shape. A reaction is a combination: surprise is brows `up`, eyes `wide`, mouth `open`; worry is brows `worry`, mouth `frown` |
 | `hop(t, { height, dur })`, `squash(t, { amount })` | A hop in place that lands with a squash; a squash on its own (a landing, a crouch) |
-| `nod(t, { times })`, `shake(t, { times })`, `look(t, dir, { hold })` | Yes, no, and a glance `left`, `right`, `up` or `down` (head tilt and eyes) |
+| `nod(t, { times })`, `shake(t, { times })`, `look(t, dir, { hold })` | Yes, no, and a glance `left`, `right`, `up` or `down` (head tilt, eyes, and glasses with the eyes) |
 | `blink(t, { times })`, `mouth(t, shape)`, `talk(t, { dur, rate })` | Faces: a blink; `smile`, `open`, `flat` or `frown`; the mouth flapping open and shut while its line plays |
 | `face(t, "left" \| "right")` | Mirrors the character to face a side |
-| `carry(t, { prop, to, arm, dur, ease })` | Carries a placed prop (`prop`, a selector) to a slot of the set (`to`, `"desk-left"`): the prop's hold anchor snaps to the hand (the tip of `arm`, default the arm on the prop's side) and the character walks across with the arm held, so the prop is on the hand at every time and its rest anchor lands on the slot at `t + dur`. Reach first with `point(t - 0.6, { at: prop, hold: Infinity })`; throws when the character or the prop would rest over a `data-keep-clear` element |
+| `carry(t, { prop, to, arm, dur, ease })` | Carries a placed prop (`prop`, a selector) to a slot of the set (`to`, `"desk-left"`): the prop's hold anchor snaps to the hand (the tip of `arm`, default the arm on the prop's side) and the character walks across with the arm held, so the prop is on the hand at every time and its rest anchor lands on the slot at `t + dur`; the hand shows `grip` from `t` and `open` again at `t + dur`. Reach first with `point(t - 0.6, { at: prop, hold: Infinity, touch: true })`; throws when the character or the prop would rest over a `data-keep-clear` element |
 | `wiggle(t, part, { deg, times, dur })` | Rocks an ear, a tail or hair around its pivot |
 | `idle(t, { dur, sway })` | Stays alive while it waits: a slow sway and a blink every few seconds |
 
@@ -103,6 +109,8 @@ These are building blocks: combine `pose`, `move` and the faces into the gesture
 Every move writes `fromTo` tweens with `immediateRender: false`, so each frame is a function of time.
 A character may stand inside a set that a format's CSS scales and moves (`scenario.md`); its `x` and `y` are then in the set's pixels.
 `showhowCast(tl, sel, { inFrame: true })` also throws when `enter`, `move` or `carry` would rest the character's box, or a carried prop's, partly outside the frame, so a format laid out too tight fails its `hyperframes check`.
+Both checks measure under the camera of `showhowCast.frame` (`scenario.md`, "Camera") at the time the character or prop comes to rest.
+A person a camera shot frames on purpose (a part of them, such as the head, in its region) may have the body cut by the frame while that shot is current, never the head; everyone else keeps the whole-body rule.
 Beat-lock entrances and the outro gesture like any other reveal (`audio.md`, "Beat and cue sources").
 `scripts/fixtures/cast-demo/` uses the moves on three characters; render it after changing the moves, the kits or the injector.
 

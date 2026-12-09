@@ -52,7 +52,7 @@ Suggested plan notation:
 Audio-reactive treatment: subtle; the hero glow and product card presence breathe on strong beats. No waveform/equalizer visuals.
 ```
 
-Hyperframes implementation note: run `npx hyperframes beats --json` in the composition (`hyperframes-cli` `references/beats.md`) and key each swell into the timeline at a beat time minus the scene's `data-start`.
+Hyperframes implementation note: run `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats --json` in the composition (`hyperframes-cli` `references/beats.md`) and key each swell into the timeline at a beat time minus the scene's `data-start`.
 On calm music with low `bpmConfidence`, use only the hook, card and outro swells.
 
 ---
@@ -117,7 +117,7 @@ Prefer low/medium HF risk for polished and repeated moments; reserve high-risk f
 For a sound the library lacks (a camera shutter, a door, a train horn in a `--source general` video), fetch one with media-use: CC0 or CC BY from Openverse, else its bundled offline set.
 
 ```bash
-npx hyperframes media-use resolve --type sfx --intent "<concrete sound, e.g. camera shutter>" --project <output-dir>/composition --json
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py media-use resolve --type sfx --intent "<concrete sound, e.g. camera shutter>" --project <output-dir>/composition --json
 ```
 
 Copy the printed `path` into `assets/sfx/fetched/` and reference it from there.
@@ -333,7 +333,7 @@ uv run --project <skill-dir>/scripts python <skill-dir>/scripts/suno_music.py <o
    `--start <s>` overrides the choice; the output names the start and why.
    It then trims to the video length plus a short tail with a fade-out and writes `composition/assets/music/suno-bed.mp3`.
    It writes `- track: work/music/<file>` into the plan's `## Audio`, so P-audio passes; a `- track:` path outside `work/music/` is refused.
-   It runs the cue analysis (`analyze_music_cues.py`, or `npx hyperframes beats` when that cannot run) and writes `work/music/music.json` with `start_offset`, `tempo` and `duck_volume`.
+   It runs the cue analysis (`analyze_music_cues.py`, or `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats` when that cannot run) and writes `work/music/music.json` with `start_offset`, `tempo` and `duck_volume`.
    `duck_volume` is the rule above applied to the measured voice clips in `composition/assets/voice/`, so run it after the narration exists, or pass `--voice <clip.wav>`; use it as the bed's `data-volume` under narration.
 4. It appends one Suno line to `work/sources.md` (track, plan, date) and writes no music line to `credits.txt` or the outro credit line: the Terms need no credit.
    Say in the delivery notes that Suno gives no copyright guarantee.
@@ -413,7 +413,7 @@ uv run --project <skill-dir>/scripts --group music \
    After the music is wired into the composition:
 
 ```bash
-npx hyperframes beats <output-dir>/composition
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats <output-dir>/composition
 ```
 
 It writes a beat grid with a normalized `strength` (0-1) per beat and no `strongCues` array: take the highest-`strength` beats as strong cues (output path: hyperframes-cli `beats` guidance).

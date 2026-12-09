@@ -3,7 +3,7 @@
 ## Validate
 
 ```bash
-npx hyperframes check composition   # from <output-dir>; the single pre-render gate - fix every error it reports
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py check composition   # from <output-dir>; the single pre-render gate - fix every error it reports
 ```
 
 Fix all errors, including contrast failures (WCAG 1.4.3 Contrast (Minimum), Level AA; they gate as errors).
@@ -29,13 +29,13 @@ Other escape hatches that exist: `data-layout-allow-overflow` (intentional ellip
 Then capture key frames and look at them:
 
 ```bash
-npx hyperframes snapshot composition   # PNG key frames
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot composition   # PNG key frames
 ```
 
 Snapshot every ring moment and every result, in one call, into `work/snap/`:
 
 ```bash
-npx hyperframes snapshot composition --no-end --describe false -o work/snap --at 4.5,16.5,21.5,24
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot composition --no-end -o work/snap --at 4.5,16.5,21.5,24
 ```
 
 Read the contact sheets it writes and **describe every frame in one sentence** (what is on screen, what the viewer should look at) before you judge any of them; a frame you can't describe, or that reads as an empty slide, is a finding.
@@ -57,7 +57,7 @@ Fix, re-run `check`, and re-snapshot only the frames you changed.
 ## Preview
 
 ```bash
-npx hyperframes preview composition
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py preview composition
 ```
 
 Tell the user the preview is running and give them the localhost URL.
@@ -67,7 +67,7 @@ Don't wait for an answer: render now, and re-render if they find a wrong label o
 
 ## Render
 
-Render with the wrapper, never `npx hyperframes render` directly: with `--quiet` a failed render can exit non-zero with no error message and no file.
+Render with the wrapper, never `hyperframes render` directly: with `--quiet` a failed render can exit non-zero with no error message and no file.
 The wrapper never passes `--quiet`, logs everything to `work/render.log`, succeeds only when this run wrote a non-empty mp4, retries once, and prints the log tail when it fails twice.
 
 Write `captions.srt` first (below): the wrapper takes each scene's settled moment from it.
@@ -154,7 +154,7 @@ Look at it; if it is weak, make a caption-free poster from a copy with the capti
 ```bash
 cp -r composition work/poster
 # add `.cap { display: none !important; }` (your caption selector) to work/poster/index.html's <style>
-npx hyperframes snapshot work/poster --at <seconds> --no-end -o work/poster-snap --describe false
+uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot work/poster --at <seconds> --no-end -o work/poster-snap
 ffmpeg -y -i work/poster-snap/frame-00-at-<seconds>s.png -q:v 2 <video-name>.jpg
 ffmpeg -y -i <video-name>.mp4 -i <video-name>.jpg \
   -filter_complex "[0:v][1:v]overlay=0:0:enable='eq(n,0)'[v]" \

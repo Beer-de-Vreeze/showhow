@@ -255,7 +255,7 @@ A `scene3d` scene with `"kind": "custom"` (`3d-scenes.md`, "Custom") is the one 
 
 1. Before Stop 1, write the module and a one-scene composition for it in `work/scene3d-preview/`, starting from a copy of `<skill-dir>/scripts/fixtures/custom-helix/`.
 2. Stage it with `stage.py` and the video's theme or brand, as in `step-3-compose.md`.
-3. Snapshot the moment the narration names its key part: `npx hyperframes snapshot work/scene3d-preview --at <seconds>`.
+3. Snapshot the moment the narration names its key part: `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot work/scene3d-preview --at <seconds>`.
 4. Look at the still yourself and fix what reads as programmer art (grey fills, missing outlines, the object clipped or under a label), then show it with the script and wait.
 
 A rejected still means a changed module or a different `Visual:`, never a build that goes on past it.
@@ -299,7 +299,7 @@ A `scenario` scene may name a prop the library lacks (`explainer.md`, "Scenario"
 3. Copy the prop folder into the preview's own props folder, `work/prop-preview/props/<name>/`, where `prop.py inject` looks for a per-video prop.
 4. Stage it in the video's theme or brand: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/stage.py work/prop-preview --theme <theme>` (or `--brand <name>`).
 5. Fill the set and the props: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py inject work/prop-preview`.
-6. Snapshot it: `npx hyperframes snapshot work/prop-preview --at 1 --no-end -o work/prop-preview/stills`; the still is `stills/frame-00-at-1s.png`.
+6. Snapshot it: `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot work/prop-preview --at 1 --no-end -o work/prop-preview/stills`; the still is `stills/frame-00-at-1s.png`.
    For a prop with more than one state, change `data-state`, run step 5 and this step again, and show a still per state.
 7. Look at the still yourself and fix what reads as programmer art (the prop too small or too big beside the desk, floating off its slot, no ink outline where the library props have one, a state that does not read), then show it with the script and wait.
 
@@ -308,7 +308,7 @@ A rejected still means a changed prop or a different `Visual:`, never a build th
 ## Audio planning
 
 - **Voice** leads. Everything else sits under it.
-- **Kokoro voice**: the `## Style` `- Voice:` id (`af_heart` by default; `npx hyperframes tts --list` shows them); `narrate.py` uses it unless `## Audio` names a voice.
+- **Kokoro voice**: the `## Style` `- Voice:` id (`af_heart` by default; `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py tts --list` shows them); `narrate.py` uses it unless `## Audio` names a voice.
 - **ElevenLabs voice** (`tts: elevenlabs`): pick one that fits the style and the language before Stop 1.
   List the account's voices with the session's ElevenLabs connector (its list-voices tool), or with the SDK when `ELEVENLABS_API_KEY` is set:
   `uv run --project <skill-dir>/scripts --group elevenlabs python -c "import os; from elevenlabs.client import ElevenLabs; [print(v.voice_id, v.name, v.labels) for v in ElevenLabs(api_key=os.environ['ELEVENLABS_API_KEY']).voices.search().voices]"`.

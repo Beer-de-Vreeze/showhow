@@ -2,6 +2,7 @@
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/test_check_fixture.py
 """
 
+import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -36,17 +37,20 @@ def main() -> None:
         else:
             raise AssertionError("stills of different sizes must fail, not compare")
 
-        # The pair is the first and the last --at time, in --at order even past 10 stills (frame-10 sorts before
-        # frame-2 as text), taken by render.write_stills with --no-browser-gpu (SwiftShader).
+        # The pair is the first and the last --at time, in --at order even past 10 stills (the --json envelope's
+        # order, not the file names'), taken by render.write_stills with --no-browser-gpu (SwiftShader).
         calls = []
 
         def snapshot(cmd):
             calls.append(cmd)
             dest = Path(cmd[cmd.index("-o") + 1])
             dest.mkdir(parents=True, exist_ok=True)
+            frames = []
             for i, at in enumerate(cmd[cmd.index("--at") + 1].split(",")):
-                (dest / f"frame-{i}-at-{at}s.png").write_text(f"{i}", encoding="utf-8")
-            return 0, "ok\n"
+                p = dest / f"frame-{i}-at-{at}s.png"  # unpadded: frame-10 sorts before frame-2 as text
+                p.write_text(f"{i}", encoding="utf-8")
+                frames.append({"path": str(p), "time": float(at)})
+            return 0, json.dumps({"ok": True, "frames": frames, "contactSheets": []}) + "\n"
         at = "3," + ",".join(str(n) for n in range(4, 14)) + ",3"
         first, last = snapshot_pair(d / "comp", at, d / "stills", run=snapshot)
         assert (first.read_text(encoding="utf-8"), last.read_text(encoding="utf-8")) == ("0", "11"), (first, last)

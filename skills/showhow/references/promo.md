@@ -155,7 +155,7 @@ Like the explainer:
 1. **Stop 1: the drafted script.**
    Show the script and the plan's render count, and with paid audio the cost estimate and the ElevenLabs voice pick (`audio.md`, "Cost estimate"), and wait for approval before building anything.
 2. **Stop 2: preview stills.**
-   After `npx hyperframes check` and before the render, write the stills with the render wrapper's `--stills` and wait for approval.
+   After `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py check` and before the render, write the stills with the render wrapper's `--stills` and wait for approval.
    Show the teaser's stills from `work/preview/teaser/<format>/` with the master's.
 
 ## Partner products
