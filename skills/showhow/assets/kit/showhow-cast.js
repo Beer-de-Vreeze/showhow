@@ -54,12 +54,13 @@
   // shortcut: checks where a move comes to rest (the unrotated box; for a peek, the head, over its hold), not the path on
   // the way, a tilted or scaled outline, or a caption that appears later while the character still stands there (the
   // next move is not known yet); check those too if a character ever covers a caption in a render.
-  const covered = (frameEl, b, t, until = t) => {
+  const covered = (frameEl, b, t, until = t, sceneOnly = false) => {
     const { box } = geometry(frameEl);
     for (const n of document.querySelectorAll("[data-keep-clear]")) {
       // another scene's label is not on screen with this one; this scene's and the enclosing captions' are
       const home = n.closest("[data-composition-id]");
       if (home && !home.contains(frameEl)) continue;
+      if (sceneOnly && home !== frameEl) continue; // furniture: the scene's own labels, not the captions of index.html
       const clip = n.closest("[data-start]");
       if (clip && frameEl.contains(clip) && clip !== frameEl) {
         const s = Number(clip.getAttribute("data-start")), d = Number(clip.getAttribute("data-duration"));
@@ -127,7 +128,7 @@
     if (r.inFrame && (whole.x < -0.5 || whole.y < -0.5 || whole.x + whole.w > W + 0.5 || whole.y + whole.h > H + 0.5)) {
       throw new Error(`showhowCast: ${r.name} ${r.what} at ${+T.toFixed(3)}s would ${closeUp ? "have its head" : "rest"} partly outside the ${W}x${H} frame (inFrame${closeUp ? ", in a close-up" : ""}); lay the format out again, frame the camera wider or move the character`);
     }
-    const name = covered(r.frameEl, b, T, Math.max(T, until));
+    const name = covered(r.frameEl, b, T, Math.max(T, until), r.sceneOnly);
     if (name) throw new Error(`showhowCast: ${r.name} ${r.what} at ${+T.toFixed(3)}s would cover ${name} (data-keep-clear) with its box ${[b.x, b.y, b.w, b.h].map(Math.round).join(",")}; move the character, the camera or the time`);
   };
   const record = (r) => { rests.push(r); if (r.b) check(r, r.t); };
@@ -508,8 +509,9 @@
   // All the shots on a set make one camera, a pure function of time (cameraAt): one tween per set writes it, the checks
   // read it, and the calls may come in any order; shots on one set may not overlap in time.
   // Each call checks the whole set under the camera again: every rest at its time; at the end of each shot, until the
-  // next one, each character's, carried prop's and state-switched prop's last rest (inFrame and data-keep-clear) and each
-  // prop in the shot's list (data-keep-clear); the set's other furniture may pass under a caption band. A person with a part in a shot's region is framed on purpose: their body may leave the frame while
+  // next one, each character's, carried prop's and state-switched prop's last rest (inFrame and data-keep-clear) and every
+  // placed prop (data-keep-clear: the scene's labels for all, the captions of index.html only for the props in the shot's
+  // list, so the set's furniture may pass under the caption band). A person with a part in a shot's region is framed on purpose: their body may leave the frame while
   // that shot is current, their head may not. It throws naming what fails.
   // shortcut: checks the camera at rests and at the end of each shot, not the frames in between, and not a data-keep-clear
   // element inside the set (labels and captions are outside it); check those if a still ever shows one.
@@ -591,9 +593,9 @@
     shots.forEach((s, i) => {
       const done = s.t + s.dur, next = shots[i + 1]?.t ?? Infinity, last = lastAt(done);
       for (const r of last.values()) if (r.b && done <= r.end) at(r, done, next);
-      // a prop the shot was told to frame, as laid out; the set's other furniture may pass under a caption band
+      // every placed prop in view, as laid out, against the scene's labels; against the captions of index.html only the props
       for (const n of setEl.querySelectorAll("[data-prop]")) {
-        if (!last.has(n) && s.given.some((g) => g === n || n.contains?.(g))) at({ el: n, name: n.id ? "#" + n.id : "a prop", b: box(n), head: null, t: done, until: done, inFrame: false, frameEl, what: "as laid out" }, done, next);
+        if (!last.has(n)) at({ el: n, name: n.id ? "#" + n.id : "a prop", b: box(n), head: null, t: done, until: done, inFrame: false, frameEl, what: "as laid out", sceneOnly: !s.given.some((g) => g === n || n.contains?.(g)) }, done, next);
       }
     });
     return framing;

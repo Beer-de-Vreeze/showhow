@@ -377,9 +377,14 @@ for (const fmt of Object.keys(FORMATS)) {
   const DESK = [700, 760, 400, 200], dry = scene("landscape"), cam = dry.frame(3, ["note", "q"]), [dx, dy, dw, dh] = dry.onScreen(DESK, cam);
   const band = [dx, dy + dh / 2, Math.min(dw, 1920 - dx), 80];
   if (!(band[1] < 1080 && band[0] < 1920)) fail("the desk leaves the frame in the push-in; this case tests nothing");
-  const build = (sels) => { const sc = scene("landscape"); sc.put(`#${sc.id}-desk`, sc.at0(...DESK), { "data-prop": "desk" }); sc.label(band); sc.person().enter(1); sc.frame(3, sels); };
+  // the caption plate lives in index.html: its composition is the main root, which holds the scene
+  const main = { contains: () => true };
+  const caption = (sc) => { const n = sc.label(band); n.id = `${sc.id}-cap`; n.closest = (q) => (q === "[data-composition-id]" ? main : null); };
+  const build = (sels, mark = caption) => { const sc = scene("landscape"); sc.put(`#${sc.id}-desk`, sc.at0(...DESK), { "data-prop": "desk" }); mark(sc); sc.person().enter(1); sc.frame(3, sels); };
   build(["note", "q"]);
-  throws(() => build(["note", "q", "desk"]), /desk.*#c\d+-label/, "a push-in that puts a listed prop under the caption band");
+  throws(() => build(["note", "q", "desk"]), /desk.*#c\d+-cap/, "a push-in that puts a listed prop under the caption band");
+  // the scene's own label is checked against every placed prop in view, listed or not (the unlocked monitor a label is about)
+  throws(() => build(["note", "q"], (sc) => sc.label(band)), /#c\d+-desk .*#c\d+-label/, "a push-in that puts an unlisted prop under the scene's label");
   keepClear = [];
 }
 // A, on real GSAP when its build is in showhow's npm cache (stage.py fetches it there; not in CI, where this is skipped):
