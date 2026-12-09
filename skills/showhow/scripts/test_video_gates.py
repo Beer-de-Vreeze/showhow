@@ -10,7 +10,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from video_gates import KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
+from video_gates import KEEP_ABOVE_CAPTIONS, blank_runs, caption_problems, caption_warnings, first_cue_problem, flash_runs, frames_problem, last_caption_end, measure, measure_motion, still_runs, STILL_LAG
 
 HERE = Path(__file__).parent
 
@@ -70,6 +70,18 @@ def caption_units() -> None:
     broken = "1\n00:00:01 --> 00:00:02\nhello\n\n" + cue("x" * 38)
     problems = caption_problems(broken)
     assert any("timing" in p and "00:00:01 --> 00:00:02" in p for p in problems) and any("38 characters" in p for p in problems), problems
+    # Faster than the DCMP upper rate (160 words a minute) warns and still passes: 10 words in 3s is 200 a minute, in 4s 150.
+    ten = "one two three four five\nsix seven eight nine ten"
+    assert caption_problems(cue(ten, "00:00:03,000")) == [] and caption_problems(cue(ten)) == []
+    (warn,) = caption_warnings(cue(ten, "00:00:03,000"))
+    assert "cue at 0.00s" in warn and "200 words a minute" in warn and "160" in warn, warn
+    assert caption_warnings(cue(ten)) == []
+    # The voice starts within the first second in the narrow formats (G-first): the first cue's start, from the captions file.
+    def first(start: str) -> str:
+        return f"1\n00:00:{start} --> 00:00:04,000\nHello\n"
+    assert "1.4s" in first_cue_problem(first("01,400"), narrow=True)
+    assert first_cue_problem(first("00,600"), narrow=True) == ""
+    assert first_cue_problem(first("01,400"), narrow=False) == ""
 
 
 def still_end_to_end(d: str) -> None:
@@ -106,6 +118,26 @@ def still_end_to_end(d: str) -> None:
     assert "G-still FAIL" in gates(held, srt, "--plan", str(plan)).stdout
     plan.write_text(text.format(hold="Hold: yes\n"), encoding="utf-8")
     assert "G-still PASS" in gates(held, srt, "--plan", str(plan)).stdout
+
+
+def flash_end_to_end(d: str) -> None:
+    """G-flash on short generated clips (spec #86): luma set per frame by a geq expression over time T and position X, Y."""
+    def clip(name: str, lum: str, secs: float = 3) -> Path:
+        path = Path(d) / name
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"nullsrc=s=320x180:r=30:d={secs},format=yuv420p,geq=lum='{lum}':cb=128:cr=128",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)], check=True)
+        return path
+    toggle = "255*mod(floor(T*10),2)"  # black and white, 10 changes a second: 5 flashes a second
+    runs = flash_runs(clip("strobe.mp4", toggle))
+    assert runs and runs[0][0] < 0.5, runs
+    cli = subprocess.run([sys.executable, str(HERE / "video_gates.py"), str(Path(d) / "strobe.mp4")], capture_output=True, text=True)
+    assert cli.returncode == 1 and re.search(r"G-flash FAIL: .*at \d+\.\ds", cli.stdout), cli.stdout
+    assert flash_runs(clip("cut.mp4", "if(lt(T,1.5),30,220)")) == []  # one cut from dark to light
+    assert flash_runs(clip("fade.mp4", "255*T/3")) == []  # a slow fade
+    # A corner of 1/12 by 1/12 of the frame alternating is under a quarter of any field; half the frame is not.
+    assert flash_runs(clip("corner.mp4", f"if(lt(X,W/12)*lt(Y,H/12),{toggle},128)")) == []
+    assert flash_runs(clip("half.mp4", f"if(lt(X,W/2),{toggle},128)"))
+    assert "G-flash PASS" in subprocess.run([sys.executable, str(HERE / "video_gates.py"), str(Path(d) / "corner.mp4")], capture_output=True, text=True).stdout
 
 
 def gates(video: Path, srt: Path, *extra: str) -> subprocess.CompletedProcess:
@@ -154,7 +186,11 @@ def end_to_end() -> None:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=180x320:r=30:d=5.3",
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(portrait)], check=True)
         assert "G-captions FAIL" in gates(portrait, srt).stdout
+        # G-first reads the format from the frame: a late first cue fails a portrait video, not a landscape one.
+        srt.write_text("1\n00:00:01,400 --> 00:00:05,200\nHello\n", encoding="utf-8")
+        assert "G-first FAIL" in gates(portrait, srt).stdout and "G-first PASS" in gates(video, srt).stdout
         still_end_to_end(d)
+        flash_end_to_end(d)
 
 
 if __name__ == "__main__":

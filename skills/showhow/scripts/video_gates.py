@@ -16,8 +16,13 @@ G-still: no run longer than 3s where the picture above the caption band barely c
          `Hold: yes` (needs --plan), timed from the plan's scene lengths, which the composition follows (step-3-compose.md).
          Tuned on two local reference promos, see STILL_CHANGE.
 
-G-captions: every srt cue has lines of at most 37 characters (BBC), at most 2 lines in every format (a third line
-         lifts the plate into the content on feed and vertical), and stays on screen at least 0.3s per word (needs --srt).
+G-captions: every srt cue has lines of at most CAPTION_LINE_MAX characters, at most CAPTION_LINES_MAX lines in every format
+         (a third line lifts the plate into the content on feed and vertical), and stays on screen at least
+         CAPTION_SECONDS_PER_WORD per word (needs --srt). A cue faster than CAPTION_WPM_MAX words a minute (the DCMP
+         Captioning Key's upper rate) is a warning: captions match the voice, so the fix is slower narration.
+G-first: in vertical, square and feed (a frame no wider than tall) the first cue starts within FIRST_VOICE_MAX (needs --srt).
+G-flash: no more than FLASH_MAX general flashes (WCAG 2.3.1) in any second over a large enough area; see FLASH_GRID.
+         Red flashes are not measured: a person checks them.
 
 Adapted from motionmaxxing's G2 and G3 gates (github.com/Tejashmakwana/motionmaxxing, Apache-2.0).
 A mid-video hold over 3s fails G-still unless its scene is marked `Hold: yes`: showhow holds results on purpose, never by accident.
@@ -41,8 +46,10 @@ END_BLACK_MAX = 15  # frames: a designed cut to black at the very end (energy ou
 END_TAIL_MAX = 1.4
 END_TAIL_MAX_CREDITS = 3.5  # 2.5s credit line + the outro's entrance + a short result hold
 END_TAIL_MIN = 0.5
-CAPTION_LINE_MAX = 37  # characters, BBC subtitle guidelines
+CAPTION_LINE_MAX = 37  # characters per line
 CAPTION_SECONDS_PER_WORD = 0.3
+CAPTION_WPM_MAX = 160  # words a minute: the DCMP Captioning Key's upper-level rate for educational media; faster warns
+FIRST_VOICE_MAX = 1.0  # seconds: the first caption (the voice) starts by then in vertical, square and feed
 CAPTION_LINES_MAX = 2  # every format: on feed and vertical a third line lifts the plate into the content
 # G-still. A frame is compared with the one STILL_LAG frames earlier (so slow drift adds up), after both are averaged
 # down to STILL_SIZE (so film grain averages out) and with differences under STILL_DEADBAND gray levels ignored (so
@@ -93,9 +100,8 @@ def last_caption_end(srt: Path) -> float:
     return int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000
 
 
-def caption_problems(srt_text: str) -> list[str]:
-    """One message per broken rule per cue; empty means G-captions passes."""
-    problems = []
+def cues(srt_text: str):
+    """Each cue as (start, end, lines), or as a message string when its timing line does not read."""
     for block in re.split(r"\r?\n\s*\r?\n", srt_text.strip()):
         rows = block.splitlines()
         timing = next((i for i, r in enumerate(rows) if "-->" in r), None)
@@ -103,10 +109,41 @@ def caption_problems(srt_text: str) -> list[str]:
             continue
         t = [int(x) for x in re.findall(r"\d+", rows[timing])]
         if len(t) < 8:
-            problems.append(f"cue {rows[0].strip()}: timing {rows[timing].strip()!r} is not HH:MM:SS,mmm --> HH:MM:SS,mmm")
+            yield f"cue {rows[0].strip()}: timing {rows[timing].strip()!r} is not HH:MM:SS,mmm --> HH:MM:SS,mmm"
             continue
-        start, end = t[0] * 3600 + t[1] * 60 + t[2] + t[3] / 1000, t[4] * 3600 + t[5] * 60 + t[6] + t[7] / 1000
-        lines = [r for r in rows[timing + 1:] if r.strip()]
+        yield t[0] * 3600 + t[1] * 60 + t[2] + t[3] / 1000, t[4] * 3600 + t[5] * 60 + t[6] + t[7] / 1000, [r for r in rows[timing + 1:] if r.strip()]
+
+
+def caption_warnings(srt_text: str) -> list[str]:
+    """G-captions warnings: cues shown faster than CAPTION_WPM_MAX. Captions match the voice verbatim, so the fix is
+    slower narration, not shorter captions."""
+    out = []
+    for c in cues(srt_text):
+        if isinstance(c, str) or c[1] <= c[0]:
+            continue
+        start, end, lines = c
+        rate = len(" ".join(lines).split()) / (end - start) * 60
+        if rate > CAPTION_WPM_MAX + 1e-9:
+            out.append(f"cue at {start:.2f}s runs {rate:.0f} words a minute (DCMP upper rate {CAPTION_WPM_MAX})")
+    return out
+
+
+def first_cue_problem(srt_text: str, narrow: bool) -> str:
+    """G-first: in vertical, square and feed (narrow) the voice starts within FIRST_VOICE_MAX, read from the first cue."""
+    first = next((c for c in cues(srt_text) if not isinstance(c, str)), None)
+    if not narrow or first is None or first[0] <= FIRST_VOICE_MAX:
+        return ""
+    return f"the first caption starts at {first[0]:.1f}s; in a narrow format the voice starts within {FIRST_VOICE_MAX:.0f}s"
+
+
+def caption_problems(srt_text: str) -> list[str]:
+    """One message per broken rule per cue; empty means G-captions passes."""
+    problems = []
+    for c in cues(srt_text):
+        if isinstance(c, str):
+            problems.append(c)
+            continue
+        start, end, lines = c
         where = f"cue at {start:.2f}s"
         for line in lines:
             if len(line) > CAPTION_LINE_MAX:
@@ -208,6 +245,76 @@ def measure_motion(video: Path) -> list[tuple[float, float]]:
             for i in range(STILL_LAG, len(frames))]
 
 
+# G-flash: WCAG 2.3.1 "Three Flashes or Below Threshold" (Level A), general flashes only. A general flash is a pair of
+# opposing changes in relative luminance of FLASH_DELTA or more of the maximum, the darker image below FLASH_DARK; content
+# fails with more than FLASH_MAX of them in any one second over more than FLASH_AREA of any 10 degree visual field.
+# The criterion's note puts that field at 341x256 px of a 1024x768 screen, about a third of the screen each way, so the
+# frame is averaged down to a FLASH_GRID x FLASH_GRID grid (in linear light) and a field is any FLASH_FIELD x FLASH_FIELD
+# block of cells. shortcut: the field is a share of the frame, not of the viewer's eye (a phone held close shows a larger
+# angle), and a cell counts only when its own mean flashes, so a flash much smaller than a cell is missed.
+FLASH_DELTA = 0.1
+FLASH_DARK = 0.8
+FLASH_MAX = 3  # flashes a second
+FLASH_AREA = 0.25
+FLASH_GRID = 24
+FLASH_FIELD = 8  # cells: a third of FLASH_GRID
+# sRGB to linear, per channel, at 8 bits; ffmpeg applies it before it averages the frame down.
+LINEAR = "if(lte(val,10),val/12.92,pow((val/255+0.055)/1.055,2.4)*255)"
+
+
+def transitions(lum: list[float]) -> list[int]:
+    """Frame indices where a luminance series completes a swing of FLASH_DELTA against the last turning point, in the
+    opposite direction to the swing before, with the darker end under FLASH_DARK. A fade counts once, however long."""
+    out, pivot, way = [], lum[0] if lum else 0.0, 0
+    for i, v in enumerate(lum):
+        if way and (v - pivot) * way > 0:  # still going the same way: the turning point moves on
+            pivot = v
+        elif abs(v - pivot) >= FLASH_DELTA:
+            if min(v, pivot) < FLASH_DARK:
+                out.append(i)
+            way, pivot = (1 if v > pivot else -1), v
+    return out
+
+
+def flash_runs(video: Path, fps: int = FPS) -> list[tuple[float, float]]:
+    """(start, end) seconds of the one-second windows where more than FLASH_MAX general flashes cover more than FLASH_AREA
+    of a field; overlapping windows are merged."""
+    g = FLASH_GRID
+    vf = f"format=rgb24,lutrgb=r='{LINEAR}':g='{LINEAR}':b='{LINEAR}',scale={g}:{g}:flags=area"
+    result = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                            capture_output=True, check=False)
+    if result.returncode != 0:
+        raise SystemExit(f"ffmpeg failed on {video}: {result.stderr.decode('utf-8', 'replace').strip()[-500:]}")
+    size = g * g * 3
+    raw = result.stdout
+    frames = [raw[i:i + size] for i in range(0, len(raw) - size + 1, size)]
+    # Each cell's relative luminance per frame (0-1), then the frames where it completes a transition.
+    cells = [transitions([(0.2126 * f[k] + 0.7152 * f[k + 1] + 0.0722 * f[k + 2]) / 255 for f in frames]) for k in range(0, size, 3)]
+    n, limit = len(frames), 2 * FLASH_MAX + 1  # more than FLASH_MAX pairs of opposing changes
+    counts = []
+    for times in cells:  # transitions in the second that starts at each frame
+        row, j = [0] * n, 0
+        for f in range(n):
+            while j < len(times) and times[j] < f:
+                j += 1
+            row[f] = sum(1 for t in times[j:j + limit] if t < f + fps)
+        counts.append(row)
+    need = FLASH_AREA * FLASH_FIELD * FLASH_FIELD
+    runs: list[tuple[float, float]] = []
+    for f in range(n):
+        hot = [counts[k][f] >= limit for k in range(g * g)]
+        if sum(hot) <= need:
+            continue
+        if any(sum(hot[(y + dy) * g + x + dx] for dy in range(FLASH_FIELD) for dx in range(FLASH_FIELD)) > need
+               for y in range(g - FLASH_FIELD + 1) for x in range(g - FLASH_FIELD + 1)):
+            start, end = f / fps, (f + fps) / fps
+            if runs and start <= runs[-1][1]:
+                runs[-1] = (runs[-1][0], end)
+            else:
+                runs.append((start, end))
+    return runs
+
+
 def frames_problem(count: int, duration: float, fps: int = FPS) -> str:
     """G-frames: a render can exit cleanly and still drop frames (brag-slim, step 3); the count must be duration x fps, within one."""
     want = round(duration * fps)
@@ -256,13 +363,28 @@ def main() -> int:
     else:
         print(f"G-still PASS: no run over {STILL_MAX_RUN:.0f}s under {STILL_CHANGE}% change per frame")
 
+    if flashes := flash_runs(args.video):
+        failed = True
+        where = ", ".join(f"{s:.1f}s-{e:.1f}s" for s, e in flashes)
+        print(f"G-flash FAIL: more than {FLASH_MAX} general flashes in a second at {where}; slow or remove the luminance changes")
+    else:
+        print(f"G-flash PASS: no more than {FLASH_MAX} general flashes in any second (red flashes are not measured: left to a person)")
+
     if args.srt:
-        problems = caption_problems(args.srt.read_text(encoding="utf-8"))
+        srt_text = args.srt.read_text(encoding="utf-8")
+        problems, warnings = caption_problems(srt_text), caption_warnings(srt_text)
         if problems:
             failed = True
             print("G-captions FAIL: " + "; ".join(problems))
         else:
-            print("G-captions PASS: lines within 37 characters, line count and reading time within limits")
+            print(f"G-captions PASS: lines within {CAPTION_LINE_MAX} characters, line count and reading time within limits"
+                  + ("; warning: " + "; ".join(warnings) + "; slow the narration, the captions match it" if warnings else ""))
+        width, height = frame_size(args.video)
+        if problem := first_cue_problem(srt_text, narrow=width <= height):
+            failed = True
+            print(f"G-first FAIL: {problem}; start the narration sooner")
+        else:
+            print("G-first PASS: " + ("the voice starts within the first second" if width <= height else "landscape: no first-second limit"))
         tail = duration - last_caption_end(args.srt)
         credits = (args.srt.parent / "credits.txt").exists()
         limit = END_TAIL_MAX_CREDITS if credits else END_TAIL_MAX
@@ -276,6 +398,7 @@ def main() -> int:
             print(f"G-end PASS: {tail:.2f}s past the last caption (max {limit}s{why})")
     else:
         print("G-captions SKIPPED: no --srt given")
+        print("G-first SKIPPED: no --srt given")
         print("G-end SKIPPED: no --srt given")
 
     return 1 if failed else 0
