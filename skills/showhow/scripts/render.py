@@ -140,8 +140,14 @@ def normalize_loudness(
         return code, text
 
     def fail(what: str, text: str) -> SystemExit:
+        if "Permission denied" in text:  # Windows: another process (a player, a gates run reading it) holds the mp4
+            return in_use()
         tail = "\n".join(text.splitlines()[-TAIL_LINES:])
         return SystemExit(f"loudness {what} failed; {output} is unchanged. Log tail ({log}):\n{tail}")
+
+    def in_use() -> SystemExit:
+        return SystemExit(f"loudness normalisation failed: {output} is in use by another process (a player, or video_gates.py "
+                          "reading it); it is unchanged. Close it and rerun.")
 
     ffmpeg, ffprobe = tool("ffmpeg"), tool("ffprobe")
     code, text = logged([ffprobe, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(output)])
@@ -179,7 +185,7 @@ def normalize_loudness(
         tmp.replace(output)
     except PermissionError:
         tmp.unlink(missing_ok=True)
-        raise SystemExit(f"loudness normalisation could not replace {output} (open in a player?); it is unchanged. Close it and rerun.")
+        raise in_use()
     print(f"loudnorm: {i} LUFS, {tp} dBTP -> {TARGET} ({output})")
 
 

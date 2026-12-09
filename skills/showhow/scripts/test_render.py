@@ -292,6 +292,15 @@ def main() -> None:
         assert out.read_bytes() == b"rendered"
         assert not list(root.glob("*.loudnorm.mp4")), "temp file left behind"
 
+        # loudnorm_file_in_use: another process holding the mp4 (gates reading it, a player) makes ffmpeg answer
+        # "Permission denied" on Windows; the error says the file is in use, and the mp4 is left as it was.
+        class Locked(FakeFfmpeg):
+            def __call__(self, cmd):
+                self.calls.append(cmd)
+                return 1, f"{out}: Permission denied\n"
+        expect_exit(lambda: normalize_loudness(out, work, run=Locked()), "in use by another process")
+        assert out.read_bytes() == b"rendered"
+
         # loudnorm_silent_video_skips: no audio stream, no ffmpeg pass.
         silent = FakeFfmpeg(probe="")
         normalize_loudness(out, work, run=silent)
