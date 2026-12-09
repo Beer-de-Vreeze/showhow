@@ -24,7 +24,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as t:
         root = Path(t)
         cast = root / "cast"
-        # check: the fixture kit and a minimal kit pass; each problem is named
+        # check: the fixture kit and a minimal kit pass; each problem is named. Neither has the optional face and hand shapes
+        # (brows-*, eyes-*, hand-*, which person.py draws): a kit without them still passes.
+        assert not any(p in good_svg + (STARTERS / "bear" / "character.svg").read_text(encoding="utf-8") for p in ("brows-", "eyes-", "hand-"))
         assert check(FIXTURE_CAST / "bear") == [], check(FIXTURE_CAST / "bear")
         assert check(kit(cast, "bo", good_svg, good_meta)) == []
         for starter in ("blob", "robot", "fox", "person", "bear", "owl"):

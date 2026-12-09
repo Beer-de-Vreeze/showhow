@@ -29,6 +29,7 @@ HAIR = {"brown": "#4A3426", "black": "#1F1B1A", "blond": "#D8B25A", "red": "#A44
 CLOTH = {"cream": "#F7F2EC", "mustard": "#D9A441", "sage": "#7A9E7E", "slate": "#55616E", "ceil": "#8FB5C8", "navy": "#2F3B57",
          "plum": "#6E4F6B", "denim": "#3F5B7C", "charcoal": "#3B3A40", "khaki": "#B89F74", "shoe": "#2B2622"}
 SECOND = CLOTH["mustard"]  # the one second accent: small props and trims, never the brand accent's job
+WHITE = "#FFFFFF"  # the whites of wide eyes: white in any theme, as the owl's are
 
 # One base body per style, in a 300-wide viewBox with the feet on the bottom edge: head (cx, cy, r), the y of the
 # shoulders, hips and ankles; k scales the body widths, arm is the arm length as a share of the torso.
@@ -99,6 +100,54 @@ def mouths(smile: str, w: float) -> str:
             f'<g id="mouth-frown"{HIDE}><path d="M{x:g} {y + k * 0.75:g} q{mw / 2:g} {-k:g} {mw:g} 0" {ln(w)}/></g>')
 
 
+def eyes(cx: float, ex: float, ey: float, er: float, w: float) -> str:
+    """The "eyes" part (blink and look move it) holding the four eye shapes showhow-cast.js eyes() swaps: dot shows at rest;
+    wide (whites, surprise), squint (narrowed: reading close, doubt) and closed (a wince) start hidden. Each is symmetric
+    about the eye line, so a blink still closes on it."""
+    def dot(x, rr=er):
+        return f'<circle cx="{n(x)}" cy="{n(ey)}" r="{n(rr)}" {nf(I)}/>'
+
+    def shape(x, kind):
+        if kind == "dot":
+            return dot(x)
+        if kind == "wide":
+            # an upright white oval, no outline (an outline nests into glasses' rims as rings), the pupil in its middle
+            return f'<ellipse cx="{n(x)}" cy="{n(ey)}" rx="{n(er * 1.3)}" ry="{n(er * 1.75)}" {nf(WHITE)}/>' + dot(x, er * 0.95)
+        if kind == "squint":
+            return f'<ellipse cx="{n(x)}" cy="{n(ey)}" rx="{n(er * 1.4)}" ry="{n(er * 0.45)}" {nf(I)}/>'
+        return f'<path d="M{n(x - er * 1.3)} {n(ey - er * 0.4)} q{n(er * 1.3)} {n(er * 1.2)} {n(er * 2.6)} 0" {ln(w * 0.8)}/>'
+    return '<g id="eyes">' + "".join(
+        f'<g id="eyes-{k}"{"" if k == "dot" else HIDE}>' + "".join(shape(cx + sg * ex, k) for sg in (-1, 1)) + "</g>"
+        for k in ("dot", "wide", "squint", "closed")) + "</g>"
+
+
+def brows(cx: float, ex: float, cy: float, hr: float, w: float) -> str:
+    """The three brow shapes showhow-cast.js brows() swaps, under the hairline: flat shows at rest; up (raised, surprise)
+    and worry (the inner ends raised) start hidden."""
+    y, bl = cy - 0.17 * hr, 0.15 * hr
+
+    def both(f):
+        return "".join(f(cx + sg * ex, sg) for sg in (-1, 1))
+    flat = both(lambda x, sg: f'<path d="M{n(x - bl)} {n(y)} q{n(bl)} {n(-0.05 * hr)} {n(2 * bl)} 0" {ln(w)}/>')
+    up = both(lambda x, sg: f'<path d="M{n(x - bl)} {n(y - 0.15 * hr)} q{n(bl)} {n(-0.1 * hr)} {n(2 * bl)} 0" {ln(w * 0.85)}/>')  # a shallow arch lifted clear of glasses' rims, under the fringe (a tight one reads as a frown)
+    worry = both(lambda x, sg: f'<path d="M{n(x + sg * bl)} {n(y + 0.02 * hr)} L{n(x - sg * bl)} {n(y - 0.08 * hr)}" {ln(w)}/>')
+    return f'<g id="brows-flat">{flat}</g><g id="brows-up"{HIDE}>{up}</g><g id="brows-worry"{HIDE}>{worry}</g>'
+
+
+def hands(side: str, sg: int, hx: float, hy: float, r: float, skin: str, w: float) -> str:
+    """The three hand shapes showhow-cast.js swaps on one arm: open (the round hand, at rest), grip (a fist, its thumb on
+    the body side) and point (the index finger out along the arm). Every shape stays inside the open hand's box, so the
+    arm's box, which places the arm's pivot and the hand carry() holds a prop in, does not change."""
+    grip = (f'<rect x="{n(hx - 0.85 * r)}" y="{n(hy - 0.95 * r)}" width="{n(1.7 * r)}" height="{n(1.6 * r)}" rx="{n(0.55 * r)}" {st(skin, w)}/>'
+            f'<path d="M{n(hx - 0.28 * r)} {n(hy - 0.95 * r)} v{n(0.42 * r)} M{n(hx + 0.28 * r)} {n(hy - 0.95 * r)} v{n(0.42 * r)}" {ln(w * 0.7)}/>'
+            f'<ellipse cx="{n(hx - sg * 0.5 * r)}" cy="{n(hy + 0.1 * r)}" rx="{n(0.3 * r)}" ry="{n(0.45 * r)}" {st(skin, w * 0.8)}/>')
+    fw = 0.42 * r  # the finger's tip, outline included, ends on the open hand's lowest point
+    point = (limb([(hx, hy - 0.5 * r), (hx, hy + r - fw / 2 - w)], fw, skin, w)
+             + f'<circle cx="{n(hx)}" cy="{n(hy - 0.55 * r)}" r="{n(0.62 * r)}" {st(skin, w)}/>')
+    return (f'<g id="hand-{side}-open"><circle cx="{n(hx)}" cy="{n(hy)}" r="{n(r)}" {st(skin, w)}/></g>'
+            f'<g id="hand-{side}-grip"{HIDE}>{grip}</g><g id="hand-{side}-point"{HIDE}>{point}</g>')
+
+
 def frame(style: str, shape: str) -> dict:
     """Every point a layer needs, from the style's proportions and the body shape."""
     s = STYLES[style]
@@ -116,10 +165,11 @@ def frame(style: str, shape: str) -> dict:
 def hair(kind: str, f: dict, colour: str) -> str:
     cx, cy, r = f["head"]
     w = f["w"]
-    fringe = (f"Q{n(cx + 0.1 * r)} {n(cy - 0.8 * r)} {n(cx - 0.86 * r)} {n(cy + 0.05 * r)}" if kind == "side"
-              else f"Q{n(cx)} {n(cy - 0.62 * r)} {n(cx - 0.84 * r)} {n(cy - 0.1 * r)}")
+    # the fringe stops above the brows (brows() draws them at 0.17 to 0.3 head radii over the centre), so they show
+    fringe = (f"Q{n(cx + 0.1 * r)} {n(cy - 0.95 * r)} {n(cx - 0.86 * r)} {n(cy - 0.2 * r)}" if kind == "side"
+              else f"Q{n(cx)} {n(cy - 0.8 * r)} {n(cx - 0.84 * r)} {n(cy - 0.3 * r)}")
     cap = (f'<path d="M{n(cx - r - 2)} {n(cy + 0.2 * r)} A{n(r + 2)} {n(1.3 * r + 2)} 0 1 1 {n(cx + r + 2)} {n(cy + 0.2 * r)} '
-           f'L{n(cx + 0.84 * r)} {n(cy - 0.1 * r)} {fringe} z" {st(colour, w)}/>')
+           f'L{n(cx + 0.84 * r)} {n(cy - 0.3 * r)} {fringe} z" {st(colour, w)}/>')
     if kind == "short":
         return f'<g id="hair">{cap}</g>'
     if kind == "side":  # a side-parted bob: locks to the jaw over the ears
@@ -137,7 +187,7 @@ def hair(kind: str, f: dict, colour: str) -> str:
         under = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(0.36 * r)}" {st(I, 2 * w)}/>' for x, y in curls)
         over = "".join(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(0.36 * r)}" {nf(colour)}/>' for x, y in curls)
         fill_only = cap.replace(st(colour, w), nf(colour))
-        edge = f'<path d="M{n(cx + 0.84 * r)} {n(cy - 0.1 * r)} {fringe}" {ln(w)}/>'
+        edge = f'<path d="M{n(cx + 0.84 * r)} {n(cy - 0.3 * r)} {fringe}" {ln(w)}/>'
         return f'<g id="hair">{under}{over}{fill_only}{edge}</g>'
     raise ValueError(kind)
 
@@ -263,10 +313,10 @@ def build(style: str = "geo", role: str = "plain", skin: int = 2, hair_colour: s
                    + cap + nf(body_colour) + "/>" + poly(quad, nf(body_colour)))
         hx, hy = wx, wy + f["aw"] * 0.3
         held = prop(r["prop"], hx, hy, w, f["k"]) if side == "l" else ""
-        out.append(f'<g id="arm-{side}">{arm}{held}<circle cx="{n(hx)}" cy="{n(hy)}" r="{n(f["aw"] * 0.58)}" {st(sk, w)}/></g>')
+        out.append(f'<g id="arm-{side}">{arm}{held}{hands(side, -1 if side == "l" else 1, hx, hy, f["aw"] * 0.58, sk, w)}</g>')
     ex, ey, er = hr * 0.36, cy + 0.08 * hr, max(2.5, hr * (0.12 if style == "chibi" else 0.1))
     ears = "".join(f'<circle cx="{n(cx + sg * hr)}" cy="{n(cy + 0.12 * hr)}" r="{n(hr * 0.18)}" {st(sk, w)}/>' for sg in (-1, 1))
-    face = f'<g id="eyes"><circle cx="{n(cx - ex)}" cy="{n(ey)}" r="{n(er)}" {nf(I)}/><circle cx="{n(cx + ex)}" cy="{n(ey)}" r="{n(er)}" {nf(I)}/></g>'
+    face = eyes(cx, ex, ey, er, w) + brows(cx, ex, cy, hr, w)
     mw = hr * 0.42
     smile = f"M{n(cx - mw / 2)} {n(cy + 0.42 * hr)} q{n(mw / 2)} {n(mw * 0.4)} {n(mw)} 0"
     head = (f'{ears}<circle cx="{n(cx)}" cy="{n(cy)}" r="{n(hr)}" {st(sk, w)}/>{face}{mouths(smile, w)}'
