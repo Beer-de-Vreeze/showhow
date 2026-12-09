@@ -71,6 +71,7 @@ Every run writes a folder to `~/Downloads/showhow-<video-name>/`:
 | `captions.srt` | Captions that match the narration word for word |
 | `chapters.txt` | Chapter timestamps for YouTube, Vimeo or an LMS |
 | `showhow.md` | A written companion: the steps, the changes or the script as an article with sources |
+| `transcript.md` | A descriptive transcript: per scene, what is heard and what is seen |
 | `share-copy.md` | A post to share the video, plus a title and description for the upload page |
 | `credits.txt` | Attribution for any CC BY music, photo or sound used |
 | `showhow-plan.md` | The script and storyboard the video was built from |
@@ -182,13 +183,21 @@ A narrated video about an idea, where every spoken sentence gets one picture dra
   A pasted script is narrated word for word.
   A topic gets a drafted script with every fact tied to a source, and the run stops for your approval.
   A fact it cannot source shows up as `[NEED: what is missing]`, and the plan check refuses to render until you fill it in.
+- **A script people keep watching.**
+  A drafted script opens on a short claim or question about the viewer's own world, not on the topic's name.
+  Every rule comes with its reason, instructions never pile up three in a row, and the recap answers the opening.
+  The plan check fails a plan that opens on a label, is mostly text on a plain ground, or describes a behaviour with nobody acting it out.
 - **Visual types**, one per sentence:
   - `flow`, `chart` (bars from zero, axes first), `map`, `photo` (licensed) and `card` (one number, name or quote).
   - 2D motion: `stroke-reveal`, `kinetic-type`, `data-anim`, `morph`, `flat-scene`, and `parallax` for the intro.
-  - `scenario`, for a behaviour or a policy: a cast person at a filled office set shows the wrong way and what goes wrong, then the right way; a prop the library lacks is drawn for the video and shown as a still at the script stop. `--no-cast` turns it off.
+  - `scenario`, for a behaviour or a policy: a cast person at a filled office set shows the wrong way and what goes wrong, then the right way.
+    People play each action as a take (wind up, act, hold, settle), react with brows and eyes, grip what they carry and point at what they mean, and the camera pushes in on the prop and the face when the consequence lands.
+    Twelve office props with states (a screen that locks, a drawer that padlocks) ship with it; a prop the library lacks is drawn for the video and shown as a still at the script stop.
+    Each wrong and right label carries a word and an icon, and what it says is also spoken. `--no-cast` turns scenario off.
   - `scene3d`, one 3D stage per video: `machine` (gears, shafts and springs built from the script's numbers, with a cutaway, exploded view, slow motion and airflow), `globe` (a country, great-circle routes, a zoom that cuts to a flat map), `hero-number` or a `custom` scene written for this video on the same stage (checked for determinism and shown as a still at the plan stop); your own glTF model can stand in.
   - Every number in a 3D scene is also spoken, so the model never contradicts the voice.
 - **Three formats in one run**: landscape, vertical and square, each laid out for its own frame.
+  In vertical, text stays inside the area the platforms' own buttons leave free, the opening line is on screen from the first frame and the voice starts within the first second.
 - **Preview before render**: one still per scene in every format, approved before the render.
 
 ### Promo
@@ -207,7 +216,8 @@ A commercial video: hook, promise, 2-3 benefits each shown working on a real scr
 ## Voice, music and languages
 
 The voice leads: one narration clip per scene, and each clip sets its scene's length.
-The music bed sits 20 dB under the voice (WCAG 1.4.7), ducked under every line and never cut off abruptly.
+The music bed sits 20 dB under the voice, ducked under every line and never cut off abruptly.
+That level is good practice in the spirit of WCAG 1.4.7 (Low or No Background Audio, Level AAA), which is written for audio-only content.
 
 | Part | Free and local (default) | Paid, opt-in |
 |---|---|---|
@@ -251,10 +261,14 @@ Add freeform direction on top, such as `--style "calm, like Apple support videos
 showhow checks its own work and fixes a failure instead of arguing with it.
 
 - **Plan gates** (`plan_gates.py`) run before anything is built: one action per step, steps long enough to follow, length limits, a "Now try it" ending, every number and bold label on screen also spoken, no `[NEED` left, the promo shape and proof permissions, the teaser shape, the audio settings, and no hype words in a `hype` run.
+  For an explainer they also check the opening, runs of instructions, that somebody acts in a behaviour topic, and that a scenario scene says aloud what its label shows and names the prop it is about.
 - **Composition check:** `hyperframes check` passes with zero errors, contrast included.
+  A person or a prop that would rest over a caption or a label, or leave the frame, fails it, with the camera's moves taken into account; so does text outside the safe zone in vertical and feed.
 - **Stills:** a snapshot at every highlight, result and transition, each described in a sentence before it is judged.
-- **Video gates** (`video_gates.py`) measure the finished mp4: no blank frames, captions within 37 characters a line and readable in time, and no dragging ending.
+- **Video gates** (`video_gates.py`) measure the finished mp4: no blank frames, captions within 37 characters a line and readable in time, no dragging ending, no more than three general flashes in any second (WCAG 2.3.1, Three Flashes or Below Threshold, Level A; red flashes are left to a person), and a voice that starts within the first second in the narrow formats.
+  Captions faster than 160 words a minute get a warning.
 - **Render check:** frames pulled from the mp4 itself at every highlight, and the chapters matched against the real scene times.
+  A render fails when any scene script throws, so a scene never ships without its animation.
 - Loudness is normalised to -16 LUFS, -1 dBTP.
 
 Every video also follows the teaching rules: outcome first, point before acting, one action per step, hold the result, say what changed so it works without sight, work muted, and never flash more than three times a second.
