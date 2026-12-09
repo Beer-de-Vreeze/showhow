@@ -3,9 +3,11 @@
 
   uv run --project <skill-dir>/scripts <skill-dir>/scripts/transcript.py showhow-plan.md [-o transcript.md]
 
-Heard is the scene's narration verbatim, "[no speech]" for an unvoiced scene. Seen is the "Seen:" line of a scenario
-scene, otherwise the scene's screen, action, result and on-screen text. The plan's own words are used in its own
-language; nothing is translated. It is the media alternative for WCAG 1.2.3 (Level A). Writes next to the plan by default.
+Heard is the scene's narration verbatim, "[no speech]" for an unvoiced scene. Seen is the scene's "Seen:" line (required
+in a scenario scene, used in any scene that has one; a placeholder never counts), otherwise its screen, action, result and
+on-screen text. The plan's own words are used in its own language; nothing is translated. It serves as the media
+alternative of WCAG 1.2.3 Audio Description or Media Alternative (Prerecorded), Level A; whether the Seen: lines describe
+the picture well is left to a person. Writes next to the plan by default.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-from plan_gates import filled, parse_plan
+from plan_gates import filled, parse_plan, written
 
 
 def cell(text: str) -> str:
@@ -23,7 +25,7 @@ def cell(text: str) -> str:
 
 
 def seen(scene: dict) -> str:
-    if scene["visual"] == "scenario" and filled(scene["seen"]):
+    if written(scene["seen"]):  # any scene's Seen: line; a placeholder is never printed as what is seen
         return scene["seen"]
     parts = [scene[k] for k in ("screen", "action", "result") if filled(scene[k])]
     if filled(scene["on_screen"]):

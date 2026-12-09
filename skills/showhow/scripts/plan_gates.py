@@ -59,7 +59,7 @@ P-teaser: (update, only with a written "## Teaser" section; without it, or with 
           and the last non-credit scene, in that order, totalling at most TEASER_MAX; the hook or change line names
           the ## Product or a version (VERSION: "v2.4", "release 2.4", "2.4.0", "showhow 3.0", not "6.5 hours").
 P-described: every number and **bold label** in a scene's optional "On screen:" line is also in that
-          scene's "Narration:" line (WCAG 1.2.5); numbers match by digits ("40x" and "1,700" match
+          scene's "Narration:" line (WCAG 1.2.5 Audio Description (Prerecorded), Level AA); numbers match by digits ("40x" and "1,700" match
           "40" and "1700"), labels ignore case. Runs in every mode; skipped without "On screen:" lines
           and on outro, credit or end-card scenes (their credit line is not narrated).
           A "Visual: scenario" scene instead needs a "Seen:" line, its numbers spoken, every "On screen:" line (split at line
@@ -564,6 +564,12 @@ TOKEN = re.compile(r"[^\W_]+(?:['’-][^\W_]+)*")
 UNFILLED_SEEN = ("tbd", "todo", "tba", "?", "...")
 
 
+def written(seen: str) -> bool:
+    """A Seen: line with a description in it: not empty, none, a "[...]" placeholder, TBD or a [NEED] marker."""
+    seen = seen.strip()
+    return filled(seen) and not seen.startswith("[") and "[NEED" not in seen and seen.strip("*` ").lower() not in UNFILLED_SEEN
+
+
 def plain(word: str) -> str:
     """A word lower-cased, accents folded ("Café" is "cafe") and a contraction's ending dropped ("don't" is "do", "it's" "it")."""
     w = "".join(c for c in unicodedata.normalize("NFKD", word.lower().replace("’", "'")) if not unicodedata.combining(c))
@@ -630,7 +636,7 @@ def scenario_gaps(scene: dict, composition: Path | None = None) -> list[str]:
     seen = scene["seen"].strip()
     if "[NEED" in seen:
         gaps.append(f"{where} Seen: line still has {re.search(r'\[NEED[^\]]*\]?', seen).group(0)}; fill it")
-    elif not filled(seen) or seen.startswith("[") or seen.strip("*` ").lower() in UNFILLED_SEEN:
+    elif not written(seen):
         gaps.append(f"{where} has no Seen: line; write one sentence of what the people do that carries the meaning")
     said = said_forms(f"{scene['narration']} {scene['spoken']}") if filled(scene["narration"]) else set()
     for line in scene["screen_lines"]:

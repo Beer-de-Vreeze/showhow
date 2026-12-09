@@ -21,6 +21,7 @@ general
 Narration: A clean desk keeps private information private.
 Visual: card
 On screen: Clean desk, clear screen
+Seen: The title rises over a tidy desk.
 
 ### Scene 2 - Screen, wrong - 9s
 Narration: Walk away from an unlocked monitor, and anyone passing can read it.
@@ -33,6 +34,7 @@ On screen: Wrong; Anyone passing can read it
 Narration: none
 Screen: the end card
 On screen: Music: Sascha Ende, CC BY 4.0
+Seen: [NEED: what the end card shows]
 """
 
 
@@ -50,7 +52,9 @@ def main() -> None:
         assert "| [no speech] |" in rows[2], rows[2]
         # what is seen: the scenario scene's Seen: line, another scene's screen and on-screen text
         assert rows[1].endswith("| The passer-by stops and reads the open monitor. |"), rows[1]
-        assert "Clean desk, clear screen" in rows[0] and "the end card" in rows[2], rows
+        # a Seen: line in any scene is used; a placeholder never prints as what is seen
+        assert rows[0].endswith("| The title rises over a tidy desk. |"), rows[0]
+        assert "the end card" in rows[2] and "NEED" not in rows[2], rows[2]
         # -o writes elsewhere
         out = Path(d) / "elsewhere.md"
         assert transcript.main([str(plan), "-o", str(out)]) == 0 and out.read_text(encoding="utf-8") == text

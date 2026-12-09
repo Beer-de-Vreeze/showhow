@@ -21,7 +21,8 @@ G-captions: every srt cue has lines of at most CAPTION_LINE_MAX characters, at m
          CAPTION_SECONDS_PER_WORD per word (needs --srt). A cue faster than CAPTION_WPM_MAX words a minute (the DCMP
          Captioning Key's upper rate) is a warning: captions match the voice, so the fix is slower narration.
 G-first: in vertical, square and feed (a frame no wider than tall) the first cue starts within FIRST_VOICE_MAX (needs --srt).
-G-flash: no more than FLASH_MAX general flashes (WCAG 2.3.1) in any second over a large enough area; see FLASH_GRID.
+G-flash: no more than FLASH_MAX general flashes (WCAG 2.3.1 Three Flashes or Below Threshold, Level A) in any second over
+         more than FLASH_AREA of a field, at the video's own frame rate; the rule and the W3C sentences are at FLASH_DELTA.
          Red flashes are not measured: a person checks them.
 
 Adapted from motionmaxxing's G2 and G3 gates (github.com/Tejashmakwana/motionmaxxing, Apache-2.0).

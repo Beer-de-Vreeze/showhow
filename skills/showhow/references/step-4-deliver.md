@@ -6,9 +6,9 @@
 npx hyperframes check composition   # from <output-dir>; the single pre-render gate - fix every error it reports
 ```
 
-Fix all errors, including WCAG contrast failures (they gate as errors).
+Fix all errors, including contrast failures (WCAG 1.4.3 Contrast (Minimum), Level AA; they gate as errors).
 Each contrast finding carries a suggested compliant color; apply it or adjust within the palette and re-run `check`.
-The only bypass is `check --no-contrast`, which skips the whole WCAG pass; don't use it for real text.
+The only bypass is `check --no-contrast`, which skips the whole WCAG 1.4.3 Contrast (Minimum) (Level AA) pass; don't use it for real text.
 For thresholds, follow the current hyperframes-cli `check` guidance.
 Contrast warnings on a caption at the exact moment it fades in are expected; errors are not.
 
@@ -200,7 +200,9 @@ uv run --project <skill-dir>/scripts <skill-dir>/scripts/video_gates.py <mp4> --
 - **G-still:** no stretch where the picture above the caption band stops changing for more than 3s (a dead stretch; film grain and a slow camera drift count as change).
   The end hold after the last caption is exempt, and so is a scene whose plan block says `Hold: yes`; the gate reads the plan for that.
   A FAIL names the times: add motion (a camera drift, a count-up, a reveal) or cut the stretch, and mark a deliberate hold in the plan.
-- **G-flash:** no general flashes above the WCAG 2.3.1 Three Flashes or Below Threshold (Level A) limit, measured per region of the frame; a FAIL names the time: slow or remove the luminance changes there.
+- **G-flash:** no general flashes above the WCAG 2.3.1 Three Flashes or Below Threshold (Level A) limit; a FAIL names the time: slow or remove the luminance changes there.
+  It follows the W3C note "A flash consists of two opposing transitions": only complete pairs count, and only where a region of the frame changes at the same moment over more than a quarter of a 10 degree field ("the contiguous area that is flashing simultaneously").
+  A whip-pan that slides content past once is no flash; a strobe or a run of flash frames is.
   Red flashes are not measured.
 - **G-captions:** every cue in `captions.srt` keeps the "Captions match the voice" law in SKILL.md (line length, line count, reading time).
   A cue faster than the DCMP Captioning Key's upper reading rate passes with a warning; slow that narration, never shorten the caption.
@@ -278,14 +280,14 @@ No marketing language, no "excited to announce".
 ## Write transcript.md
 
 The descriptive transcript: per scene, what is heard and what is seen, for a viewer who cannot hear or cannot play the video.
-It is the media alternative of WCAG 1.2.3 Audio Description or Media Alternative (Prerecorded), Level A.
+It serves as the media alternative of WCAG 1.2.3 Audio Description or Media Alternative (Prerecorded), Level A; how well it does depends on the `Seen:` lines, which a person judges.
 Generate it from the plan, never by hand (from `<output-dir>`):
 
 ```bash
 uv run --project <skill-dir>/scripts <skill-dir>/scripts/transcript.py showhow-plan.md
 ```
 
-Heard is the narration verbatim, `[no speech]` for an unvoiced scene; seen is a `scenario` scene's `Seen:` line, else its screen, action, result and on-screen text.
+Heard is the narration verbatim, `[no speech]` for an unvoiced scene; seen is the scene's `Seen:` line (required in a `scenario` scene, used wherever one is written), else its screen, action, result and on-screen text; a placeholder never prints.
 With `--lang`, run it on each `showhow-plan.<lang>.md` with `-o transcript.<lang>.md`; it uses the plan's own words and translates nothing.
 Read it once without the video: a row that makes no sense without the picture is a plan to fix.
 
