@@ -308,9 +308,10 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
 // Safe zone (spec #86): in a frame taller than wide (vertical, feed) a data-keep-clear element resting in the bottom 35%,
 // the top 14% or the side 6% throws once the scene's script has run, naming it; landscape and square are not checked.
 {
-  const scene = (w, h, top, height = 120) => {
+  const scene = (w, h, top, height = 120, comp = null) => {
     const root = { matches: (s) => s === "#sz", offsetLeft: 0, offsetTop: 0, offsetParent: null, offsetWidth: w, offsetHeight: h, style: {} };
-    const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, offsetLeft: 72, offsetTop: top, offsetParent: root, offsetWidth: w - 144, offsetHeight: height, style: {} };
+    const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, offsetLeft: 72, offsetTop: top, offsetParent: root, offsetWidth: w - 144, offsetHeight: height, style: {},
+      closest: () => (comp ? { getAttribute: () => comp } : null) };
     nodes["#sz"] = Object.assign(root, { querySelectorAll: (s) => (s === "[data-keep-clear]" ? [label] : []) });
     globalThis.getComputedStyle = () => ({ display: "block" });
     queued.length = 0;
@@ -325,6 +326,12 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   expectThrow(() => scene(1080, 1350, 820), "feed safe zone"); // feed: the bottom 35% starts at 878px
   scene(1920, 1080, 940); // landscape: not checked
   scene(1080, 1080, 940); // square: not checked
+  // A label in a scene whose script has not registered its timeline yet is laid out later; that scene's own kit checks it.
+  globalThis.__timelines = {};
+  scene(1080, 1920, 1200, 120, "rail-window");
+  globalThis.__timelines["rail-window"] = {};
+  expectThrow(() => scene(1080, 1920, 1200, 120, "rail-window"), "#sz-label");
+  delete globalThis.__timelines;
 }
 
 console.log("ok");

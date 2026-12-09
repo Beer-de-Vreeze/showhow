@@ -296,7 +296,14 @@
       const [, , w, h] = R(o.root, 0);
       if (!(h > w)) return;
       const [l, t, r, b] = [grid(w * SAFE.side), grid(h * SAFE.top), w - grid(w * SAFE.side), h - grid(h * SAFE.bottom)];
-      for (const n of el(o.root).querySelectorAll("[data-keep-clear]")) {
+      // Only elements whose composition has registered its timeline: a scene laid out later by its own script (a recipe
+      // that sets its format shape once its image decodes) is checked by its own kit, after that.
+      // shortcut: a composition that registers its timeline in a later task than its kit is not checked; check it if one does.
+      const ready = (n) => {
+        const c = n.closest?.("[data-composition-id]");
+        return !c || !window.__timelines || Object.hasOwn(window.__timelines, c.getAttribute("data-composition-id"));
+      };
+      for (const n of [...el(o.root).querySelectorAll("[data-keep-clear]")].filter(ready)) {
         // the karaoke layer spans the frame's width; its plates are what must stay clear
         for (const m of n.classList.contains("sh-karaoke") ? n.querySelectorAll(".sh-kara-cue") : [n]) {
           let box;
