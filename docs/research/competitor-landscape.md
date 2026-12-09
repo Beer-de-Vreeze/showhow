@@ -203,7 +203,7 @@ All read 2026-11-27.
 16. https://www.trupeer.ai/pricing and https://www.trupeer.ai
 17. https://www.navattic.com/pricing
 18. https://www.storylane.io/pricing (partly read, not used for claims)
-19. `C:\Users\BeerdeVreeze\repos\showhow\skills\showhow\SKILL.md` for showhow's own status
+19. `skills/showhow/SKILL.md` for showhow's own status
 
 ## Not verified
 

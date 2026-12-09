@@ -31,11 +31,11 @@ From `hyperframes/references/types/launch.md`:
 - Tells to avoid: a feature list as three cards, a title over a dimmed screenshot, the logo docked in a corner.
 - End card: mark lands in the last 5-10% of the film, lockup 15-30% of frame width, then the CTA held 1.5-3 s.
 
-Conflicts with Beer's decisions, both resolved here:
+Conflicts with the owner's decisions, both resolved here:
 
-- Beer wants one 3D tilt hero shot, which `launch.md` forbids.
+- The owner wants one 3D tilt hero shot, which `launch.md` forbids.
   Resolution: allowed once per video, on the real screen, tilt at most about 12 degrees, settling to flat (0 degrees) before any number or label must be read, and logged as a labelled exception in `promo.md`.
-- Beer wants a push-in with dim over a screenshot, and `launch.md` lists "a title over a dimmed screenshot" as a tell.
+- The owner wants a push-in with dim over a screenshot, and `launch.md` lists "a title over a dimmed screenshot" as a tell.
   Resolution: the dim is a spotlight on a real region that the camera pushes into, never a flat dim under a title.
   The layout "Full-bleed screen with floating headline" below must not be a dimmed screenshot plus a centred title.
 
@@ -95,7 +95,7 @@ Motion cites only the already decided motion set, plus the registry primitive.
 - 9:16: screen fills the safe band, headline above it inside the band, region pushed into the middle third.
 - Roles: benefit, proof.
 - Placement: screen is the background, headline small and quiet, key number floats as a chip next to the pushed region, not over it.
-- Registry: `ui-focus-zoom` (zoom and pan to an anchored region, optional soft halo, so set the halo off per Beer's no-rings rule), `cursor-zoom-follow` (auto-zoom to clicks), `push-in`, `vignette`, `per-word-rise` for the headline.
+- Registry: `ui-focus-zoom` (zoom and pan to an anchored region, optional soft halo, so set the halo off per the owner's no-rings rule), `cursor-zoom-follow` (auto-zoom to clicks), `push-in`, `vignette`, `per-word-rise` for the headline.
 - Motion: push-in with dim, count-up on the chip, whip out on the beat.
 - Watch out: this is the layout closest to the `launch.md` tell "title over a dimmed screenshot"; the zoom must land on a real region and the UI must act (a row sorts, a bar fills), not freeze.
 
@@ -128,7 +128,7 @@ Motion cites only the already decided motion set, plus the registry primitive.
 - Registry: `browser-device-stage` (browser, window or phone chrome with a screen slot, one settle, a readable hold, an optional screen swap), `ui-3d-reveal` (block, perspective 3D reveal of UI), `device-frame-stage`, `multi-device-splay` (phone, tablet, desktop fan), `parallax-device-dive` (camera pushes through the screen into the UI), `tilt-card`, `gloss-sweep` and `light-sweep-pass` for the sheen, `mk-emphasis-type` for the oversized background word.
 - Do not use `vfx-iphone-device` (15 s, GLTF phone and MacBook models, heavy) or `app-showcase` (fitness phones): wrong device and wrong length for a desktop dashboard.
 - Motion: whip in on the beat, brief tilt, settle flat, then `parallax-device-dive` or a push-in to hand over to the first benefit.
-- Watch out: exactly once per video (Beer's decision); log it as an exception to `launch.md`.
+- Watch out: exactly once per video (the owner's decision); log it as an exception to `launch.md`.
 
 ### L5 - FN: Stacked cards fanning in
 
@@ -246,7 +246,7 @@ Notes on the plan:
 - Licences uses L8 instead of L1 so the first benefit already has a rail and a crop; L3 follows with a type-first look, so the three benefits are three different silhouettes: crop plus rail, number fills frame, two-state split.
 - Adoption funnel is a before/after in shape (46 to 27), so L7 is the natural fit; a funnel narrowing from 46 to 27 can also be the divider position (the split rests at 27/46, about 59%) as a small data-true touch.
 - Hook to Promise is the biggest jump (no screen to screen); the whip on the beat covers it, and it is the one place the shader `whip-pan` block (or the DOM `whip-pan-cut`) is worth the cost.
-- Alternates if a scene fails review: Promise L5 FN (fan of three real screens, no tilt) if Beer drops the hero tilt; Licences L1 FB; Duplicate files L11 PB (tight "6.7 GB" then pull-back); Hook L12 OV.
+- Alternates if a scene fails review: Promise L5 FN (fan of three real screens, no tilt) if the owner drops the hero tilt; Licences L1 FB; Duplicate files L11 PB (tight "6.7 GB" then pull-back); Hook L12 OV.
 - With these alternates still no consecutive repeats: Hook L12, Promise L4, Licences L1, Duplicates L11, Adoption L7, CTA L9, End L10.
 - Format notes: for 4:5 (1080x1350) reuse the 9:16 composition with a wider band (about 920 px usable width) and the figure at about 85% of that; for 16:9 vs 9:16 a layout never changes, only its recomposition.
 
@@ -263,7 +263,7 @@ The 4:5 numbers are not verified against any platform; check one still before sh
 ## 4. Registry blocks and components to install
 
 Install command: `npx hyperframes add <name> [<name> ...]` (or `--json` for the written files and the mount snippet).
-In this environment run it through `node C:\Users\BeerdeVreeze\.claude\skills\hyperframes\scripts\plugin-cli.mjs add <name>` inside the project, as the registry skill specifies.
+In this environment run it through `node ~/.claude/skills/hyperframes\scripts\plugin-cli.mjs add <name>` inside the project, as the registry skill specifies.
 `add <tag>` installs every item with that tag, so prefer names.
 Components land in `compositions/components/<name>.html` and are merged into a scene; blocks land in `compositions/<name>.html` and are mounted with `data-composition-src`.
 Search is `npx hyperframes catalog --query "<english>" --json`; I searched the manifests directly, not the CLI.
@@ -371,13 +371,13 @@ All checked 2026-11-30.
 | HyperFrames registry manifest | https://raw.githubusercontent.com/heygen-com/hyperframes/main/registry/registry.json | curl, read: 8 examples, 210 blocks, 238 components |
 | Item manifests (names, descriptions, tags, durations) | https://raw.githubusercontent.com/heygen-com/hyperframes/main/registry/blocks/<name>/registry-item.json and `.../components/<name>/registry-item.json` | curl, read for about 90 items |
 | HyperFrames repo | https://github.com/heygen-com/hyperframes | API for licence |
-| Installed registry skill | `C:\Users\BeerdeVreeze\.claude\skills\hyperframes-registry\SKILL.md` and `references\discovery.md` | read |
-| Launch rules | `C:\Users\BeerdeVreeze\.claude\skills\hyperframes\references\types\launch.md` | read |
-| Vertical rules | `C:\Users\BeerdeVreeze\.claude\skills\hyperframes\references\types\vertical.md` | read |
+| Installed registry skill | `~/.claude/skills/hyperframes-registry\SKILL.md` and `references\discovery.md` | read |
+| Launch rules | `~/.claude/skills/hyperframes\references\types\launch.md` | read |
+| Vertical rules | `~/.claude/skills/hyperframes\references\types\vertical.md` | read |
 | brag tones | https://github.com/latent-spaces/brag/blob/main/skills/brag/references/tones.md | curl, read first 5,500 characters (all of default to cinematic; `app-store` not read) |
 | brag plan format | https://github.com/latent-spaces/brag/blob/main/skills/brag/references/step-2-plan.md | curl, read first 5,500 characters |
 | brag licence | https://github.com/latent-spaces/brag/blob/main/LICENSE | curl, read |
-| Earlier showhow notes | `C:\Users\BeerdeVreeze\repos\showhow\docs\research\promo-motion-toolkits.md`, `promo-craft.md` | read (craft: first 260 lines only) |
+| Earlier showhow notes | `docs\research\promo-motion-toolkits.md`, `promo-craft.md` | read (craft: first 260 lines only) |
 | Linear, format comment | https://www.moonb.io/blog/product-launch-video | search summary only |
 | Launch video dataset | https://dev.to/shipscenes/we-analyzed-720-ai-startup-launch-videos-openai-linear-cursor-raycast-here-is-the-4-beat-43c | search summary only |
 | Launch scene breakdowns | https://launchscene.app/ | search summary only, not opened; a good place to watch real examples scene by scene |
