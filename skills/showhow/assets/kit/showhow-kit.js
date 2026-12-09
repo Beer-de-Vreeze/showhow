@@ -320,10 +320,20 @@
     // element measures as drawn.
     // shortcut: it checks where each element is laid out when the scene is built, not an element that enters later from
     // elsewhere or moves (a transform tween); check the stills of each format for those.
+    // The render keeps a root in page flow while its script runs, and document.fonts.ready does not wait for the runtime
+    // (it resolves at once when no font is loading): index.html's root is then as tall as every scene stacked, and a
+    // scene's host sits a frame or more down the page with its content laid out at the top. So a static root is measured
+    // placed as the runtime places it: absolute, at the frame's corner and size.
+    function placed(root, fn) {
+      if (getComputedStyle(root).position !== "static") return fn();
+      const [w, h] = canvas(), style = root.getAttribute("style");
+      for (const [p, v] of [["position", "absolute"], ["left", "0"], ["top", "0"], ["width", `${w}px`], ["height", `${h}px`]]) root.style.setProperty(p, v, "important");
+      try { return fn(); } finally { style === null ? root.removeAttribute("style") : root.setAttribute("style", style); }
+    }
     function safeZone() {
       const root = el(o.root);
-      shown(root, () => {
-        const w = root.offsetWidth || Number(root.getAttribute?.("data-width")) || 0, h = root.offsetHeight || Number(root.getAttribute?.("data-height")) || 0;
+      shown(root, () => placed(root, () => {
+        const [w, h] = canvas(); // the frame's size, never the laid-out box: a static root is as tall as its content
         const f = root.getBoundingClientRect();
         if (!zone(w, h) || !f.width) return; // landscape, square, or a root with no size yet: nothing to check
         const k = f.width / w, [l, t, r, b, rail] = zone(w, h);
@@ -346,7 +356,7 @@
               throw new Error(`showhowKit: ${name} rests outside the ${h / w > 1.5 ? "vertical" : "feed"} safe zone at ${x},${y} ${bw}x${bh}; keep it within ${l}-${right}px across and ${t}-${b}px down${rail ? ` (${rail[1]}px right edge below ${rail[0]}px down)` : ""}`);
           }
         }
-      });
+      }));
     }
     queueMicrotask(safeZone);
 

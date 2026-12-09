@@ -344,6 +344,29 @@ for (const [plugin, run] of [["DrawSVGPlugin", () => kit.draw(1, "#a", 1)], ["Mo
   scene(1920, 1080, 940, 120, null, { sized: false }); // a root with no size yet: never throws in landscape or square
   scene(1080, 1080, 940, 120, null, { sized: false });
   scene(1080, 1920, 1200, 120, null, { sized: false }); // nor in vertical: nothing can be measured
+  // In the render a root is static in page flow while its script runs: index.html's root as tall as every scene stacked
+  // (so a square frame looked vertical), a later scene's host a frame down while its label is laid out at the top. The
+  // kit measures such a root placed (absolute, at the frame's corner and size) and puts its style back.
+  const inFlow = (w, h, top, hostTop, style = null) => {
+    let on = false; // true while the kit holds the root placed
+    const root = { matches: (s) => s === "#sz", offsetWidth: w, offsetHeight: 9 * h, _style: style,
+      style: { setProperty: (p, v) => { on = true; root._style = `${root._style ?? ""}${p}:${v};`; } },
+      getAttribute: (a) => (a === "style" ? root._style : { "data-width": String(w), "data-height": String(h) }[a] ?? null),
+      setAttribute: (a, v) => { root._style = v; on = false; }, removeAttribute: () => { root._style = null; on = false; },
+      getBoundingClientRect: () => (on ? { left: 0, top: 0, width: w, height: h } : { left: 8, top: hostTop, width: w, height: 9 * h }) };
+    const label = { id: "sz-label", classList: { contains: () => false }, matches: () => false, style: {}, closest: () => null,
+      getBoundingClientRect: () => ({ left: 120, top, width: 600, height: 120 }) };
+    nodes["#sz"] = Object.assign(root, { querySelectorAll: (s) => (s === "[data-keep-clear]" ? [label] : []) });
+    globalThis.getComputedStyle = (n) => ({ display: "block", position: n === root && !on ? "static" : "absolute" });
+    queued.length = 0;
+    window.showhowKit({ fromTo: () => {} }, { root: "#sz" });
+    queued[0]();
+    if (on || root._style !== style) throw new Error(`the kit left the root placed: style ${root._style}, was ${style}`);
+  };
+  inFlow(1080, 1080, 940, 8); // square: its stacked height is not a frame taller than wide
+  inFlow(1080, 1920, 400, 1928); // vertical, the host a frame down: the label at 400px is inside the zone
+  inFlow(1080, 1920, 400, 1928, "width:1080px;height:1920px"); // the runtime's own style attribute comes back as it was
+  expectThrow(() => inFlow(1080, 1920, 1200, 1928), "#sz-label"); // and one really outside still throws
   // A label in a scene whose script has not registered its timeline yet is laid out later; that scene's own kit checks it.
   globalThis.__timelines = {};
   scene(1080, 1920, 1200, 120, "rail-window");
