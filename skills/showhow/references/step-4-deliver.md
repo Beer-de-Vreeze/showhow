@@ -287,7 +287,7 @@ Generate it from the plan, never by hand (from `<output-dir>`):
 uv run --project <skill-dir>/scripts <skill-dir>/scripts/transcript.py showhow-plan.md
 ```
 
-Heard is the narration verbatim, `[no speech]` for an unvoiced scene; seen is the scene's `Seen:` line (required in a `scenario` scene, used wherever one is written), else its screen, action, result and on-screen text; a placeholder never prints.
+Heard is the narration verbatim, `[no speech]` for an unvoiced scene; seen is the scene's `Seen:` line (required in a `scenario` scene, used wherever one is written), else its result and on-screen text, never the `Screen:` and `Action:` production notes; a placeholder never prints.
 With `--lang`, run it on each `showhow-plan.<lang>.md` with `-o transcript.<lang>.md`; it uses the plan's own words and translates nothing.
 Read it once without the video: a row that makes no sense without the picture is a plan to fix.
 

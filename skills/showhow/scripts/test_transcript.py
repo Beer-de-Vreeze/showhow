@@ -54,7 +54,8 @@ def main() -> None:
         assert rows[1].endswith("| The passer-by stops and reads the open monitor. |"), rows[1]
         # a Seen: line in any scene is used; a placeholder never prints as what is seen
         assert rows[0].endswith("| The title rises over a tidy desk. |"), rows[0]
-        assert "the end card" in rows[2] and "NEED" not in rows[2], rows[2]
+        # without a Seen: line, what a viewer sees (the on-screen text and the result), never the Screen: production note
+        assert rows[2].endswith("| On screen: Music: Sascha Ende, CC BY 4.0 |") and "end card" not in rows[2] and "NEED" not in rows[2], rows[2]
         # -o writes elsewhere
         out = Path(d) / "elsewhere.md"
         assert transcript.main([str(plan), "-o", str(out)]) == 0 and out.read_text(encoding="utf-8") == text
