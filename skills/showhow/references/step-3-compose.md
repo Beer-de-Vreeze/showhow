@@ -16,7 +16,7 @@ Markdown emphasis (`**Save**`) is stripped from both: the voice never hears it a
 A scene whose narration is `none`, `-` or `n/a` (an outro or credit scene) is unvoiced: no clip, no take text, no lengthening.
 Write a `Spoken:` line for any figure, symbol or abbreviation a voice could misread: Kokoro read "6.7" as "six, seven".
 
-- **kokoro**: one `hyperframes tts` call per scene with the plan's voice (the `## Audio` `- voice:`, else the `## Style` `- Voice:`, else `af_heart`; `npx hyperframes tts --list` shows them all), then `hyperframes transcribe` per clip.
+- **kokoro**: one `hyperframes tts` call per scene with the plan's voice (the `## Audio` `- voice:`, else the `## Style` `- Voice:`, else `af_heart`; `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py tts --list` shows them all), then `hyperframes transcribe` per clip.
 - **elevenlabs**: one take for the whole narration with a pause marker between scenes (a 1.5s `<break>`, or `[long pause]` for the v3 and v4 models, which ignore breaks), so the voice keeps one tone; the take is transcribed once and split at the pauses (the longest silences, confirmed by the word times: no word may run through a whole pause; words whisper smears into a pause move to just after it, because the silence is measured).
   With `ELEVENLABS_API_KEY` set, the SDK generates the take: add `--group elevenlabs` after `uv run`.
   Without a key, generate the take with the session's ElevenLabs connector from the text `narrate.py <plan> --script` prints (the plan's voice and model id), save it in the work folder and pass it as `--take <file>`; `--script` refuses a Kokoro plan.
@@ -34,14 +34,14 @@ Each clip is an `<audio id="voice-NN" data-start data-duration data-track-index 
 
 **Listen for mispronunciations** of product names and labels, for both engines: compare each `work/tx/words-NN.json` with the scene's narration.
 Fix by respelling in the scene's `Spoken:` line (e.g. "Azure" -> "Azhure") and run `narrate.py` again; captions keep the correct spelling.
-Kokoro inline IPA markup (`[word](/ipa/)`) does not work here: `npx hyperframes tts` feeds the text to kokoro-onnx, which reads the markup aloud as symbols (checked 2026-11-27 on the kokoro-onnx phonemizer, not through the CLI itself), so respelling is the only fix; revisit if Hyperframes moves to misaki.
+Kokoro inline IPA markup (`[word](/ipa/)`) does not work here: `hyperframes tts` feeds the text to kokoro-onnx, which reads the markup aloud as symbols (checked 2026-11-27 on the kokoro-onnx phonemizer, not through the CLI itself), so respelling is the only fix; revisit if Hyperframes moves to misaki.
 
 **Teaser (`--teaser`).** A promo's teaser, or an update's with a `## Teaser`, has its own short lines (`- <scene> - Ns: <line>`) and its own take, never cuts of the master's clips.
 Run `narrate.py <plan> --teaser --out <output-dir>/composition-teaser/assets/voice --work <output-dir>/work`; with the connector, `narrate.py <plan> --script --teaser` prints the teaser take's text, and `--take <file>` passes it back.
 It writes `assets/voice/teaser-NN.wav` (one per teaser line, in order), `work/tx/teaser-words-NN.json` and `work/narration-teaser.json`, splitting the take with the same cut logic as the master, and keeps the take as `work/teaser-take.*`, apart from the master's.
 It never edits the plan: a clip plus 0.8s longer than its line's seconds is printed, so shorten that line and narrate the teaser again.
 
-Kokoro narration is English only; any other language needs `--tts elevenlabs` (P-audio fails it otherwise).
+showhow narrates Kokoro in English only: the pinned CLI (`tools.py tts --list`) also has Spanish, French, Japanese and Mandarin voices, and none for Dutch or German, but `narrate.py` voices and transcribes Kokoro clips as English; any other language needs `--tts elevenlabs` (P-audio fails it otherwise).
 
 **Per language (`--lang`).** Run `narrate.py` once per language plan, with that plan and its own folders: `narrate.py <output-dir>/showhow-plan.nl.md --out <output-dir>/composition-nl/assets/voice --work <output-dir>/work/nl`.
 For a language other than `en` it passes `-e whisper -m small -l <code>` to `hyperframes transcribe` (a multilingual model; the CLI's default `small.en` is English only), taking the code from the plan's `- languages:` line.
@@ -306,7 +306,7 @@ Hyperframes copies any SFX it selects into the same `assets/` tree after choosin
 For how-tos, don't sync to the music: the voice sets the timing.
 
 For update videos (`release` style), promo and `hype`, sync the non-demo moments to the music.
-Get a cue source (see `audio.md` -> "Beat and cue sources": bundled preset, `analyze_music_cues.py`, or `npx hyperframes beats`), then:
+Get a cue source (see `audio.md` -> "Beat and cue sources": bundled preset, `analyze_music_cues.py`, or `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py beats`), then:
 
 - **Strong cues** (`strongCues`, or the highest-`strength` beats): lock the hook reveal, each change-card entrance and the outro within the strong-cue tolerance in `audio.md`; in promo, `release` and `hype` that is 1-3 strong cues, with text reveals on every other beat when beats are under 0.6s apart; the teaser reuses the master's beat grid. Mark them `// beat-locked: 12.40s`.
 - **Beat grid**: snap sequential tags, counters and the preview list on the title card within ±0.10s. For readable text, every other beat or reveal-then-hold. Mark them `// beat-grid: ...`.
@@ -327,7 +327,7 @@ Before moving to delivery, verify:
 - [ ] Every claim about what the product does, its names and numbers, appears in the project; fictional demo data is listed in the plan.
 - [ ] The step or change counter is present and consistent (none in a quick-tip or an explainer).
 - [ ] Captions are timed and never cover the highlighted target.
-- [ ] Design floor, judged on `npx hyperframes snapshot` frames of the title, one step and the outro: no BANNED item in the chrome, contrast passes on every card and caption plate, at most two type families with tracking no tighter than -0.04em, nested radii are concentric, and every card enters and leaves with the same motion.
+- [ ] Design floor, judged on `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py snapshot` frames of the title, one step and the outro: no BANNED item in the chrome, contrast passes on every card and caption plate, at most two type families with tracking no tighter than -0.04em, nested radii are concentric, and every card enters and leaves with the same motion.
 - [ ] When `credits.txt` has lines, the outro shows the credit line for at least 2.5s with no caption over it.
 - [ ] No real personal data, hostnames, IDs or secrets appear anywhere.
 - [ ] The narration names every result that matters; nothing important is only visible.

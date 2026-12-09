@@ -92,7 +92,7 @@ A change counter ("2 of 3") and a short title per change.
 
 **Hook:** The first 2-3 seconds earn the rest: the most visual new thing is already moving, with "What's new in [version]" as on-screen text, so it reads muted.
 The version number can slam in after that, then the change list as a preview.
-The version slam may be the video's one 3D moment (a WebGL block from `npx hyperframes catalog --query "3d title" --json`, built per `../hyperframes/references/types/3d.md`); the change itself always stays on the real, flat UI.
+The version slam may be the video's one 3D moment (a WebGL block from `uv run --project <skill-dir>/scripts <skill-dir>/scripts/tools.py catalog --query "3d title" --json`, built per `../hyperframes/references/types/3d.md`); the change itself always stays on the real, flat UI.
 
 **Pacing:** 10-20s per change.
 Fast, beat-locked transitions and card reveals between changes; normal step pacing inside the demo.

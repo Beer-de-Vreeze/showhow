@@ -394,7 +394,7 @@ def check_audio(audio: dict) -> tuple[str, bool, str]:
     if bad_langs := [l for l in langs if not re.fullmatch(r"[a-z]{2,3}", l)]:
         bad.append(f"unknown language code {', '.join(bad_langs)} (two or three letters, e.g. en, nl)")
     if audio["tts"] == "kokoro" and any(l != "en" for l in langs):
-        bad.append(f"Kokoro reads English only; languages {', '.join(langs)} need --tts elevenlabs")
+        bad.append(f"showhow narrates Kokoro in English only; languages {', '.join(langs)} need --tts elevenlabs")
     if audio["tts"] == "elevenlabs" and not audio["model"]:
         bad.append("tts elevenlabs needs an explicit model id (- model: ...)")
     if audio["music"] == "elevenlabs" and not audio["music_model"]:

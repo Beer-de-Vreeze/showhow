@@ -56,7 +56,7 @@ KOKORO_VOICE = "af_heart"
 HOLD = 0.8  # 0.3s before the voice starts plus 0.5s after it ends (references/step-3-compose.md)
 PAUSE = 1.5  # seconds between scenes in a take; a cut needs a silence well over a breath
 MIN_GAP = 0.5  # silencedetect's shortest silence
-WHISPER_MULTI = "small"  # multilingual whisper model (hyperframes transcribe --help, 0.9.85)
+WHISPER_MULTI = "small"  # multilingual whisper model (hyperframes transcribe --help, the pinned version)
 PAD = 0.05  # kept on each side of a clip so a cut never clips a consonant
 WORD = 0.18  # seconds given to each word moved out of a pause, at least (a short word)
 
