@@ -72,6 +72,8 @@ Write it after the moves of the people it frames.
 - The right beat opens wide (its own copy of the set, at the format's layout) and has no camera move.
 - Look at a still at the end of the push-in in every format: no set feature cut to a sliver at an edge, the label clear of the action.
   A sliver at one edge and another at the opposite edge are not fixed by the margin (pushing less brings one in, more the other): add an element on the far side to the list, which moves the push's centre (the fixture adds the passer-by's other arm).
+- To keep a wall feature of the set (the clock, the window) whole in a push, list it: the set draws it in one SVG, so add an empty absolutely positioned `<div id="s3-clock">` inside the set's container over the feature's box and put `#s3-clock` in the shot's list.
+  The boxes are the set's `features` in `assets/sets/<set>/set.json`, `[x0, y0, x1, y1]` in set pixels (`left: x0px; top: y0px`, width `x1 - x0`, height `y1 - y0`); a feature the push cannot keep whole has to leave the frame, by a stronger push or a centre moved away from it.
 
 ## Per-format layout
 
