@@ -47,9 +47,11 @@
     .dc:not([data-shape="wide"]) .dc-label { height: 56px; padding: 0 20px; font-size: 28px; }
     .dc:not([data-shape="wide"]) .sh-cam { top: 56px; }
     .dc:not([data-shape="wide"]) .dc-capsule { font-size: 40px; padding: 20px 48px; }
-    .dc[data-shape="tall"] #dc-tile-1 { left: 64px; top: 352px; width: 952px; height: 328px; }
-    .dc[data-shape="tall"] #dc-tile-2 { left: 64px; top: 704px; width: 460px; height: 200px; }
-    .dc[data-shape="tall"] #dc-tile-3 { left: 556px; top: 704px; width: 460px; height: 200px; }
+    /* Vertical: every tile inside the safe zone (showhow-kit.js, VERTICAL): 120-888px across, all of it above 840px down,
+       where the right edge would narrow to 780px. */
+    .dc[data-shape="tall"] #dc-tile-1 { left: 120px; top: 376px; width: 768px; height: 232px; } /* clear of the chips (to about 352px) */
+    .dc[data-shape="tall"] #dc-tile-2 { left: 120px; top: 632px; width: 368px; height: 208px; }
+    .dc[data-shape="tall"] #dc-tile-3 { left: 520px; top: 632px; width: 368px; height: 208px; }
     .dc[data-shape="tall"] .dc-cta { top: 948px; } /* ends at 1028px, 100px above the pill (from about 1128px) */
     .dc[data-shape="feed"] #dc-tile-1 { left: 64px; top: 272px; width: 460px; height: 280px; }
     .dc[data-shape="feed"] #dc-tile-2 { left: 556px; top: 272px; width: 460px; height: 280px; }
@@ -102,8 +104,9 @@
           const z = Math.max(Math.min(vw / fw, vh / fh), vw / pw, vh / ph), clamp = (v, half, max) => Math.min(Math.max(v, half), max - half);
           const at = { cx: clamp(x + fw / 2, vw / z / 2, pw), cy: clamp(y + fh / 2, vh / z / 2, ph) };
           kit.cam(0, "#dc-vp-" + n, [{ t: 0, ...at, z }, { t: END, ...at, z: z * 1.06 }]);
-          // Dealt from below and turned, alternating sides, 0.08s apart; expo-out lands it flat with no overshoot.
-          tl.fromTo("#dc-tile-" + n, { y: 220, x: [-80, 80, 120][i], rotation: [-8, 6, 9][i], opacity: 0 },
+          // Dealt from below and turned, alternating sides, 0.08s apart; expo-out lands it flat with no overshoot. Vertical deals
+          // each tile from its inner side, so no label crosses the safe zone's left edge on the way in.
+          tl.fromTo("#dc-tile-" + n, { y: 220, x: (shape === "tall" ? [80, 80, -80] : [-80, 80, 120])[i], rotation: [-8, 6, 9][i], opacity: 0 },
             { y: 0, x: 0, rotation: 0, opacity: 1, duration: 0.7, ease: kit.ease.expo, immediateRender: false }, T_DEAL + i * 0.08);
         });
         // The capsule settles down from slightly oversize, never up from small.

@@ -11,6 +11,7 @@ Each contrast finding carries a suggested compliant color; apply it or adjust wi
 The only bypass is `check --no-contrast`, which skips the whole WCAG 1.4.3 Contrast (Minimum) (Level AA) pass; don't use it for real text.
 For thresholds, follow the current hyperframes-cli `check` guidance.
 Contrast warnings on a caption at the exact moment it fades in are expected; errors are not.
+A vertical video ships with no `outside_safe_zone` warning: `check` only warns, so run it on the vertical copy (`work/formats/vertical`, written by `render.py --stills`) and move every text it names inside the safe zone (`design-floor.md`), including text on its way in.
 
 ### Intentional overlaps (dialogs, sheets, menus, callouts)
 

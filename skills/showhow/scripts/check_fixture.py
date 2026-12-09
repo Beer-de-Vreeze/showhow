@@ -30,7 +30,7 @@ from PIL import Image, ImageChops
 
 from cast import inject
 from prop import inject as inject_props
-from render import parse_formats, render, size_copy, write_stills
+from render import envelope, parse_formats, render, size_copy, write_stills
 from tools import hyperframes, run_cli
 from video_gates import KEEP_ABOVE_CAPTIONS
 from stage import contrast, resolve, stage
@@ -48,13 +48,19 @@ def snapshot_pair(comp: Path, at: str, stills: Path, run=run_cli) -> tuple[Path,
     return stills / "scene-01.png", stills / f"scene-{len(times):02d}.png"
 
 
-def check(comp: Path, run=run_cli) -> bool:
-    """`hyperframes check` on the staged composition, pinned like the render; prints its report when it fails."""
-    code, out = run(hyperframes("check", comp, "--no-browser-gpu"))
-    print(f"{comp.parent.name}: hyperframes check {'passed' if code == 0 else 'FAILED'}")
+def check(comp: Path, run=run_cli, vertical: bool = False) -> bool:
+    """`hyperframes check --json` on the staged composition, pinned like the render; prints its report when it fails.
+    A vertical (9:16) copy also fails on any outside_safe_zone finding: HyperFrames only warns, so `check` passes text the
+    platforms' controls cover (step-4-deliver.md: a vertical video ships with none)."""
+    code, out = run(hyperframes("check", comp, "--no-browser-gpu", "--json"))
+    report = envelope(out)
+    unsafe = [f for f in report.get("layout", {}).get("findings", []) if f.get("code") == "outside_safe_zone"]
+    print(f"{comp.parent.name}: hyperframes check {'passed' if code == 0 else 'FAILED'}, {len(unsafe)} outside_safe_zone")
     if code:
         print(out[-4000:])
-    return code == 0
+    for f in unsafe if vertical else []:
+        print(f"  outside_safe_zone: {f.get('text', '')!r}: {f.get('message', '')}")
+    return code == 0 and not (vertical and unsafe)
 
 
 def changed_pixels(a: Path, b: Path) -> int:
@@ -113,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
             size_copy(comp, target, fmt)
         # each format's copy is checked, as the agent renders each: a layout that only fails in one format (a cast move
         # throwing there, an element leaving that frame) leaves stills that still match, so the diff alone would pass it
-        failed += (recipe.is_file() or fmt is not None) and not check(target)
+        failed += (recipe.is_file() or fmt is not None) and not check(target, vertical=fmt == "vertical")
         first, last = snapshot_pair(target, args.at, target.parent / "stills")
         n = changed_pixels(first, last)
         print(f"{name}: {n} changed pixels between {first.name} and {last.name} (stills in {target.parent / 'stills'})")

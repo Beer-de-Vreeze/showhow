@@ -68,6 +68,12 @@ def main() -> None:
         assert check(d / "comp", run=lambda cmd: (seen.append(cmd), (0, "Check passed"))[1])
         assert not check(d / "comp", run=lambda cmd: (1, "template_literal_selector"))
         assert "check" in seen[0] and str(d / "comp") in seen[0], seen
+        # a vertical copy fails on HyperFrames' outside_safe_zone warning, which alone does not fail `check`
+        unsafe = json.dumps({"ok": True, "layout": {"findings": [{"code": "outside_safe_zone", "text": "Deal ends", "message": "is outside the safe area: TikTok (left edge)."}]}})
+        assert check(d / "comp", run=lambda cmd: (0, unsafe))
+        assert not check(d / "comp", run=lambda cmd: (0, unsafe), vertical=True)
+        assert check(d / "comp", run=lambda cmd: (0, json.dumps({"ok": True, "layout": {"findings": []}})), vertical=True)
+        assert "--json" in seen[0], seen
 
         # --captions reads the caption band of a still taken mid-cue: the plate is its most common colour, the ink
         # its darkest, the grey the most common colour between them. Anything above the band is ignored.
@@ -102,7 +108,7 @@ def main() -> None:
         patches = {"HERE": d, "stage": fake_stage, "resolve": lambda theme: None, "inject": lambda comp, cast: None,
                    "size_copy": lambda comp, target, fmt: shutil.copytree(comp, target),
                    "snapshot_pair": lambda comp, at, stills: (d / "same.png", d / "same.png"),
-                   "check": lambda comp: checked.append(comp.relative_to(d / "out" / "rail-window").as_posix()) or comp.parent.name != "feed"}
+                   "check": lambda comp, vertical=False: checked.append(comp.relative_to(d / "out" / "rail-window").as_posix()) or comp.parent.name != "feed"}
         saved, render_saved = {k: getattr(check_fixture, k) for k in patches}, check_fixture.render
         try:
             for k, v in patches.items():
@@ -120,7 +126,7 @@ def main() -> None:
                 if comp.parent.name == "vertical":
                     raise SystemExit("render failed: a scene script threw")
             check_fixture.render = fake_render
-            check_fixture.check = lambda comp: True
+            check_fixture.check = lambda comp, vertical=False: True
             assert check_fixture.main(["rail-window", "--format", "landscape,vertical", "--render"]) == 1
             assert rendered == [("landscape", ["--end", "0.5"]), ("vertical", ["--end", "0.5"])], rendered
             rendered.clear()
