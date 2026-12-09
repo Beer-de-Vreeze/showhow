@@ -251,74 +251,115 @@ def measure_motion(video: Path) -> list[tuple[float, float]]:
             for i in range(STILL_LAG, len(frames))]
 
 
-# G-flash: WCAG 2.3.1 "Three Flashes or Below Threshold" (Level A), general flashes only. A general flash is a pair of
-# opposing changes in relative luminance of FLASH_DELTA or more of the maximum, the darker image below FLASH_DARK; content
-# fails with more than FLASH_MAX of them in any one second over more than FLASH_AREA of any 10 degree visual field.
-# The criterion's note puts that field at 341x256 px of a 1024x768 screen, about a third of the screen each way, so the
-# frame is averaged down to a FLASH_GRID x FLASH_GRID grid (in linear light) and a field is any FLASH_FIELD x FLASH_FIELD
-# block of cells. shortcut: the field is a share of the frame, not of the viewer's eye (a phone held close shows a larger
-# angle), and a cell counts only when its own mean flashes, so a flash much smaller than a cell is missed.
+# G-flash: WCAG 2.3.1 Three Flashes or Below Threshold (Level A), general flashes only. The W3C text it follows:
+#   "A general flash is defined as a pair of opposing changes in relative luminance of 10% or more of the maximum relative
+#   luminance (1.0) where the relative luminance of the darker image is below 0.80" (general flash and red flash thresholds);
+#   "A transition is the change in relative luminance ... between adjacent peaks and valleys" and "A flash consists of two
+#   opposing transitions" (its Note 2); content passes with "no more than three general flashes ... within any one-second
+#   period" or when "the combined area of flashes occurring concurrently occupies no more than ... 25% of any 10 degree
+#   visual field"; the Understanding page: that area "is calculated by adding up the contiguous area that is flashing
+#   simultaneously within any 10 degree angle of view", a 341 x 256 block of a 1024 x 768 screen (a third each way).
+# So a flash is a complete pair of transitions: 7 transitions in a second are three flashes and pass, 8 are four and fail.
+# The frame is averaged down, in linear light, to FLASH_GRID x FLASH_GRID cells; a field is any FLASH_FIELD x FLASH_FIELD
+# block. A transition of a region counts in a field when the cells making it in the same frame, the same way and touching
+# (concurrent and contiguous) cover more than FLASH_AREA of that field; a cell counts by its swing against the largest
+# swing in its region, so a thin line crossing a cell counts as the part of the cell it covers.
+# shortcut: the field is a share of the frame, not of the viewer's eye (a phone held close shows a larger angle), and the
+# frames of a transition must coincide to the frame; a region that changes over several frames counts per frame.
 FLASH_DELTA = 0.1
 FLASH_DARK = 0.8
 FLASH_MAX = 3  # flashes a second
 FLASH_AREA = 0.25
-FLASH_GRID = 24
-FLASH_FIELD = 8  # cells: a third of FLASH_GRID
-# sRGB to linear, per channel, at 8 bits; ffmpeg applies it before it averages the frame down.
+FLASH_FIELD = 16  # cells: a 10 degree field, a third of the frame each way
+FLASH_GRID = 3 * FLASH_FIELD
+# sRGB to linear, per channel, at 8 bits; ffmpeg applies it, then mixes relative luminance and averages it down.
 LINEAR = "if(lte(val,10),val/12.92,pow((val/255+0.055)/1.055,2.4)*255)"
+LUMINANCE = ":".join(f"{o}{i}={w}" for o in "rgb" for i, w in zip("rgb", (0.2126, 0.7152, 0.0722)))
 
 
-def transitions(lum: list[float]) -> list[int]:
-    """Frame indices where a luminance series completes a swing of FLASH_DELTA against the last turning point, in the
-    opposite direction to the swing before, with the darker end under FLASH_DARK. A fade counts once, however long."""
-    out, pivot, way = [], lum[0] if lum else 0.0, 0
+def frame_rate(video: Path) -> float:
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=avg_frame_rate", "-of", "csv=p=0", str(video)],
+                           capture_output=True, encoding="utf-8", errors="replace", check=False)
+    num, _, den = probe.stdout.strip().partition("/")
+    try:
+        return float(num) / float(den or 1)
+    except (ValueError, ZeroDivisionError):
+        raise SystemExit(f"ffprobe could not read the frame rate of {video}: {(probe.stderr or '').strip()}")
+
+
+def transitions(lum: bytes) -> list[tuple[int, int, int]]:
+    """(frame, direction, swing) where a luminance series (0-255) completes a swing of FLASH_DELTA against its last turning
+    point, the opposite way to the swing before, with the darker end under FLASH_DARK. A fade counts once, however long."""
+    delta, dark = FLASH_DELTA * 255, FLASH_DARK * 255
+    out, pivot, way = [], lum[0] if lum else 0, 0
     for i, v in enumerate(lum):
         if way and (v - pivot) * way > 0:  # still going the same way: the turning point moves on
             pivot = v
-        elif abs(v - pivot) >= FLASH_DELTA:
-            if min(v, pivot) < FLASH_DARK:
-                out.append(i)
+        elif abs(v - pivot) >= delta:
+            if min(v, pivot) < dark:
+                out.append((i, 1 if v > pivot else -1, abs(v - pivot)))
             way, pivot = (1 if v > pivot else -1), v
     return out
 
 
-def flash_runs(video: Path, fps: int = FPS) -> list[tuple[float, float]]:
-    """(start, end) seconds of the one-second windows where more than FLASH_MAX general flashes cover more than FLASH_AREA
-    of a field; overlapping windows are merged."""
-    g = FLASH_GRID
-    vf = f"format=rgb24,lutrgb=r='{LINEAR}':g='{LINEAR}':b='{LINEAR}',scale={g}:{g}:flags=area"
-    result = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+def flash_runs(video: Path) -> list[tuple[float, float]]:
+    """(start, end) seconds where more than FLASH_MAX general flashes fall within one second over more than FLASH_AREA
+    of a field, merged; empty when the video passes."""
+    g, fps = FLASH_GRID, frame_rate(video)
+    vf = f"format=rgb24,lutrgb=r='{LINEAR}':g='{LINEAR}':b='{LINEAR}',colorchannelmixer={LUMINANCE},scale={g}:{g}:flags=area,format=gbrp,extractplanes=r"
+    result = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "gray", "-"],
                             capture_output=True, check=False)
     if result.returncode != 0:
         raise SystemExit(f"ffmpeg failed on {video}: {result.stderr.decode('utf-8', 'replace').strip()[-500:]}")
-    size = g * g * 3
-    raw = result.stdout
-    frames = [raw[i:i + size] for i in range(0, len(raw) - size + 1, size)]
-    # Each cell's relative luminance per frame (0-1), then the frames where it completes a transition.
-    cells = [transitions([(0.2126 * f[k] + 0.7152 * f[k + 1] + 0.0722 * f[k + 2]) / 255 for f in frames]) for k in range(0, size, 3)]
-    n, limit = len(frames), 2 * FLASH_MAX + 1  # more than FLASH_MAX pairs of opposing changes
-    counts = []
-    for times in cells:  # transitions in the second that starts at each frame
-        row, j = [0] * n, 0
-        for f in range(n):
-            while j < len(times) and times[j] < f:
-                j += 1
-            row[f] = sum(1 for t in times[j:j + limit] if t < f + fps)
-        counts.append(row)
-    need = FLASH_AREA * FLASH_FIELD * FLASH_FIELD
+    size = g * g
+    raw = result.stdout[: len(result.stdout) // size * size]
+    events: dict[int, list[tuple[int, int, int]]] = {}  # frame -> (cell, direction, swing)
+    for k in range(size):
+        series = raw[k::size]
+        if series and max(series) - min(series) >= FLASH_DELTA * 255:
+            for f, way, swing in transitions(series):
+                events.setdefault(f, []).append((k, way, swing))
+    need, span = FLASH_AREA * FLASH_FIELD * FLASH_FIELD, g - FLASH_FIELD + 1
+    hits: dict[int, list[int]] = {}  # field (top-left cell) -> frames of a transition covering enough of it
+    for f, cells in events.items():
+        for way in (1, -1):
+            todo = {k: s for k, w, s in cells if w == way}
+            while todo:  # each touching region of cells that changed this frame, this way
+                k, region = next(iter(todo)), {}
+                stack = [k]
+                while stack:
+                    c = stack.pop()
+                    if c in todo:
+                        region[c] = todo.pop(c)
+                        y, x = divmod(c, g)
+                        stack += [n for n, ok in ((c - g, y), (c + g, y < g - 1), (c - 1, x), (c + 1, x < g - 1)) if ok]
+                top = max(region.values())
+                if sum(region.values()) / top <= need:
+                    continue
+                # weighted cells summed per field with a prefix sum over the grid
+                pre = [[0.0] * (g + 1) for _ in range(g + 1)]
+                for y in range(g):
+                    for x in range(g):
+                        pre[y + 1][x + 1] = region.get(y * g + x, 0) / top + pre[y][x + 1] + pre[y + 1][x] - pre[y][x]
+                F = FLASH_FIELD
+                for y in range(span):
+                    for x in range(span):
+                        if pre[y + F][x + F] - pre[y][x + F] - pre[y + F][x] + pre[y][x] > need:
+                            hits.setdefault(y * span + x, []).append(f)
+    pairs = 2 * (FLASH_MAX + 1)  # transitions that make one flash more than allowed
     runs: list[tuple[float, float]] = []
-    for f in range(n):
-        hot = [counts[k][f] >= limit for k in range(g * g)]
-        if sum(hot) <= need:
-            continue
-        if any(sum(hot[(y + dy) * g + x + dx] for dy in range(FLASH_FIELD) for dx in range(FLASH_FIELD)) > need
-               for y in range(g - FLASH_FIELD + 1) for x in range(g - FLASH_FIELD + 1)):
-            start, end = f / fps, (f + fps) / fps
-            if runs and start <= runs[-1][1]:
-                runs[-1] = (runs[-1][0], end)
-            else:
-                runs.append((start, end))
-    return runs
+    for frames in hits.values():
+        frames = sorted(set(frames))
+        for i in range(len(frames) - pairs + 1):
+            if (frames[i + pairs - 1] - frames[i]) / fps < 1.0:  # all of them inside one second
+                runs.append((frames[i] / fps, frames[i + pairs - 1] / fps))
+    merged: list[tuple[float, float]] = []
+    for s, e in sorted(runs):
+        if merged and s <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(e, merged[-1][1]))
+        else:
+            merged.append((s, e))
+    return merged
 
 
 def frames_problem(count: int, duration: float, fps: int = FPS) -> str:

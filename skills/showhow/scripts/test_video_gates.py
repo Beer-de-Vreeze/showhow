@@ -130,22 +130,37 @@ def still_end_to_end(d: str) -> None:
 
 def flash_end_to_end(d: str) -> None:
     """G-flash on short generated clips (spec #86): luma set per frame by a geq expression over time T and position X, Y."""
-    def clip(name: str, lum: str, secs: float = 3) -> Path:
+    def clip(name: str, lum: str, secs: float = 3, fps: int = 30) -> Path:
         path = Path(d) / name
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"nullsrc=s=320x180:r=30:d={secs},format=yuv420p,geq=lum='{lum}':cb=128:cr=128",
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"nullsrc=s=320x180:r={fps}:d={secs},format=yuv420p,geq=lum='{lum}':cb=128:cr=128",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(fps), str(path)], check=True)
         return path
-    toggle = "255*mod(floor(T*10),2)"  # black and white, 10 changes a second: 5 flashes a second
-    runs = flash_runs(clip("strobe.mp4", toggle))
+
+    def toggle(flashes: float) -> str:  # black and white, two changes per flash: n flashes a second
+        return f"255*mod(floor(T*{2 * flashes}),2)"
+    runs = flash_runs(clip("strobe.mp4", toggle(5)))
     assert runs and runs[0][0] < 0.5, runs
     cli = subprocess.run([sys.executable, str(HERE / "video_gates.py"), str(Path(d) / "strobe.mp4")], capture_output=True, text=True)
     assert cli.returncode == 1 and re.search(r"G-flash FAIL: .*at \d+\.\ds", cli.stdout), cli.stdout
+    # The whole frame just under, at and just over three flashes a second, at the video's own frame rate (fix pass B3).
+    for fps in (30, 60, 24, 15):
+        for flashes, fails in ((2, False), (3, False), (4, True)):
+            assert bool(flash_runs(clip(f"full-{fps}-{flashes}.mp4", toggle(flashes), fps=fps))) == fails, (fps, flashes)
+    assert flash_runs(clip("full-60-5.mp4", toggle(5), fps=60))
     assert flash_runs(clip("cut.mp4", "if(lt(T,1.5),30,220)")) == []  # one cut from dark to light
     assert flash_runs(clip("fade.mp4", "255*T/3")) == []  # a slow fade
     # A corner of 1/12 by 1/12 of the frame alternating is under a quarter of any field; half the frame is not.
-    assert flash_runs(clip("corner.mp4", f"if(lt(X,W/12)*lt(Y,H/12),{toggle},128)")) == []
-    assert flash_runs(clip("half.mp4", f"if(lt(X,W/2),{toggle},128)"))
+    assert flash_runs(clip("corner.mp4", f"if(lt(X,W/12)*lt(Y,H/12),{toggle(5)},128)")) == []
+    assert flash_runs(clip("half.mp4", f"if(lt(X,W/2),{toggle(5)},128)"))
     assert "G-flash PASS" in subprocess.run([sys.executable, str(HERE / "video_gates.py"), str(Path(d) / "corner.mp4")], capture_output=True, text=True).stdout
+    # A thin pulsing ring (about 1.7% of the frame) is under a quarter of any field, though it crosses many grid cells (B2).
+    assert flash_runs(clip("ring.mp4", f"if(between(hypot(X-W/2,Y-H/2),36,40),{toggle(5)},128)")) == []
+    # Two touching squares, each a fifth of a field: flashing at different moments they pass, at the same moments they fail (B2).
+    a, b = "between(X,100,135)*between(Y,70,105)", "between(X,136,171)*between(Y,70,105)"
+    assert flash_runs(clip("apart.mp4", f"if({a}*lt(T,1.5)+{b}*gte(T,1.5),{toggle(5)},128)")) == []
+    assert flash_runs(clip("together.mp4", f"if({a}+{b},{toggle(5)},128)"))
+    # A single whip of light content past a dark ground: a third of the frame wide, across it in 0.4s (B4).
+    assert flash_runs(clip("whip.mp4", "if(between(X,(T-1)*1000-110,(T-1)*1000),235,16)")) == []
 
 
 def gates(video: Path, srt: Path, *extra: str) -> subprocess.CompletedProcess:
