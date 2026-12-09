@@ -30,6 +30,17 @@ def run() -> None:
         assert check_cli(LIBRARY / name) == (0, ["PASS"]), (name, check_cli(LIBRARY / name))
         assert load(LIBRARY / name)[2]["states"] == states, (name, load(LIBRARY / name)[2]["states"])
     assert sorted(load_set("office")[2]["props"]) == sorted(SPEC)
+    # spoken names (spec #86 fix pass): what a narration may call a prop, read by P-described's focus check
+    assert load(LIBRARY / "monitor")[2]["spoken"] == ["screen"]
+    with tempfile.TemporaryDirectory() as t:
+        for spoken, ok in ((["screen", "display"], True), ("screen", False), ([""], False), ([3], False)):
+            d = Path(t) / "monitor"
+            d.mkdir(exist_ok=True)
+            (d / "prop.svg").write_text((LIBRARY / "monitor" / "prop.svg").read_text(encoding="utf-8"), encoding="utf-8")
+            meta = json.loads((LIBRARY / "monitor" / "prop.json").read_text(encoding="utf-8"))
+            (d / "prop.json").write_text(json.dumps({**meta, "spoken": spoken}), encoding="utf-8")
+            code, lines = check_cli(d)
+            assert (code == 0) == ok and (ok or any("spoken" in l for l in lines)), (spoken, lines)
 
     # the committed props and set are exactly what make_props.py builds: no hand edits
     spec = importlib.util.spec_from_file_location("make_props", LIBRARY / "make_props.py")

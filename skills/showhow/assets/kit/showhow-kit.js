@@ -46,15 +46,18 @@
 
     // Layout box [x, y, w, h] of a target in root pixels, padded by p, ignoring transforms.
     function R(sel, p = 6) {
-      // A scene that starts later sits in a host HyperFrames hides with display:none while the kit builds;
-      // show those ancestors for the measurement only, or every target there has no size.
+      return shown(el(sel), () => box(sel, p));
+    }
+    // A scene that starts later sits in a host HyperFrames hides with display:none while the kit builds; show those
+    // ancestors while fn measures, or every target there has no size.
+    function shown(node, fn) {
       const undo = [];
-      for (let n = el(sel); n && n.nodeType === 1; n = n.parentElement)
+      for (let n = node; n && n.nodeType === 1; n = n.parentElement)
         if (getComputedStyle(n).display === "none") {
           undo.push([n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
           n.style.setProperty("display", "block", "important");
         }
-      try { return box(sel, p); } finally { for (const [n, v, pr] of undo) n.style.setProperty("display", v, pr); }
+      try { return fn(); } finally { for (const [n, v, pr] of undo) n.style.setProperty("display", v, pr); }
     }
     function box(sel, p) {
       let e = el(sel);
@@ -285,15 +288,55 @@
       tl.fromTo(e, { opacity: 1 }, { opacity: 0, duration: fadeOut, ease: "power2.in", immediateRender: false }, t + fadeIn + d);
     }
 
+    // The safe zone of vertical and feed (a frame taller than wide): the margins as shares of the frame, on the 4px grid,
+    // where the platforms' own controls cover the picture. This is the skill's rule; no platform page confirmed the
+    // figures. Square and landscape have none. The one home of these numbers (design-floor.md names the check).
+    const SAFE = { top: 0.14, bottom: 0.35, side: 0.06 };
+    const grid = (v) => Math.round(v / 4) * 4;
+    // Once the scene's script has run (a microtask, so recipes have laid out their format first): every data-keep-clear
+    // element of the root must rest inside the safe zone, or this throws naming it and `hyperframes check` fails. Boxes are
+    // rendered boxes (getBoundingClientRect, as the cast's geometry measures), in root pixels, so an <svg> or a fixed
+    // element measures as drawn.
+    // shortcut: it checks where each element is laid out when the scene is built, not an element that enters later from
+    // elsewhere or moves (a transform tween); check the stills of each format for those.
+    function safeZone() {
+      const root = el(o.root);
+      shown(root, () => {
+        const w = root.offsetWidth || Number(root.getAttribute?.("data-width")) || 0, h = root.offsetHeight || Number(root.getAttribute?.("data-height")) || 0;
+        const f = root.getBoundingClientRect();
+        if (!(h > w) || !f.width) return; // landscape, square, or a root with no size yet: nothing to check
+        const k = f.width / w, [l, t, r, b] = [grid(w * SAFE.side), grid(h * SAFE.top), w - grid(w * SAFE.side), h - grid(h * SAFE.bottom)];
+        // Only elements whose composition has registered its timeline: a scene laid out later by its own script (a recipe
+        // that sets its format shape once its image decodes) is checked by its own kit, after that.
+        // shortcut: a composition that registers its timeline in a later task than its kit is not checked; check it if one does.
+        const ready = (n) => {
+          const c = n.closest?.("[data-composition-id]");
+          return !c || !window.__timelines || Object.hasOwn(window.__timelines, c.getAttribute("data-composition-id"));
+        };
+        for (const n of [...root.querySelectorAll("[data-keep-clear]")].filter(ready)) {
+          // the karaoke layer spans the frame's width; its plates are what must stay clear
+          for (const m of n.classList.contains("sh-karaoke") ? n.querySelectorAll(".sh-kara-cue") : [n]) {
+            const q = shown(m, () => m.getBoundingClientRect());
+            if (!q.width || !q.height) continue; // empty: covers nothing
+            const [x, y, bw, bh] = [(q.left - f.left) / k, (q.top - f.top) / k, q.width / k, q.height / k].map(Math.round);
+            const name = m.id ? `#${m.id}` : `${m.tagName?.toLowerCase() ?? ""}.${m.getAttribute?.("class") ?? m.className}`;
+            if (x < l - 1 || y < t - 1 || x + bw > r + 1 || y + bh > b + 1) // a box rounds to whole pixels: 1px slack
+              throw new Error(`showhowKit: ${name} rests outside the ${h / w > 1.5 ? "vertical" : "feed"} safe zone at ${x},${y} ${bw}x${bh}; keep it within ${l}-${r}px across and ${t}-${b}px down`);
+          }
+        }
+      });
+    }
+    queueMicrotask(safeZone);
+
     // Chips: placement only. mark = the logo chip top left, example = "Example data" top right, inside the safe zone
-    // (sides 6% and top 14% on a frame taller than wide, design-floor.md; 5% and 6% on landscape), on the 4px grid.
+    // (SAFE on a frame taller than wide; 5% and 6% on landscape), on the 4px grid.
     const CHIPS = { mark: "left", example: "right" };
     function chip(sel, kind) {
       if (!Object.hasOwn(CHIPS, kind)) throw new Error(`showhowKit: chip kind ${kind}; use mark or example`);
       const e = el(sel);
-      const [, , w, h] = R(o.root, 0), tall = h > w, g = (v) => Math.round(v / 4) * 4;
+      const [, , w, h] = R(o.root, 0), tall = h > w;
       e.classList.add("sh-chip", `sh-chip-${kind}`);
-      Object.assign(e.style, { top: `${g(h * (tall ? 0.14 : 0.06))}px`, [CHIPS[kind]]: `${g(w * (tall ? 0.06 : 0.05))}px` });
+      Object.assign(e.style, { top: `${grid(h * (tall ? SAFE.top : 0.06))}px`, [CHIPS[kind]]: `${grid(w * (tall ? SAFE.side : 0.05))}px` });
     }
 
     // Film grain: the element holds an SVG with one feTurbulence (see showhow-kit.css). Its seed steps once a frame
@@ -378,9 +421,9 @@
     // order. One cue shows at a time on a paper plate; every word is visible from the cue's start in grey and turns
     // ink in reading order across the first 70% of the cue (evenly per word: the cue has no word times).
     const KARAOKE_SPAN = 0.7;
-    // The plate's bottom offset (landscape 80px; taller than wide, 35% up) and two lines of .sh-kara-cue in
-    // showhow-kit.css (test_video_gates.py checks both against the G-still crop). dim keeps clear of that band.
-    const karaBottom = (w, h) => Math.round((h > w ? h * 0.35 : 80) / 4) * 4;
+    // The plate's bottom offset (landscape 80px; taller than wide, on the safe zone's bottom line) and two lines of
+    // .sh-kara-cue in showhow-kit.css (test_video_gates.py checks both against the G-still crop). dim keeps clear of that band.
+    const karaBottom = (w, h) => grid(h > w ? h * SAFE.bottom : 80);
     const KARA_TWO_LINES = { wide: 144, tall: 119 };
     const KEEP_CLEAR_PAD = 48; // about the scrim's fade beyond a recipe's rail
     function karaoke(t, sel, cues) {

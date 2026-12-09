@@ -546,11 +546,17 @@ def office():
     return svg(SW, SH, body)
 
 
+# The names a narration may call a prop besides its own (prop.json "spoken", P-described's focus check): only where
+# people would say another word ("lock your screen", "the documents", "the confidential waste", "your mobile").
+SPOKEN = {"monitor": ["screen"], "papers": ["documents"], "shredder-bin": ["confidential waste"], "phone": ["mobile"]}
+
+
 def build_all(props_dir: Path = HERE, sets_dir: Path = HERE.parent / "sets") -> list[Path]:
     out = []
     for name, draw in PROPS.items():
         drawing, meta = draw()
-        out.append(prop.write(props_dir, name, drawing, {**meta, "source": SOURCE, "licence": CC0}))
+        spoken = {"spoken": SPOKEN[name]} if name in SPOKEN else {}
+        out.append(prop.write(props_dir, name, drawing, {**meta, **spoken, "source": SOURCE, "licence": CC0}))
     out.append(prop.write_set(sets_dir, "office", office(), {"props": list(PROPS), "slots": SLOTS, "source": SOURCE, "licence": CC0}))
     return out
 

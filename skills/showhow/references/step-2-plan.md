@@ -19,11 +19,13 @@ The narration sets the pace of an instructional video, so write it before the st
 - **Second person, present tense.** "Open **Projects** and click **Add knowledge**."
 - **Name controls by their exact label**, in bold in the plan so they are easy to check against the UI.
 - **One sentence per action**, plus at most one sentence of why or what happens.
-- **Say the result.** Every result that matters gets spoken, not only shown: "The file now appears under **Knowledge**." A viewer who can't see the screen must still follow the video (WCAG 1.2.5).
+- **Say the result.** Every result that matters gets spoken, not only shown: "The file now appears under **Knowledge**." A viewer who can't see the screen must still follow the video (WCAG 1.2.5 Audio Description (Prerecorded), Level AA).
+- **Say what is seen in a scenario.** A `scenario` scene's `Seen:` line says what the people do; its narration says the words of its label and names its focus prop (P-described), so the scene works without the picture.
 - **Short sentences.** 8-16 words. No nested clauses. TTS reads lists and parentheses badly.
 - **Write for the ear.** Spell out symbols and abbreviations the way they should be said ("two point four", not "2.4.0" if the TTS stumbles on it).
 - **No filler.** No "In this video we're going to...", no "just", no "easily", none of the P-words (`BANNED_WORDS` in `scripts/plan_gates.py`).
 - Speaking rate: plan about 2.5 words per second (150 wpm). Every scene's duration is at least its narration length plus 0.5-1.0s of hold.
+- **A drafted explainer** also follows "Script rules" in `references/explainer.md`: an opening claim instead of a topic label, a reason with every rule, the strongest fact first, and a recap that answers the opening; P-opening, P-imperatives, P-reason and P-callback check them.
 
 With `--no-voice`, the same script becomes the caption text; plan about 0.35s per word of reading time instead.
 
@@ -70,6 +72,9 @@ With `--no-voice`, the same script becomes the caption text; plan about 0.35s pe
 
 ## Script source (explainer only)
 [pasted / drafted]
+
+## Cast (explainer only)
+[`no-cast` when the user gave --no-cast (P-actor reads it); omit the section otherwise]
 
 ## Formats (explainer, promo and update only)
 [explainer: landscape, vertical, square (the default); promo: landscape, feed, vertical (the default); one name renders only that format; an update may list formats (default landscape); howto ignores this section]
@@ -128,8 +133,9 @@ Spoken: [optional: the narration as the voice should say it, figures and symbols
 Visual: [explainer only: exactly one type from the visual menu in `references/explainer.md` (`VISUALS` in plan_gates.py)]
 Layout: [promo and update only, on every voiced body scene: one entry from the layout menu in `references/motion-blocks.md` (L1-L12 or its name); never the same one twice in a row, at most one L3 (P-layout)]
 Params: [explainer only, optional: JSON for the visual, e.g. {"kind": "machine", "driver": 12}; every number in it is spoken (P-params)]
+Seen: [`scenario` scenes only, required: one sentence of what the people do that carries the meaning ("The passer-by stops and reads the note on the monitor"); the transcript reuses it]
 Caption: [same as narration, one phrase at a time, within the "Captions match the voice" law in SKILL.md (G-captions)]
-On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described)]
+On screen: [title cards and labels, if any; every number and **bold label** written here must also be spoken in this scene's Narration (P-described); in a `scenario` scene one label line per line or `;`, each spoken in its own words]
 Audio: [click / typing / none; music level; with sfx: elevenlabs the sound prompt, optionally "<prompt>, 2s"]
 Transition: [cut / soft fade / slide / zoom-out] -> Scene 2
 Hold: [optional: `yes` only for a deliberate still (a result held to be read); G-still skips the scene; omit otherwise]
@@ -234,7 +240,7 @@ Never highlight more than one control at a time.
 
 Captions are on by default.
 Place them in a fixed band (bottom in landscape, lower third in vertical) and move them to the top for a scene if the highlighted target sits in that band.
-Each cue keeps the "Captions match the voice" law in SKILL.md; G-captions checks it after the render.
+Each cue keeps the "Captions match the voice" law in SKILL.md; G-captions checks it after the render and warns on a cue faster than a captioning guideline's reading rate: slow that narration, the captions stay verbatim.
 
 ## Duration check
 

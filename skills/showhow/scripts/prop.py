@@ -5,7 +5,8 @@
   uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py inject <composition-dir>
 
 A prop is a folder <name>/ with prop.svg and prop.json ({"name": <the folder name>, "states": ["unlocked", "locked"],
-"anchors": {"rest": [x, y], "hold": [x, y]}, "source": ..., "licence": ...}). prop.svg is one <svg viewBox="0 0 <w> <h>">
+"anchors": {"rest": [x, y], "hold": [x, y]}, "source": ..., "licence": ..., optional "spoken": ["screen"], the names a
+narration may call it besides its own, for P-described's focus check}). prop.svg is one <svg viewBox="0 0 <w> <h>">
 drawn front-facing in set pixels, with a <g id="state-<state>"> per state (the first shown, the others opacity="0") and a
 <g id="shadow"> holding its soft contact shadow, at least one filled shape. "rest" is the point that sits on a surface,
 "hold" where a hand holds it.
@@ -137,6 +138,9 @@ def check(folder: Path) -> list[str]:
         out.append(f'{name}: anchors must be an object with "rest", like {{"rest": [60, 120], "hold": [60, 40]}}')
     else:
         out += [f"{name}: anchor {k!r} must be [x, y]" for k, v in anchors.items() if not _point(v)]
+    spoken = meta.get("spoken", [])
+    if not (isinstance(spoken, list) and all(isinstance(s, str) and s.strip() for s in spoken)):
+        out.append(f'{name}: spoken must be a list of the names a narration may use for it, like ["screen"]')
     return out
 
 

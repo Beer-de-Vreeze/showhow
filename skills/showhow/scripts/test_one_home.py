@@ -28,7 +28,17 @@ THRESHOLDS = {
     "bed extra": (r"(plus|\+) ?2 ?s\b", "audio_common.py", "BED_EXTRA = 2"),  # the Suno length and the ElevenLabs bed
     "page tilt": (r"(?<![\d-])24 ?degrees", "test_recipes.py", "TILT = 24"),  # the tilt rule in promo.md
     "flat by the read": (r"under 4 degrees", "test_recipes.py", "FLAT = 4"),
+    "opening words": (r"(?<![\d-])12 words", "plan_gates.py", "OPENING_WORDS = 12"),  # explainer.md, "Script rules"
+    "opening on-screen words": (r"(?<![\d-])8 words", "plan_gates.py", "OPENING_SCREEN_WORDS = 8"),
+    "instruction run": (r"\b(3|three) (imperative|instruction)s? in a row|\b(3|three) imperatives\b", "plan_gates.py", "IMPERATIVE_RUN = 3"),
+    "behaviour share": (r"half (of )?(its|the) body", "plan_gates.py", "BEHAVIOUR_SHARE = 0.5"),
+    "text-only share": (r"more than half", "plan_gates.py", "TEXT_SHARE = 0.5"),
     "karaoke span": (r"first 70 ?%", "../assets/kit/showhow-kit.js", "KARAOKE_SPAN = 0.7"),  # step-3-compose.md, "Caption style"
+    # spec #86: the law in SKILL.md states the flash count; every other doc names G-flash
+    "flashes a second": (r"\b(three|3) (general )?flashes(?! or below)|more than (three|3) times in any|\b3 luminance changes", "video_gates.py", "FLASH_MAX = 3"),
+    "caption rate": (r"\b160\b", "video_gates.py", "CAPTION_WPM_MAX = 160"),
+    "safe-zone margins": (r"\b(14|35|6) ?%[^.\n]{0,40}(top|bottom|side)", "../assets/kit/showhow-kit.js", "const SAFE = { top: 0.14, bottom: 0.35, side: 0.06 };"),
+    "first second": (r"(narration|voice) starts within", "video_gates.py", "FIRST_VOICE_MAX = 1.0"),  # step-3-compose.md
 }
 
 

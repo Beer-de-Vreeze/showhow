@@ -121,7 +121,8 @@ A prop is a thing a character acts with (a monitor, a sticky note), with named s
 
 - A prop folder holds `prop.svg` and `prop.json`.
   `prop.svg` is one `<svg viewBox="0 0 <w> <h>">`, front view, in set pixels, with a `<g id="state-<state>">` per state (the first shown, the others `opacity="0"`) and a `<g id="shadow">` holding its soft contact shadow, at least one filled shape.
-  `prop.json` holds `name` (the folder name), `states` (the first is the default), `anchors` (`rest`, the point that sits on a surface, required; `hold`, where a hand holds it), `source` and `licence`.
+  `prop.json` holds `name` (the folder name), `states` (the first is the default), `anchors` (`rest`, the point that sits on a surface, required; `hold`, where a hand holds it), `source` and `licence`, and optionally `spoken`: the names a narration may call the prop besides its own (the monitor's `["screen"]`), which P-described's focus check accepts.
+  The library's spoken names are drawn by `make_props.py` (`SPOKEN`), never edited by hand; a per-video prop may give its own.
 - The contract: filled shapes only (every shape and every `<text>` has its own fill, an inherited one from a group fails by design, and a shape with a stroke and no fill fails), colours only from `var(--paper)`, `var(--ink)`, `var(--accent)`, `var(--muted)` and `color-mix()` tints of them (never a hex or an empty value), and the cast kit rule: no scripts, event handlers, `<foreignObject>` or outside links.
 - Check one: `uv run --project <skill-dir>/scripts python <skill-dir>/scripts/prop.py check <prop-dir>` prints `PASS`, or one `FAIL` line per problem.
 
