@@ -54,10 +54,11 @@
       const undo = [];
       for (let n = node; n && n.nodeType === 1; n = n.parentElement)
         if (getComputedStyle(n).display === "none") {
-          undo.push([n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
+          undo.push([n, n.getAttribute("style")]);
           n.style.setProperty("display", "block", "important");
         }
-      try { return fn(); } finally { for (const [n, v, pr] of undo) n.style.setProperty("display", v, pr); }
+      // restore the style attribute exactly, removing it where showing the element added it
+      try { return fn(); } finally { for (const [n, s] of undo) s === null ? n.removeAttribute("style") : n.setAttribute("style", s); }
     }
     function box(sel, p) {
       let e = el(sel);

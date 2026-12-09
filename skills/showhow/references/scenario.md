@@ -7,7 +7,7 @@ The worked example is `scripts/fixtures/scenario-demo/`: `compositions/wrong.htm
 
 A point is a `wrong` beat and then a `right` beat with the same focus prop, one scene each.
 Each beat is its own composition file with its own copy of the set, so every beat starts from the states its `Params` name.
-Its root is positioned inline and its moves are built inside `document.fonts.ready`, as in the fixture (`step-3-compose.md`, "Place highlights and the cursor by element").
+Build its moves and its camera inside `document.fonts.ready`, as the fixture does: a synchronous build measures the set where the render does not lay it out (`step-3-compose.md`, "Place highlights and the cursor by element").
 The reset is that start: the right beat opens on the set as the wrong beat found it, with no animation back.
 
 - **Wrong:** the doer does the behaviour, then the consequence plays, so the viewer sees why the rule exists.
@@ -86,11 +86,11 @@ The set's container is 1920x1080 set pixels with `transform-origin: 0 0`; each f
 
 1. Find the region that must show: the focus prop's box and the doer's box over the whole beat (where they stand and where each `carry` ends), plus the props whose state changes.
 2. Pick `s` so that region fills the frame's narrow side: in vertical and square the width, `s = frame width / region width`.
-3. Set `tx = -x0 * s` and `ty = -y0 * s` for the region's top-left set pixel; where the set is shorter than the frame (vertical), put the set at the bottom and the label in the band above it.
+3. Set `tx = -x0 * s` and `ty = -y0 * s` for the region's top-left set pixel; where the set is shorter than the frame (vertical), put the set at the bottom; the label goes at the top of the safe zone (`design-floor.md`) and may overlap the set's wall, as long as it stays clear of the people and the props the beat is about (the cast checks both).
 4. Keep the labels clear of the people: each format may place the label (`.sc-label` in the fixture) elsewhere, in the same `index.html` block.
 5. Leave a set feature either whole or out of the frame: a sliver of a clock at the edge reads as a mistake.
 
-The fixture's numbers: landscape `s` 1.4 from set pixel (549, 200); vertical `s` 1.5 from x 1050, the set under a 300px band; square `s` 1.244 from (935, 100).
+The fixture's numbers: landscape `s` 1.4 from set pixel (549, 200); vertical `s` 1.5 from x 1050, the set from 300px down, its wall under the label; square `s` 1.244 from (935, 100).
 
 ## Check
 

@@ -17,7 +17,7 @@
     .sc-line { font-size: 32px; line-height: 1.3; }
     #wr-then { font-weight: 700; opacity: 0; }
   </style>
-  <div id="root" data-composition-id="wrong" data-width="1920" data-height="1080" style="position: absolute; inset: 0">
+  <div id="root" data-composition-id="wrong" data-width="1920" data-height="1080">
     <div id="wr-set" data-layout-allow-overflow>
       <!-- back to front: the wall, the people behind the desk, the desk, what stands on it, the front layer -->
       <svg id="wr-back" data-set="office" data-set-layer="back"></svg>
@@ -48,7 +48,7 @@
     const tl = gsap.timeline({ paused: true });
     // build once the fonts are in, so labels measure as they render; the cast measures a scene the runtime has hidden by then
     document.fonts.ready.then(() => {
-      showhowKit(tl, { root: "#root" });
+      showhowKit(tl, { root: '[data-composition-id="wrong"]' });
       tl.fromTo("#wr-label", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 0.1);
       // the behaviour: the doer comes to the desk with the note, sticks it on the monitor and walks off, the screen left
       // unlocked. One take plays the action: the head leads the look at the monitor, the arm winds back and rises to -62

@@ -426,7 +426,9 @@ frame.position = "static";
 try { window.showhowCast(tl, "#b").enter(1); fail("a static scene root did not throw"); } catch (e) { if (!/not positioned while its script runs/.test(e.message)) throw e; }
 delete frame.position;
 // a scene the runtime has hidden by the time a deferred build runs (display: none on its host) is measured shown, not 0x0
-const host = { nodeType: 1, style: { setProperty(k, v) { this[k] = v; }, getPropertyValue: (k) => "", getPropertyPriority: () => "" } };
+let hostAttr = null; // the host's style attribute: absent until showing it sets one
+const host = { nodeType: 1, getAttribute: () => hostAttr, setAttribute: (_, s) => { hostAttr = s; host.style.display = /display/.test(s) ? "block" : ""; },
+  removeAttribute: () => { hostAttr = null; host.style.display = ""; }, style: { setProperty(k, v) { this[k] = v; hostAttr = `${k}: ${v} !important;`; } } };
 frame.nodeType = 1; frame.parentElement = host; els["#b"].nodeType = 1; els["#b"].parentElement = frame; frame.style = { setProperty() {}, getPropertyValue: () => "", getPropertyPriority: () => "" };
 const laidOut = () => host.style.display === "block";
 const realRect = frame.getBoundingClientRect, realB = els["#b"].getBoundingClientRect;
@@ -437,6 +439,7 @@ globalThis.getComputedStyle = (n) => (n === host ? { display: host.style.display
 keepClear = [Object.assign(node(rect(760, 460, 420, 120)), { id: "hidden-label" })];
 try { window.showhowCast(tl, "#b").enter(1); fail("a hidden scene measured 0x0 and missed the label"); } catch (e) { if (!/#hidden-label/.test(e.message)) throw e; }
 if (host.style.display !== "") fail("measuring left the hidden scene shown");
+if (hostAttr !== null) fail(`measuring left a style attribute on the hidden scene: ${hostAttr}`);
 keepClear = [];
 globalThis.getComputedStyle = gcs; frame.getBoundingClientRect = realRect; els["#b"].getBoundingClientRect = realB; delete frame.parentElement; delete els["#b"].parentElement; document.body = frame;
 

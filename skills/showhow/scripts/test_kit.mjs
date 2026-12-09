@@ -55,9 +55,12 @@ expectThrow(() => kit.ring(1, "#hidden", "#ring", 1), "has no size");
 expectThrow(() => kit.ring(1, "#orphan", "#ring", 1), "not inside a positioned");
 // A later scene's host is display:none at build time: R shows it for the measurement, then hides it again.
 {
+  // a style attribute as the DOM keeps it: absent (null) until something sets a property
   const props = {};
-  const host = { nodeType: 1, parentElement: null, style: { getPropertyValue: (k) => props[k]?.[0] || "", getPropertyPriority: (k) => props[k]?.[1] || "",
-    setProperty: (k, v, pr) => { props[k] = v ? [v, pr] : undefined; } } };
+  let attr = null;
+  const host = { nodeType: 1, parentElement: null, getAttribute: () => attr, removeAttribute: () => { attr = null; delete props.display; },
+    setAttribute: (_, s) => { attr = s; if (!/display/.test(s)) delete props.display; },
+    style: { setProperty: (k, v, pr) => { props[k] = [v, pr]; attr = `${k}: ${v}${pr ? " !" + pr : ""};`; } } };
   globalThis.getComputedStyle = (n) => ({ display: n === host && !props.display ? "none" : "block" });
   const late = node("#late", nodes["#root"]);
   Object.assign(late, { nodeType: 1, parentElement: host });
@@ -65,6 +68,7 @@ expectThrow(() => kit.ring(1, "#orphan", "#ring", 1), "not inside a positioned")
   const r = kit.R("#late", 0);
   if (r[2] !== 100) throw new Error(`R measured a hidden scene as ${r}`);
   if (props.display) throw new Error("R left the hidden host shown");
+  if (attr !== null) throw new Error(`R left a style attribute on the hidden host: ${attr}`);
 }
 expectThrow(() => kit.counter(1, 1), "must be 2 or more");
 expectThrow(() => kit.move(1, "#btn"), "no element #sh-cursor");

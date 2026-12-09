@@ -33,11 +33,12 @@
   const frameOf = (n) => n.closest("[data-composition-id]") || document.body;
   const geometry = (frameEl) => {
     const name = () => frameEl.getAttribute("data-composition-id") || "body";
-    // HyperFrames rewrites a scene's `#root` rule to a selector that misses the root itself, so while the scripts run the
-    // root is static unless positioned inline: the set then lays out against the page, not the frame, and in the render,
-    // which lays every scene out at once in normal flow, a later scene's frame sits thousands of pixels below its set.
+    // HyperFrames rewrites a scene's `#root` rule to a selector that misses the root itself, so at script load (a synchronous
+    // build) the root is static and the set lays out against the page, not the frame; in the render, which lays every scene
+    // out at once in normal flow, a later scene's frame then sits thousands of pixels below its set. By document.fonts.ready
+    // the runtime has placed the root.
     if (frameEl !== document.body && getComputedStyle(frameEl).position === "static") {
-      throw new Error(`showhowCast: the scene root ${name()} is not positioned while its script runs; put style="position: absolute; inset: 0" on it inline (references/step-3-compose.md)`);
+      throw new Error(`showhowCast: the scene root ${name()} is not positioned while its script runs; build the scene inside document.fonts.ready, when the runtime has placed it (references/step-3-compose.md)`);
     }
     const f = shown(frameEl, () => frameEl.getBoundingClientRect());
     if (frameEl !== document.body && !(f.width > 0 && f.height > 0)) throw new Error(`showhowCast: the scene root ${name()} has no size, so nothing in it can be measured; is it in the document?`);
@@ -497,9 +498,10 @@
   const shown = (n, fn) => {
     const undo = [];
     for (let e = n; e && e.nodeType === 1; e = e.parentElement) {
-      if (getComputedStyle(e).display === "none") { undo.push([e, e.style.getPropertyValue("display"), e.style.getPropertyPriority("display")]); e.style.setProperty("display", "block", "important"); }
+      if (getComputedStyle(e).display === "none") { undo.push([e, e.getAttribute("style")]); e.style.setProperty("display", "block", "important"); }
     }
-    try { return fn(); } finally { for (const [e, v, pr] of undo) e.style.setProperty("display", v, pr); }
+    // restore the style attribute exactly, removing it where showing the element added it
+    try { return fn(); } finally { for (const [e, s] of undo) s === null ? e.removeAttribute("style") : e.setAttribute("style", s); }
   };
 
   // The camera on a scenario set (references/scenario.md, "Camera"): a shot from t over dur, eased both ways, that frames

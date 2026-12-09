@@ -41,7 +41,7 @@ uv run --project . python check_fixture.py scenario-demo --format landscape,vert
 - 31.9s: under a "Right" label with a tick, back at the wide framing, the doer carries the note off the screen in a gripping hand towards the open drawer, stepping out beside the desk.
 - 33s: the arm lowers and the note drops behind the drawer's front.
 - 36s: the drawer shut with a padlock, the screen locked, the doer smiling beside the desk.
-- In vertical the label sits in a band above the set; in every format the note and the doer are whole in the frame, and square pushes in less than the others.
+- In vertical the label sits at the top of the safe zone (from 288px down, 120px to 888px across) and overlaps the top of the set (from 300px), over the wall, clear of the people; in every format the note and the doer are whole in the frame, and square pushes in less than the others.
 
 Before a release, and after changing the cast, the kit, a scene's layout or the HyperFrames pin, render the first half second of every format too (about 20s a format, too slow for CI):
 
@@ -49,4 +49,8 @@ Before a release, and after changing the cast, the kit, a scene's layout or the 
 uv run --project . python check_fixture.py scenario-demo --format landscape,vertical,square --render --at 28.2,28.2
 ```
 
-Only the render lays every scene out at once, so a scene script that measures layout can pass `check` and the stills and still throw there; `render.py` fails on that, naming the scene.
+Every scene here builds inside `document.fonts.ready` (`step-3-compose.md`): a synchronous build measures its set where the render does not lay it out, and threw in the render on this fixture.
+`render.py` fails, naming the scene, when a scene script throws in the render, synchronously or inside `fonts.ready`.
+
+A full render of the fixture fails G-still on 0 to 20s (the catalogue scenes `demo`, `office-props` and `carry`), and that is expected: those scenes switch prop states and hold them, with nothing else moving.
+G-still is a gate for a video, not for this catalogue; the scenario beats from 20s move throughout.
