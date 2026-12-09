@@ -508,8 +508,8 @@
   // All the shots on a set make one camera, a pure function of time (cameraAt): one tween per set writes it, the checks
   // read it, and the calls may come in any order; shots on one set may not overlap in time.
   // Each call checks the whole set under the camera again: every rest at its time; at the end of each shot, until the
-  // next one, each character's and carried prop's last rest (inFrame and data-keep-clear) and every placed prop
-  // (data-keep-clear). A person with a part in a shot's region is framed on purpose: their body may leave the frame while
+  // next one, each character's, carried prop's and state-switched prop's last rest (inFrame and data-keep-clear) and each
+  // prop in the shot's list (data-keep-clear); the set's other furniture may pass under a caption band. A person with a part in a shot's region is framed on purpose: their body may leave the frame while
   // that shot is current, their head may not. It throws naming what fails.
   // shortcut: checks the camera at rests and at the end of each shot, not the frames in between, and not a data-keep-clear
   // element inside the set (labels and captions are outside it); check those if a still ever shows one.
@@ -526,7 +526,7 @@
       for (const r of mine()) if (r.t <= T + 1e-6 && (!last.has(r.el) || r.t >= last.get(r.el).t)) last.set(r.el, r);
       return last;
     };
-    const shot = { t, dur, region: "wide", margin, framed: new Set() };
+    const shot = { t, dur, region: "wide", margin, framed: new Set(), given: [] };
     shown(setEl, () => {
       let camera = cameras.get(setEl);
       if (!camera) {
@@ -544,6 +544,7 @@
       for (const q of sels) {
         const n = document.querySelector(q);
         if (!n || !setEl.contains(n)) throw fail(`${q} matches nothing inside ${set}`);
+        shot.given.push(n);
         for (const r of mine()) if (r.el === n || r.el.contains?.(n)) shot.framed.add(r.el);
         const r = [...last.values()].find((v) => v.b && (v.el === n || v.el.contains?.(n)));
         if (r?.what === "peek") throw fail(`${r.name} is peeking at ${end}s; a peeking person cannot be framed`);
@@ -590,8 +591,9 @@
     shots.forEach((s, i) => {
       const done = s.t + s.dur, next = shots[i + 1]?.t ?? Infinity, last = lastAt(done);
       for (const r of last.values()) if (r.b && done <= r.end) at(r, done, next);
+      // a prop the shot was told to frame, as laid out; the set's other furniture may pass under a caption band
       for (const n of setEl.querySelectorAll("[data-prop]")) {
-        if (!last.has(n)) at({ el: n, name: n.id ? "#" + n.id : "a prop", b: box(n), head: null, t: done, until: done, inFrame: false, frameEl, what: "as laid out" }, done, next);
+        if (!last.has(n) && s.given.some((g) => g === n || n.contains?.(g))) at({ el: n, name: n.id ? "#" + n.id : "a prop", b: box(n), head: null, t: done, until: done, inFrame: false, frameEl, what: "as laid out" }, done, next);
       }
     });
     return framing;

@@ -59,7 +59,9 @@ A push keeps the region's horizontal centre and its top where they show already 
 All the shots on a set are one camera, a function of time: one tween writes it into the set's CSS `translate` and `scale` (leave those two properties to it, the format keeps `transform`), the checks read the same function, and the calls may come in any order; shots on one set may not overlap in time.
 The kit's `kit.cam` is not used for sets: it needs its own wrapper markup and works through CSS zoom, which changes the boxes the cast's checks measure.
 Labels and captions sit outside the set's container and never move with it.
-Each call checks the set under the camera and throws naming what fails: a person made with `inFrame: true` cut by the frame, or a person or prop (any `data-prop` in the set) under a `data-keep-clear` label, at every rest and from the end of each shot until the next one (a label that appears during the hold counts).
+Each call checks the set under the camera and throws naming what fails: a person made with `inFrame: true` cut by the frame, or under a `data-keep-clear` label or caption a person, a carried prop, a prop switched with `kit.state`, or a prop in the shot's list, at every rest and from the end of each shot until the next one (a label that appears during the hold counts).
+The set's other furniture (the desk under the caption band in a push-in) may pass under a label or caption.
+Put the caption plates in `index.html`, marked `data-keep-clear`: the cast never checks a caption in a sub-composition of its own.
 A person with a part in a shot's list (`#wr-pass-head`) is framed on purpose: while that shot is current their body may leave the frame, their head may not, at the end of the shot or at any later rest.
 A peeking person cannot be framed.
 It does not check a `data-keep-clear` element inside the set's container, or the frames between rests and shot ends; keep labels outside the set.

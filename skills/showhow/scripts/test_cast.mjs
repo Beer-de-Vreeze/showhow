@@ -271,7 +271,7 @@ const scene = (fmt, setAttrs = {}) => {
   };
   const frame = (t, sels, o) => window.showhowCast.frame(tl, `#${id}-set`, t, typeof sels === "string" || !sels ? sels : sels.map((q) => `#${id}-${q}`), o);
   const person = () => window.showhowCast(tl, `#${id}-q`, { inFrame: true });
-  return { id, W, H, s, tx, ty, onScreen, label, cameraAt, frame, person };
+  return { id, W, H, s, tx, ty, onScreen, label, cameraAt, frame, person, put, at0 };
 };
 const inside = ([x, y, w, h], W, H) => x >= -0.5 && y >= -0.5 && x + w <= W + 0.5 && y + h <= H + 0.5;
 const close = (a, b, what) => { for (const k of ["x", "y", "scale"]) if (Math.abs(a[k] - b[k]) > 1e-6) fail(`${what}: ${k} ${a[k]} is not ${b[k]}`); };
@@ -369,6 +369,17 @@ for (const fmt of Object.keys(FORMATS)) {
     build(false);
     throws(() => build(true), /note.*#c\d+-label/, `a push-in that puts the note under a label${clip ? " appearing in the hold" : ""}`);
   }
+  keepClear = [];
+}
+// F: furniture (a data-prop no move rests and no shot lists) may pass under the caption band in a push-in, as the desk does
+// under the captions in every push of a scenario video; the same desk in the shot's list may not.
+{
+  const DESK = [700, 760, 400, 200], dry = scene("landscape"), cam = dry.frame(3, ["note", "q"]), [dx, dy, dw, dh] = dry.onScreen(DESK, cam);
+  const band = [dx, dy + dh / 2, Math.min(dw, 1920 - dx), 80];
+  if (!(band[1] < 1080 && band[0] < 1920)) fail("the desk leaves the frame in the push-in; this case tests nothing");
+  const build = (sels) => { const sc = scene("landscape"); sc.put(`#${sc.id}-desk`, sc.at0(...DESK), { "data-prop": "desk" }); sc.label(band); sc.person().enter(1); sc.frame(3, sels); };
+  build(["note", "q"]);
+  throws(() => build(["note", "q", "desk"]), /desk.*#c\d+-label/, "a push-in that puts a listed prop under the caption band");
   keepClear = [];
 }
 // A, on real GSAP when its build is in showhow's npm cache (stage.py fetches it there; not in CI, where this is skipped):
