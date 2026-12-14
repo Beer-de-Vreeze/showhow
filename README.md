@@ -94,6 +94,14 @@ Or as a Claude Code plugin:
 /plugin install showhow@showhow
 ```
 
+Or as a Codex / ChatGPT plugin:
+
+```text
+codex plugin marketplace add Beer-de-Vreeze/showhow
+```
+
+Then install showhow from the showhow marketplace in the Plugins Directory.
+
 ### 2. Add Hyperframes
 
 showhow builds its videos with the [Hyperframes](https://github.com/heygen-com/hyperframes) skills:
