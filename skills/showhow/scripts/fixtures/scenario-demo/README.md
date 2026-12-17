@@ -49,6 +49,8 @@ Before a release, and after changing the cast, the kit, a scene's layout or the 
 uv run --project . python check_fixture.py scenario-demo --format landscape,vertical,square --render --at 28.2,28.2
 ```
 
+Run `safe-zone-render` too (its README has the command): it covers the kit's safe-zone check on a root the render still has in page flow.
+
 Every scene here builds inside `document.fonts.ready` (`step-3-compose.md`): a synchronous build measures its set where the render does not lay it out, and threw in the render on this fixture.
 `render.py` fails, naming the scene, when a scene script throws in the render, synchronously or inside `fonts.ready`.
 
