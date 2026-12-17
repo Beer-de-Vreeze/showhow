@@ -35,7 +35,7 @@ Hold every result for 0.5-1.0s after the narration, and about 2s of silence at a
 **Highlight:** Thin accent ring plus a subtle dim of the rest of the screen.
 Zoom only for small controls.
 
-**Music:** None by default; a very quiet bed with `--music`.
+**Music:** A very quiet bed by default; `--no-music` turns it off.
 
 **Transitions:** Cuts between screens, camera moves within a screen.
 
@@ -65,7 +65,7 @@ Never more than 5 steps; split otherwise.
 
 **Highlight:** Soft glow or spotlight, slow zoom toward the target.
 
-**Music:** None by default; a quiet warm bed with `--music`.
+**Music:** A quiet warm bed by default; `--no-music` turns it off.
 
 **Transitions:** Soft fades (0.4s) between screens, gentle camera moves within a screen.
 
@@ -170,7 +170,7 @@ No recap; end on the result.
 
 **Highlight:** Zoom straight to the control.
 
-**Music:** None by default; short, with `--music`.
+**Music:** A short quiet bed by default; `--no-music` turns it off.
 
 **Transitions:** Cuts.
 

@@ -31,7 +31,7 @@ Options (flags or plain language):
 | `--duration <seconds>` | none: the narration sets the length; a typed value is the target the script is written to, within the limits below |
 | `--no-voice`, `--no-captions`, `--no-sfx` | all on |
 | `--teaser` / `--no-teaser` | promo: teaser on, `--no-teaser` writes `## Teaser` as `none`; update: off, `--teaser` has you write a `## Teaser` (hook, one change, how to get it; `references/step-2-plan.md`) that renders as a second short video; howto and explainer never get one, and a `## Teaser` there fails P-parse ("teasers are for promo and update") |
-| `--music` / `--no-music` | music bed off for `clean`, `friendly`, `quick-tip`, on for `release`, `explainer` and `promo`; `--no-music` wins |
+| `--music` / `--no-music` | music bed on in every mode and style (a how-to without a bed feels awkward), ducked under the voice; `--no-music` turns it off and wins |
 
 **Theme lookup order.**
 This is the one place the video's theme is resolved; the other files point here.
@@ -171,7 +171,7 @@ Length: the P-time gate holds the target and the limit.
 
 | Style | Feel | Pacing / transitions |
 |---|---|---|
-| `clean` | Neutral, precise, product docs; no music unless `--music` | 6-12s per step; cuts between screens |
+| `clean` | Neutral, precise, product docs; a quiet music bed under the voice | 6-12s per step; cuts between screens |
 | `friendly` | Warm, patient, explains why in half a sentence | 8-15s per step, max 5 steps; soft fades |
 | `release` | High energy around clear demos: punchy hook, change cards with "New"/"Fixed" tags, beat-locked reveals; the version slam may be the one 3D moment (a WebGL block, `../hyperframes/references/types/3d.md`), the changes stay on the flat real UI; "You can now..." | 10-20s per change; fast slides/zooms between changes, calm demos inside |
 | `quick-tip` | One trick, 1-3 actions | 5-8s per action; cuts, no recap |

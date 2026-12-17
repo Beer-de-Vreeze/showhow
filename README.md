@@ -305,7 +305,7 @@ Every video also follows the teaching rules: outcome first, point before acting,
 | `--title` | Text | Inferred |
 | `--duration` | Seconds | Set by the narration |
 | `--teaser` / `--no-teaser` | Flag | On for promos, off for updates, never for how-tos and explainers |
-| `--music` / `--no-music` | Flag | Bed off for `clean`, `friendly` and `quick-tip`; on for `release`, explainers and promos |
+| `--music` / `--no-music` | Flag | Bed on in every mode and style, how-tos included; `--no-music` turns it off |
 | `--no-voice`, `--no-captions`, `--no-sfx` | Flag | All on |
 
 `--mode general` is gone: use `--mode howto --source general` for a task and `--mode explainer --source general` for a topic.

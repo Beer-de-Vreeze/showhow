@@ -5,8 +5,8 @@ All SFX are CC0 (Kenney.nl, public domain).
 In an instructional video the **voice leads**.
 Music and SFX support it and must never compete with it.
 Action-matched SFX are on by default unless the user passes `--no-sfx` or the assets are missing.
-**Music depends on the style:** off by default for `clean`, `friendly` and `quick-tip` (a bed has to sit `DUCK_DB` below the voice to keep the voice clear), on for `release`, `explainer` and `promo`.
-`--music` turns the bed on for any style; `--no-music` turns it off for any style and wins over `--music`.
+**Music is on by default in every mode and style**, how-tos included: without a bed a narrated how-to feels awkward. In `clean`, `friendly` and `quick-tip` the bed stays quiet and sits `DUCK_DB` below the voice to keep the voice clear.
+`--no-music` turns it off for any style and wins over `--music`.
 Clicks and typing stay in every style: they mark actions, and sound tied to an action doesn't hurt learning the way a bed does.
 
 The render wrapper normalises every mp4 to -16 LUFS integrated and -1 dBTP true peak (`scripts/render.py`, step-4-deliver.md), so set levels relative to each other below; don't chase an absolute loudness.
